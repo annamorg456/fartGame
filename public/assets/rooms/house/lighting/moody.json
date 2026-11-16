@@ -1,0 +1,56 @@
+{
+  "id": "moody",
+  "name": "Moody",
+  "exposure": 0.5,
+  "toneMapping": "agx",
+  "environment": {
+    "hdri": "hdri.fireplace",
+    "intensity": 0.08,
+    "rotationDeg": 180
+  },
+  "windowFill": {
+    "kelvin": 7500,
+    "intensity": 0.2
+  },
+  "key": {
+    "kelvin": 3200,
+    "intensity": 28,
+    "position": [
+      -3.3,
+      2.35,
+      3.7
+    ],
+    "target": [
+      -5.3,
+      0.45,
+      1.6
+    ],
+    "angleDeg": 34,
+    "penumbra": 0.55,
+    "castShadow": true
+  },
+  "lampsOn": true,
+  "lampScale": 0.45,
+  "backdrop": {
+    "tint": "#24304a",
+    "brightness": 0.2
+  },
+  "ao": {
+    "intensity": 3,
+    "radius": 0.6
+  },
+  "cells": {
+    "kitchen": {
+      "lampGain": 1.2
+    },
+    "gameroom": {
+      "lampGain": 1.1
+    },
+    "corridor": {
+      "lampGain": 0.8
+    },
+    "bathroom": {
+      "lampGain": 0.9
+    }
+  }
+}

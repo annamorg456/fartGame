@@ -1,0 +1,61 @@
+{
+  "id": "preset.liam",
+  "name": "Liam",
+  "sex": "male",
+  "description": "Very tall, lanky university student (21) who bumps his head on every door frame.",
+  "body": {
+    "height": 1.11,
+    "weight": -0.5,
+    "shoulders": -0.1,
+    "legLength": 0.6,
+    "armThickness": -0.3,
+    "legThickness": -0.3,
+    "age": 0.05
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#f3dccd",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.tousled",
+    "color": "#a6451f",
+    "rootDarkening": 0.3
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.tshirt",
+        "look": {
+          "color": "#2e86c1"
+        }
+      },
+      {
+        "assetId": "garment.shorts",
+        "look": {
+          "color": "#c8b48a"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#5a3b2a"
+        }
+      },
+      {
+        "assetId": "garment.cap",
+        "look": {
+          "color": "#f2f0ea"
+        }
+      }
+    ]
+  }
+}

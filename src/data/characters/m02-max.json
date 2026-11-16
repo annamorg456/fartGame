@@ -1,0 +1,46 @@
+{
+  "id": "preset.max",
+  "name": "Max",
+  "sex": "male",
+  "description": "Max (21), Skinny body, in grey briefs: gamer who never leaves the couch. Dress him in the Clothes tab.",
+  "body": {
+    "height": 0.98,
+    "weight": -0.75,
+    "muscle": -0.2,
+    "shoulders": -0.3,
+    "waist": -0.35,
+    "chest": -0.4,
+    "armThickness": -0.55,
+    "legThickness": -0.5,
+    "loveHandles": -0.6,
+    "calves": -0.25,
+    "age": 0.05
+  },
+  "head": {
+    "face": {
+      "a": 6,
+      "b": 3,
+      "mix": 0.25
+    },
+    "skin": "#f0cfb6",
+    "eyes": "#765030",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.messy",
+    "color": "#c9a46a",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "bottom": "briefs",
+    "look": {
+      "color": "#5a5f66"
+    }
+  }
+}

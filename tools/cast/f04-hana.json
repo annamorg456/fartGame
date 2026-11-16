@@ -1,0 +1,57 @@
+{
+  "id": "preset.hana",
+  "name": "Hana",
+  "sex": "female",
+  "description": "Petite gamer (22) who naps in hoodies and wins every argument by being right.",
+  "body": {
+    "height": 0.89,
+    "weight": -0.3,
+    "shoulders": -0.3,
+    "hips": -0.1,
+    "legLength": -0.3,
+    "age": 0.1
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#eccdb6",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 4,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.bob",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.hoodie",
+        "look": {
+          "color": "#9fb7d9"
+        }
+      },
+      {
+        "assetId": "garment.sweatpants",
+        "look": {
+          "color": "#6d6f78"
+        }
+      },
+      {
+        "assetId": "garment.slippers",
+        "look": {
+          "color": "#f0d9e6"
+        }
+      },
+      {
+        "assetId": "garment.glasses"
+      }
+    ]
+  }
+}

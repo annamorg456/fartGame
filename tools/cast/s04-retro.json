@@ -1,0 +1,63 @@
+{
+  "id": "preset.swim_retro",
+  "name": "Retro Pin-up",
+  "sex": "female",
+  "description": "Vintage-shop assistant (25) in a polka-dot high-waist set, convinced the fifties had the best beach umbrellas.",
+  "body": {
+    "height": 0.97,
+    "weight": 0.3,
+    "hips": 0.6,
+    "chest": 0.5,
+    "waist": -0.2,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": 4,
+      "mix": 0.4
+    },
+    "skin": "#f3dccd",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.curled_bob",
+    "color": "#7a1f1a",
+    "rootDarkening": 0.1
+  },
+  "outfit": {
+    "matchingSet": true,
+    "items": [
+      {
+        "assetId": "garment.swim_balconette",
+        "look": {
+          "color": "#b83a32",
+          "secondary": "#f2f0ea",
+          "pattern": "dots",
+          "patternScale": 0.6,
+          "hardwareFinish": "gold"
+        }
+      },
+      {
+        "assetId": "garment.swim_high_waist",
+        "look": {
+          "color": "#b83a32",
+          "secondary": "#f2f0ea",
+          "pattern": "dots",
+          "patternScale": 0.6,
+          "hardwareFinish": "gold"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#b83a32"
+        }
+      }
+    ]
+  }
+}

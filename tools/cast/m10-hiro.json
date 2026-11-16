@@ -1,0 +1,68 @@
+{
+  "id": "preset.hiro",
+  "name": "Hiro",
+  "sex": "male",
+  "description": "Jazz-loving cooking student (24) with a hat for every occasion and a story for every hat.",
+  "body": {
+    "height": 0.97,
+    "weight": -0.2,
+    "muscle": -0.1,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": 5,
+      "mix": 0.3
+    },
+    "skin": "#eccdb6",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 4,
+      "color": null
+    },
+    "stubble": 0.2
+  },
+  "hair": {
+    "styleId": "hair.low_ponytail",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.sweater",
+        "look": {
+          "color": "#d8cfc0",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.coat",
+        "look": {
+          "color": "#4a4e57",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#2b2b2b"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#1d1d1f",
+          "fabric": "leather"
+        }
+      },
+      {
+        "assetId": "garment.hat",
+        "look": {
+          "color": "#3a3633"
+        }
+      }
+    ]
+  }
+}

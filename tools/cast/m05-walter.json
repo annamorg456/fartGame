@@ -1,0 +1,60 @@
+{
+  "id": "preset.walter",
+  "name": "Walter",
+  "sex": "male",
+  "description": "Sleepy film student (24) who falls asleep five minutes into any movie and denies it.",
+  "body": {
+    "height": 0.96,
+    "weight": 0.4,
+    "muscle": -0.5,
+    "waist": 0.6,
+    "chest": 0.2,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": 5,
+      "mix": 0.3
+    },
+    "skin": "#f3dccd",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 4,
+      "color": null
+    },
+    "beardId": "hair.beard_moustache"
+  },
+  "hair": {
+    "styleId": "hair.short",
+    "color": "#3a2a20",
+    "rootDarkening": 0.1
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.sweater",
+        "look": {
+          "color": "#6e7f5c",
+          "pattern": "knit",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#8a7b66"
+        }
+      },
+      {
+        "assetId": "garment.slippers",
+        "look": {
+          "color": "#5a3b2a"
+        }
+      },
+      {
+        "assetId": "garment.glasses"
+      }
+    ]
+  }
+}

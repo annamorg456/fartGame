@@ -1,0 +1,39 @@
+{
+  "id": "day",
+  "name": "Day",
+  "exposure": 0,
+  "toneMapping": "agx",
+  "environment": {
+    "hdri": "hdri.lebombo",
+    "intensity": 0.4,
+    "rotationDeg": 0
+  },
+  "sun": {
+    "kelvin": 5600,
+    "intensity": 4.5,
+    "dirDeg": [
+      250,
+      38
+    ],
+    "shadow": {
+      "mapSize": 2048,
+      "bias": -0.0002,
+      "normalBias": 0.025,
+      "radius": 2
+    }
+  },
+  "windowFill": {
+    "kelvin": 6800,
+    "intensity": 3
+  },
+  "lampsOn": false,
+  "lampScale": 1,
+  "backdrop": {
+    "tint": "#ffffff",
+    "brightness": 1
+  },
+  "ao": {
+    "intensity": 2.5,
+    "radius": 0.5
+  }
+}

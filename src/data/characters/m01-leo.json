@@ -1,0 +1,42 @@
+{
+  "id": "preset.leo",
+  "name": "Leo",
+  "sex": "male",
+  "description": "Leo (23), Normal body, in navy trunks: falls for every single prank. Dress him in the Clothes tab.",
+  "body": {
+    "height": 1,
+    "weight": -0.4,
+    "waist": -0.25,
+    "armThickness": -0.2,
+    "legThickness": -0.2,
+    "loveHandles": -0.45,
+    "age": 0.15
+  },
+  "head": {
+    "face": {
+      "a": 5,
+      "b": 4,
+      "mix": 0.3
+    },
+    "skin": "#e0b896",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.tousled",
+    "color": "#6b4a2f",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "bottom": "trunks",
+    "look": {
+      "color": "#2f3e5c"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Normalize line endings for text; binaries are detected automatically.
+* text=auto
+
+# Pipeline outputs shipped with the app are tracked with Git LFS (SPEC §16).
+public/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.hdr filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.exr filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
+public/assets/**/*.bin filter=lfs diff=lfs merge=lfs -text
+# The unattended runner is bash: keep LF even with core.autocrlf=true.
+runner/** text eol=lf
+*.sh text eol=lf

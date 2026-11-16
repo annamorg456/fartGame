@@ -1,0 +1,60 @@
+{
+  "id": "preset.swim_tropical",
+  "name": "Tropical",
+  "sex": "female",
+  "description": "Travel vlogger (23) in a palm-print string set, narrating her own vacation to an audience of three.",
+  "body": {
+    "height": 1,
+    "weight": -0.2,
+    "muscle": 0.2,
+    "hips": 0.3,
+    "age": 0.15
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 2,
+      "mix": 0.5
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 2,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.braid",
+    "color": "#191412",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "matchingSet": true,
+    "items": [
+      {
+        "assetId": "garment.bikini_top",
+        "look": {
+          "color": "#2f7d5b",
+          "secondary": "#a8cf45",
+          "pattern": "tropical",
+          "ties": "#f2f0ea"
+        }
+      },
+      {
+        "assetId": "garment.swim_side_tie",
+        "look": {
+          "color": "#2f7d5b",
+          "secondary": "#a8cf45",
+          "pattern": "tropical",
+          "ties": "#f2f0ea"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#6b4a33"
+        }
+      }
+    ]
+  }
+}

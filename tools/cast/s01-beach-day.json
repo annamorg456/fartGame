@@ -1,0 +1,58 @@
+{
+  "id": "preset.swim_beach_day",
+  "name": "Beach Day",
+  "sex": "female",
+  "description": "Sun-chasing lifeguard trainee (24) in a coral bandeau set who has never once remembered the sunscreen.",
+  "body": {
+    "height": 1.01,
+    "weight": -0.1,
+    "muscle": 0.3,
+    "hips": 0.2,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 2,
+      "b": 5,
+      "mix": 0.3
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.long",
+    "color": "#6b4a2a",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "matchingSet": true,
+    "items": [
+      {
+        "assetId": "garment.swim_bandeau",
+        "look": {
+          "color": "#ef6f5e",
+          "fabric": "lycra",
+          "trim": "#f2f0ea"
+        }
+      },
+      {
+        "assetId": "garment.swim_hipster",
+        "look": {
+          "color": "#ef6f5e",
+          "fabric": "lycra",
+          "trim": "#f2f0ea"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#cdb894"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "preset.swim_sporty",
+  "name": "Sporty Swimmer",
+  "sex": "male",
+  "description": "Early-morning lane swimmer (22) in racing briefs who counts every length out loud.",
+  "body": {
+    "height": 1.06,
+    "weight": -0.4,
+    "muscle": 0.8,
+    "shoulders": 0.7,
+    "waist": -0.4,
+    "legLength": 0.2,
+    "age": 0.1
+  },
+  "head": {
+    "face": {
+      "a": 6,
+      "b": 1,
+      "mix": 0.2
+    },
+    "skin": "#f0d2bc",
+    "eyes": "#765030",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.short",
+    "color": "#b08a52",
+    "rootDarkening": 0.1
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.swim_briefs",
+        "look": {
+          "color": "#24242a",
+          "fabric": "lycra_shiny",
+          "trim": "#2fb3b0"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#2fb3b0"
+        }
+      }
+    ]
+  }
+}

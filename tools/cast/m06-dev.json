@@ -1,0 +1,53 @@
+{
+  "id": "preset.dev",
+  "name": "Dev",
+  "sex": "male",
+  "description": "Work-from-home guy (25) whose camera is always “broken” during meetings.",
+  "body": {
+    "height": 0.98,
+    "weight": 0.2,
+    "waist": 0.3,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 6,
+      "b": 2,
+      "mix": 0.4
+    },
+    "skin": "#eccdb6",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 2,
+      "color": null
+    },
+    "stubble": 0.7
+  },
+  "hair": {
+    "styleId": "hair.messy",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.tshirt",
+        "look": {
+          "color": "#e3a33b"
+        }
+      },
+      {
+        "assetId": "garment.sweatpants",
+        "look": {
+          "color": "#4b4f57"
+        }
+      },
+      {
+        "assetId": "garment.slippers",
+        "look": {
+          "color": "#2f3b52"
+        }
+      }
+    ]
+  }
+}

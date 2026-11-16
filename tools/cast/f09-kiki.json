@@ -1,0 +1,62 @@
+{
+  "id": "preset.kiki",
+  "name": "Kiki",
+  "sex": "female",
+  "description": "Slim bass player (26) in three bands, none of which have ever played a gig.",
+  "body": {
+    "height": 1,
+    "weight": -0.4,
+    "legLength": 0.2,
+    "hips": -0.1,
+    "age": 0.27
+  },
+  "head": {
+    "face": {
+      "a": 2,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 4,
+      "color": "#3a2a20"
+    }
+  },
+  "hair": {
+    "styleId": "hair.pixie",
+    "color": "#e9e1cd",
+    "rootDarkening": 0.6
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.crop_top",
+        "look": {
+          "color": "#1d1d1f"
+        }
+      },
+      {
+        "assetId": "garment.jacket",
+        "look": {
+          "color": "#2a2a2a",
+          "fabric": "leather"
+        }
+      },
+      {
+        "assetId": "garment.jeans",
+        "look": {
+          "color": "#5d7fa8",
+          "fabric": "denim"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#1d1d1f",
+          "fabric": "leather"
+        }
+      }
+    ]
+  }
+}

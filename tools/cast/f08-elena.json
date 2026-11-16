@@ -1,0 +1,65 @@
+{
+  "id": "preset.elena",
+  "name": "Elena",
+  "sex": "female",
+  "description": "Elegant gallery assistant (26) who dresses up to take out the trash.",
+  "body": {
+    "height": 1,
+    "weight": 0.5,
+    "waist": 0.4,
+    "hips": 0.5,
+    "chest": 0.5,
+    "armThickness": 0.2,
+    "age": 0.27
+  },
+  "head": {
+    "face": {
+      "a": 5,
+      "b": 1,
+      "mix": 0.3
+    },
+    "skin": "#eccdb6",
+    "eyes": "#765030",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.tousled",
+    "color": "#7e3b22",
+    "rootDarkening": 0.4
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.dress",
+        "look": {
+          "color": "#2e4057",
+          "fabric": "satin"
+        }
+      },
+      {
+        "assetId": "garment.coat",
+        "look": {
+          "color": "#b08d57",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#1d1d1f",
+          "fabric": "leather"
+        }
+      },
+      {
+        "assetId": "garment.bag",
+        "look": {
+          "color": "#7a2e2e",
+          "fabric": "leather"
+        }
+      }
+    ]
+  }
+}

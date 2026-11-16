@@ -1,0 +1,60 @@
+{
+  "id": "preset.maya",
+  "name": "Maya",
+  "sex": "female",
+  "description": "Athletic morning runner (25) who never stops talking about her split times.",
+  "body": {
+    "height": 1.03,
+    "weight": -0.3,
+    "muscle": 0.7,
+    "shoulders": 0.3,
+    "waist": -0.3,
+    "legLength": 0.3,
+    "legThickness": 0.2,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 1,
+      "mix": 0.2
+    },
+    "skin": "#eccdb6",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 2,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.ponytail",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.tank",
+        "look": {
+          "color": "#e8505b",
+          "fabric": "jersey"
+        }
+      },
+      {
+        "assetId": "garment.shorts",
+        "look": {
+          "color": "#2b2f3a"
+        }
+      },
+      {
+        "assetId": "garment.sneakers",
+        "look": {
+          "color": "#f2f2f2"
+        }
+      },
+      {
+        "assetId": "garment.watch"
+      }
+    ]
+  }
+}

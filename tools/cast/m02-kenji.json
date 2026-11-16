@@ -1,0 +1,65 @@
+{
+  "id": "preset.kenji",
+  "name": "Kenji",
+  "sex": "male",
+  "description": "Skinny programmer (23) who speaks fluent meme and very little else.",
+  "body": {
+    "height": 0.97,
+    "weight": -0.6,
+    "muscle": -0.3,
+    "shoulders": -0.3,
+    "armThickness": -0.4,
+    "legThickness": -0.3,
+    "age": 0.15
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.spiky",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.hoodie",
+        "look": {
+          "color": "#5b4b8a"
+        }
+      },
+      {
+        "assetId": "garment.jeans",
+        "look": {
+          "color": "#3c4f6b",
+          "fabric": "denim"
+        }
+      },
+      {
+        "assetId": "garment.sneakers",
+        "look": {
+          "color": "#c0392b"
+        }
+      },
+      {
+        "assetId": "garment.glasses"
+      },
+      {
+        "assetId": "garment.bag",
+        "look": {
+          "color": "#3a3f47"
+        }
+      }
+    ]
+  }
+}

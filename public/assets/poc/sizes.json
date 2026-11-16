@@ -1,0 +1,22 @@
+{
+ "body.glb": {
+  "raw": 10617792,
+  "compressed": 1419996
+ },
+ "briefs.glb": {
+  "raw": 12230232,
+  "compressed": 96828
+ },
+ "top.glb": {
+  "raw": 17231452,
+  "compressed": 138916
+ },
+ "tshirt.glb": {
+  "raw": 1035940,
+  "compressed": 130580
+ },
+ "clip-idle.glb": {
+  "raw": 85016,
+  "compressed": 47040
+ }
+}

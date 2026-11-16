@@ -1,0 +1,47 @@
+{
+  "id": "preset.swim_classic",
+  "name": "Classic One-Piece",
+  "sex": "female",
+  "description": "College synchronized swimmer (21) in a classic black one-piece who judges everyone’s dives.",
+  "body": {
+    "height": 0.98,
+    "weight": 0.1,
+    "muscle": 0.1,
+    "age": 0.05
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": 1,
+      "mix": 0.3
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#765030",
+    "brows": {
+      "style": 4,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.bun",
+    "color": "#d8b57d",
+    "rootDarkening": 0.1
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.swimsuit",
+        "look": {
+          "color": "#24242a",
+          "fabric": "lycra"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#24242a"
+        }
+      }
+    ]
+  }
+}

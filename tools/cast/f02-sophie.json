@@ -1,0 +1,52 @@
+{
+  "id": "preset.sophie",
+  "name": "Sophie",
+  "sex": "female",
+  "description": "Tall, willowy art student (24) who owns eleven sundresses and has an opinion about every painting.",
+  "body": {
+    "height": 1.08,
+    "weight": -0.6,
+    "hips": -0.2,
+    "chest": -0.2,
+    "legLength": 0.5,
+    "armThickness": -0.3,
+    "legThickness": -0.3,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": 5,
+      "mix": 0.3
+    },
+    "skin": "#f3dccd",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.long",
+    "color": "#d8b57d",
+    "rootDarkening": 0.35
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.sundress",
+        "look": {
+          "color": "#f2c6d0",
+          "pattern": "floral",
+          "secondary": "#ffffff"
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#b0855a"
+        }
+      }
+    ]
+  }
+}

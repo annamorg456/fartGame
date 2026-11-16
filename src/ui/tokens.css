@@ -1,0 +1,84 @@
+/* UI tokens (SPEC §20). Every panel and primitive reads these; nothing hard-codes colors. */
+:root {
+  --bg-app: #121418;
+  --bg-panel: #1a1d23;
+  --bg-raised: #22262e;
+  --bg-active: #2b3039;
+  --border: #2f3440;
+  --text: #e7e9ee;
+  --text-muted: #9aa1ae;
+  --accent: #7c9cff;
+  --accent-warm: #ffb86b;
+  --danger: #ff6b6b;
+  --success: #5fd39a;
+
+  --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-size: 13px;
+  --font-size-label: 11px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+
+  --topbar-height: 44px;
+  --control-height: 28px;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 45%);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: 1.4;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-active);
+  border-radius: 5px;
+  border: 2px solid var(--bg-panel);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,0 +1,50 @@
+{
+  "id": "preset.luca",
+  "name": "Luca",
+  "sex": "male",
+  "description": "Luca (24), Sexy body, in white briefs: checks his hair in every reflection. Dress him in the Clothes tab.",
+  "body": {
+    "height": 1.03,
+    "weight": -0.45,
+    "muscle": 0.55,
+    "shoulders": 0.45,
+    "waist": -0.5,
+    "chest": 0.35,
+    "legLength": 0.2,
+    "armThickness": 0.15,
+    "gluteLift": 0.3,
+    "gluteFirmness": 0.5,
+    "backWidth": 0.5,
+    "backDefinition": 0.6,
+    "shoulderBlades": 0.2,
+    "loveHandles": -0.8,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": 5,
+      "mix": 0.3
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 4,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.side_part",
+    "color": "#2a1b12",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "bottom": "briefs",
+    "look": {
+      "color": "#f0f0ee"
+    }
+  }
+}

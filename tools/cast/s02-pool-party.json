@@ -1,0 +1,51 @@
+{
+  "id": "preset.swim_pool_party",
+  "name": "Pool Party",
+  "sex": "male",
+  "description": "Self-appointed pool party DJ (23) in striped board shorts, armed with a playlist nobody asked for.",
+  "body": {
+    "height": 1.03,
+    "weight": 0.2,
+    "muscle": 0.2,
+    "shoulders": 0.3,
+    "age": 0.15
+  },
+  "head": {
+    "face": {
+      "a": 3,
+      "b": 6,
+      "mix": 0.4
+    },
+    "skin": "#eccdb6",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 2,
+      "color": null
+    },
+    "stubble": 0.4
+  },
+  "hair": {
+    "styleId": "hair.messy",
+    "color": "#1b1512",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.swim_board_shorts",
+        "look": {
+          "color": "#2b3a5c",
+          "secondary": "#e07b39",
+          "pattern": "stripes",
+          "patternScale": 1.5
+        }
+      },
+      {
+        "assetId": "garment.sandals",
+        "look": {
+          "color": "#24242a"
+        }
+      }
+    ]
+  }
+}

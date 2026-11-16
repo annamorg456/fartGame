@@ -1,0 +1,56 @@
+{
+  "id": "preset.grace",
+  "name": "Grace",
+  "sex": "female",
+  "description": "Night-shift nurse (25) who has seen everything and is impressed by nothing.",
+  "body": {
+    "height": 1.04,
+    "weight": 0.2,
+    "muscle": 0.2,
+    "hips": 0.2,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 6,
+      "mix": 0.35
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.bun",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.shirt",
+        "look": {
+          "color": "#ffffff"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#2f3b52"
+        }
+      },
+      {
+        "assetId": "garment.flats",
+        "look": {
+          "color": "#1d1d1f"
+        }
+      },
+      {
+        "assetId": "garment.watch"
+      }
+    ]
+  }
+}

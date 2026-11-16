@@ -1,0 +1,51 @@
+{
+  "id": "preset.jake",
+  "name": "Jake",
+  "sex": "male",
+  "description": "Jake (25), Built body, in black boxer briefs: gym regular, gets pranked between sets. Dress him in the Clothes tab.",
+  "body": {
+    "height": 1.05,
+    "weight": -0.05,
+    "muscle": 0.75,
+    "shoulders": 0.4,
+    "waist": -0.2,
+    "chest": 0.55,
+    "armThickness": 0.45,
+    "legThickness": 0.4,
+    "gluteFirmness": 0.4,
+    "backWidth": 0.4,
+    "backDefinition": 0.5,
+    "trapezius": 0.3,
+    "loveHandles": -0.5,
+    "calves": 0.3,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 2,
+      "mix": 0.3
+    },
+    "skin": "#dcb393",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 2,
+      "color": null
+    },
+    "beardId": "hair.beard_scruffy"
+  },
+  "hair": {
+    "styleId": "hair.short",
+    "color": "#171414",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "bottom": "boxer_briefs",
+    "look": {
+      "color": "#1f1f22"
+    }
+  }
+}

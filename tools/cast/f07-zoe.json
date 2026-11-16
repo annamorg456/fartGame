@@ -1,0 +1,52 @@
+{
+  "id": "preset.zoe",
+  "name": "Zoe",
+  "sex": "female",
+  "description": "Broad-shouldered carpenter (25) who can carry a couch up three floors alone.",
+  "body": {
+    "height": 1.05,
+    "weight": 0.3,
+    "muscle": 0.5,
+    "shoulders": 0.7,
+    "waist": 0.2,
+    "armThickness": 0.4,
+    "legThickness": 0.3,
+    "age": 0.25
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 2,
+      "mix": 0.3
+    },
+    "skin": "#f3dccd",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 2,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.afro",
+    "color": "#30211a",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.jumpsuit",
+        "look": {
+          "color": "#c9772f",
+          "fabric": "cotton"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#4a3526",
+          "fabric": "leather"
+        }
+      }
+    ]
+  }
+}

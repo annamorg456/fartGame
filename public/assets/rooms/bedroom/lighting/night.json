@@ -1,0 +1,25 @@
+{
+  "id": "night",
+  "name": "Night",
+  "exposure": 0.8,
+  "toneMapping": "agx",
+  "environment": {
+    "hdri": "hdri.fireplace",
+    "intensity": 0.06,
+    "rotationDeg": 0
+  },
+  "windowFill": {
+    "kelvin": 9000,
+    "intensity": 0.35
+  },
+  "lampsOn": true,
+  "lampScale": 1,
+  "backdrop": {
+    "tint": "#1c2a4a",
+    "brightness": 0.12
+  },
+  "ao": {
+    "intensity": 2.5,
+    "radius": 0.5
+  }
+}

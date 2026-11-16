@@ -1,0 +1,59 @@
+{
+  "id": "preset.tony",
+  "name": "Tony",
+  "sex": "male",
+  "description": "Big-hearted pizzeria cook (26) with an opinion on every topic and a moustache to match.",
+  "body": {
+    "height": 1.02,
+    "weight": 0.9,
+    "shoulders": 0.6,
+    "waist": 0.8,
+    "chest": 0.5,
+    "armThickness": 0.6,
+    "legThickness": 0.5,
+    "age": 0.27
+  },
+  "head": {
+    "face": {
+      "a": 5,
+      "b": 2,
+      "mix": 0.3
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    },
+    "stubble": 0.3,
+    "beardId": "hair.beard_moustache"
+  },
+  "hair": {
+    "styleId": "hair.slicked",
+    "color": "#30211a",
+    "rootDarkening": 0.3
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.polo",
+        "look": {
+          "color": "#b03a2e"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#4a4a4a"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#3b2a20",
+          "fabric": "leather"
+        }
+      }
+    ]
+  }
+}

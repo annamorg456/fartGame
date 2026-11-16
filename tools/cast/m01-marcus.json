@@ -1,0 +1,62 @@
+{
+  "id": "preset.marcus",
+  "name": "Marcus",
+  "sex": "male",
+  "description": "Personal trainer (24) who counts every rep out loud, including other people’s.",
+  "body": {
+    "height": 1.04,
+    "weight": -0.1,
+    "muscle": 0.8,
+    "shoulders": 0.6,
+    "waist": -0.3,
+    "chest": 0.4,
+    "armThickness": 0.5,
+    "legThickness": 0.3,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 2,
+      "color": null
+    },
+    "stubble": 0.2
+  },
+  "hair": {
+    "styleId": "builtin.buzz",
+    "color": "#171414",
+    "rootDarkening": 0.3
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.tank",
+        "look": {
+          "color": "#2f6f4f",
+          "fabric": "jersey"
+        }
+      },
+      {
+        "assetId": "garment.shorts",
+        "look": {
+          "color": "#222222"
+        }
+      },
+      {
+        "assetId": "garment.sneakers",
+        "look": {
+          "color": "#e8e8e8"
+        }
+      },
+      {
+        "assetId": "garment.watch"
+      }
+    ]
+  }
+}

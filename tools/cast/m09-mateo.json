@@ -1,0 +1,57 @@
+{
+  "id": "preset.mateo",
+  "name": "Mateo",
+  "sex": "male",
+  "description": "Short, loud and the best dancer at every party (22); he brings his own playlist.",
+  "body": {
+    "height": 0.9,
+    "muscle": 0.3,
+    "shoulders": 0.2,
+    "legLength": -0.3,
+    "age": 0.1
+  },
+  "head": {
+    "face": {
+      "a": 2,
+      "b": 6,
+      "mix": 0.4
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#5e3d25",
+    "brows": {
+      "style": 3,
+      "color": null
+    },
+    "stubble": 0.5
+  },
+  "hair": {
+    "styleId": "hair.long_waves",
+    "color": "#30211a",
+    "rootDarkening": 0.3
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.shirt",
+        "look": {
+          "color": "#a33b2b",
+          "pattern": "plaid",
+          "secondary": "#1d1d1f"
+        }
+      },
+      {
+        "assetId": "garment.jeans",
+        "look": {
+          "color": "#40597a",
+          "fabric": "denim"
+        }
+      },
+      {
+        "assetId": "garment.sneakers",
+        "look": {
+          "color": "#f2f2f2"
+        }
+      }
+    ]
+  }
+}

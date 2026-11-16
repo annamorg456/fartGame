@@ -1,0 +1,54 @@
+{
+  "id": "preset.darnell",
+  "name": "Darnell",
+  "sex": "male",
+  "description": "Gentle-giant mechanic (26) who cries at every wedding, including the ones on TV.",
+  "body": {
+    "height": 1.08,
+    "weight": 0.4,
+    "muscle": 0.6,
+    "shoulders": 0.8,
+    "chest": 0.5,
+    "armThickness": 0.6,
+    "legThickness": 0.5,
+    "age": 0.27
+  },
+  "head": {
+    "face": {
+      "a": 4,
+      "b": 2,
+      "mix": 0.25
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 2,
+      "color": null
+    },
+    "stubble": 0.3,
+    "beardId": "hair.beard_goatee"
+  },
+  "hair": {
+    "styleId": "hair.afro",
+    "color": "#171414",
+    "rootDarkening": 0.2
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.overalls",
+        "look": {
+          "color": "#3c5a8a",
+          "fabric": "denim"
+        }
+      },
+      {
+        "assetId": "garment.boots",
+        "look": {
+          "color": "#6a4a2a",
+          "fabric": "leather"
+        }
+      }
+    ]
+  }
+}

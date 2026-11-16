@@ -1,0 +1,42 @@
+{
+  "id": "moody",
+  "name": "Moody",
+  "exposure": 0.5,
+  "toneMapping": "agx",
+  "environment": {
+    "hdri": "hdri.fireplace",
+    "intensity": 0.08,
+    "rotationDeg": 180
+  },
+  "windowFill": {
+    "kelvin": 7500,
+    "intensity": 0.25
+  },
+  "key": {
+    "kelvin": 3200,
+    "intensity": 40,
+    "position": [
+      2.8,
+      2.7,
+      2.4
+    ],
+    "target": [
+      0,
+      0.5,
+      -1
+    ],
+    "angleDeg": 34,
+    "penumbra": 0.55,
+    "castShadow": true
+  },
+  "lampsOn": false,
+  "lampScale": 0.3,
+  "backdrop": {
+    "tint": "#24304a",
+    "brightness": 0.2
+  },
+  "ao": {
+    "intensity": 3,
+    "radius": 0.6
+  }
+}

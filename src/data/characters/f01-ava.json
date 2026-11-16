@@ -1,0 +1,45 @@
+{
+  "id": "preset.ava",
+  "name": "Ava",
+  "sex": "female",
+  "description": "Ava (22), Normal body, in a dusty-pink bralette and bikini brief: laughs at her own pranks before they land. Dress her in the Clothes tab.",
+  "body": {
+    "height": 1,
+    "weight": -0.4,
+    "waist": -0.25,
+    "armThickness": -0.3,
+    "legThickness": -0.2,
+    "loveHandles": -0.4,
+    "outerThigh": -0.15,
+    "innerThigh": -0.3,
+    "age": 0.1
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": 3,
+      "mix": 0.3
+    },
+    "skin": "#e8c4a8",
+    "eyes": "#765030",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.long",
+    "color": "#5a3a22",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "top": "bralette",
+    "bottom": "bikini",
+    "look": {
+      "color": "#d98ca3"
+    }
+  }
+}

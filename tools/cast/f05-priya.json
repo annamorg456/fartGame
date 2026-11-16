@@ -1,0 +1,63 @@
+{
+  "id": "preset.priya",
+  "name": "Priya",
+  "sex": "female",
+  "description": "Unflappable student teacher (24) with a cardigan for every mood and a look that stops any chaos.",
+  "body": {
+    "height": 0.98,
+    "weight": 0.1,
+    "hips": 0.3,
+    "chest": 0.2,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 6,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#d9ad8b",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.braid",
+    "color": "#171414",
+    "rootDarkening": 0.25
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.tshirt",
+        "look": {
+          "color": "#f2f0ea"
+        }
+      },
+      {
+        "assetId": "garment.cardigan",
+        "look": {
+          "color": "#6b8f71",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#3a3a3a"
+        }
+      },
+      {
+        "assetId": "garment.flats",
+        "look": {
+          "color": "#5a3b2a"
+        }
+      },
+      {
+        "assetId": "garment.watch"
+      }
+    ]
+  }
+}

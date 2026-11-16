@@ -1,0 +1,39 @@
+{
+  "id": "golden",
+  "name": "Golden hour",
+  "exposure": 0.3,
+  "toneMapping": "agx",
+  "environment": {
+    "hdri": "hdri.kiara_interior",
+    "intensity": 0.3,
+    "rotationDeg": 90
+  },
+  "sun": {
+    "kelvin": 2900,
+    "intensity": 3.6,
+    "dirDeg": [
+      272,
+      11
+    ],
+    "shadow": {
+      "mapSize": 2048,
+      "bias": -0.0002,
+      "normalBias": 0.03,
+      "radius": 3
+    }
+  },
+  "windowFill": {
+    "kelvin": 3800,
+    "intensity": 1.6
+  },
+  "lampsOn": true,
+  "lampScale": 0.6,
+  "backdrop": {
+    "tint": "#ffc58a",
+    "brightness": 0.9
+  },
+  "ao": {
+    "intensity": 2.5,
+    "radius": 0.5
+  }
+}

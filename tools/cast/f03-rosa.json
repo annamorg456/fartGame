@@ -1,0 +1,59 @@
+{
+  "id": "preset.rosa",
+  "name": "Rosa",
+  "sex": "female",
+  "description": "Curvy and confident (24), with the loudest laugh in any room.",
+  "body": {
+    "height": 0.97,
+    "weight": 0.4,
+    "waist": 0.1,
+    "hips": 0.8,
+    "chest": 0.7,
+    "legThickness": 0.4,
+    "age": 0.2
+  },
+  "head": {
+    "face": {
+      "a": 5,
+      "b": null,
+      "mix": 0
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.curly_bob",
+    "color": "#30211a",
+    "rootDarkening": 0.3
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.blouse",
+        "look": {
+          "color": "#c0392b",
+          "fabric": "satin"
+        }
+      },
+      {
+        "assetId": "garment.skirt",
+        "look": {
+          "color": "#1f2a44"
+        }
+      },
+      {
+        "assetId": "garment.flats",
+        "look": {
+          "color": "#1d1d1f"
+        }
+      },
+      {
+        "assetId": "garment.necklace"
+      }
+    ]
+  }
+}

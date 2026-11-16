@@ -1,0 +1,51 @@
+{
+  "id": "preset.mia",
+  "name": "Mia",
+  "sex": "female",
+  "description": "Mia (21), Skinny body, in a black triangle bra and bikini brief: always the first to blame the dog. Dress her in the Clothes tab.",
+  "body": {
+    "height": 0.96,
+    "weight": -0.75,
+    "muscle": -0.1,
+    "waist": -0.45,
+    "hips": -0.3,
+    "chest": -0.3,
+    "armThickness": -0.55,
+    "legThickness": -0.5,
+    "gluteSize": -0.3,
+    "loveHandles": -0.6,
+    "hipDips": 0.2,
+    "outerThigh": -0.45,
+    "innerThigh": -0.5,
+    "calves": -0.25,
+    "age": 0.05
+  },
+  "head": {
+    "face": {
+      "a": 6,
+      "b": 2,
+      "mix": 0.25
+    },
+    "skin": "#f1d6c3",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 3,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.bob",
+    "color": "#2b1d14",
+    "rootDarkening": 0.15
+  },
+  "outfit": {
+    "items": []
+  },
+  "underlayer": {
+    "top": "triangle",
+    "bottom": "bikini",
+    "look": {
+      "color": "#2b2b2e"
+    }
+  }
+}

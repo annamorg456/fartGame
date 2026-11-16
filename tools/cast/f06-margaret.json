@@ -1,0 +1,59 @@
+{
+  "id": "preset.margaret",
+  "name": "Margaret",
+  "sex": "female",
+  "description": "Bookish library assistant (23) and the undefeated bingo champion of the building.",
+  "body": {
+    "height": 0.95,
+    "weight": 0.3,
+    "muscle": -0.4,
+    "waist": 0.4,
+    "chest": 0.2,
+    "age": 0.15
+  },
+  "head": {
+    "face": {
+      "a": 1,
+      "b": 5,
+      "mix": 0.4
+    },
+    "skin": "#e3bd9f",
+    "eyes": "#6b4428",
+    "brows": {
+      "style": 1,
+      "color": null
+    }
+  },
+  "hair": {
+    "styleId": "hair.curled_bob",
+    "color": "#8a5a3c",
+    "rootDarkening": 0.1
+  },
+  "outfit": {
+    "items": [
+      {
+        "assetId": "garment.sweater",
+        "look": {
+          "color": "#8e3b46",
+          "pattern": "knit",
+          "fabric": "wool"
+        }
+      },
+      {
+        "assetId": "garment.trousers",
+        "look": {
+          "color": "#5a5048"
+        }
+      },
+      {
+        "assetId": "garment.slippers",
+        "look": {
+          "color": "#a77d6a"
+        }
+      },
+      {
+        "assetId": "garment.glasses"
+      }
+    ]
+  }
+}

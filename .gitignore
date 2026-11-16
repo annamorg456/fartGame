@@ -1,0 +1,40 @@
+# dependencies and builds
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# asset pipeline: work dir (downloads, intermediates, isolated Blender user dir) and machine config
+asset-pipeline/.work/
+asset-pipeline/sources/
+asset-pipeline/out/
+asset-pipeline/.blender-user/
+asset-pipeline/config/local.json
+
+# Python bytecode (Blender scripts)
+__pycache__/
+*.pyc
+
+# Blender autosaves
+*.blend1
+*.blend@
+
+# env and OS noise
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local Claude settings
+.claude/settings.local.json
+
+# Unattended runner (runner/README.md): local state and logs
+runner/state.json
+runner/state.json.tmp
+runner/film-state.json
+runner/film-state.json.tmp
+runner/logs/
+runner/.lock
