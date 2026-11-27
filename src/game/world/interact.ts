@@ -12,6 +12,7 @@ import { input } from './input.ts';
 import { roamWorld } from './roam.ts';
 import { game } from './store.ts';
 import { talkTo } from './talk.ts';
+import { canSleep } from './dayEnd.ts';
 
 /** The fridge's front, where he stands to open it. */
 const FRIDGE = { x: -7.42, z: -4.25 };
@@ -65,7 +66,8 @@ export function interactFrame(): void {
   if (!w || g.phase !== 'roam' || g.dialog || g.fridgeOpen) return;
   const p = w.player;
   const nearFridge = Math.hypot(p.x - FRIDGE.x, p.z - FRIDGE.z) < NEAR_FRIDGE;
-  const nearBed = Math.hypot(p.x - BED_SPOT.at[0], p.z - BED_SPOT.at[2]) < NEAR_BED;
+  // The bed's E only when he can sleep (20:00 to 06:00).
+  const nearBed = Math.hypot(p.x - BED_SPOT.at[0], p.z - BED_SPOT.at[2]) < NEAR_BED && canSleep(g.save?.time ?? 0);
   const her = nearestGirl(p, w.household.present());
   const name = her ? GIRL_LOOKS[her.id].name : '';
   const sniffing = g.prompt?.kind === 'sniff';

@@ -1,6 +1,6 @@
 // The seated and lying stagings of the Sniff cut scene (docs/GAME_PLAN.md §4.1): on the couch he sits down beside her
 // and leans in (S1's staging, now with a slow dolly on the two-shot); at the desk or the dining table she stays in her
-// chair and he kneels at its side by her hip (an arc round the chair at the desk, a truck along the table); on the bed
+// chair and he kneels at its side by her hip (a dolly in at the desk, a truck along the table); on the bed
 // she lies on her front with her phone and he kneels at the bedside by her hips (a crane down from the foot of the bed).
 // He sniffs first, she looks at him with a smirk, his answer, he gets up in the wide.
 import type { CharacterEntity, Vec3 } from '../../document/types.ts';
@@ -107,49 +107,52 @@ export function seatedChair(t: LongFilm, man: CharacterEntity, her: CharacterEnt
     { camera: face, at: react - 0.15 },
     { camera: wide, at: getUp - 0.5 },
   ]);
-  t.move(seat, desk ? 'orbit' : 'truck', kneel, { duration: 1.4, intensity: 0.4 });
+  t.move(seat, desk ? 'dolly' : 'truck', kneel, { duration: 1.4, intensity: 0.4 });
   return { duration: getUp + 1.6, opening, endAt: { x: approach[0], z: approach[2], yaw: faceYaw } };
 }
 
-/** On the bed: she lies on her front (her phone); he kneels at the bedside by her hips and leans in. */
+/**
+ * On the bed ("Dutch oven: on her stomach", measured there): she lies on her front in the middle of the bed (lie_right
+ * moved 0.4 m north), her feet swinging; he kneels on the bed's south side by her hips (the foot-end kneel moved there,
+ * facing north) and bends down to them.
+ */
 export function onBed(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: SniffInput, cam: Cam): StageResult {
-  const s = o.spot;
-  t.seat(her, s.seat!.piece, s.seat!.anchor, s.clip);
+  const hers = t.seatOn('Bed', 'lie_right', 'clip.lay_front', { offset: [0.4, 0, 0] });
+  her.attachment = structuredClone(hers);
+  her.pose.clipId = hers.clipId;
+  t.attachAt(her, 0, hers, pose([0.35, 0, 1.7], 180));
+  t.block(her, 'base', 'clip.cov_prone_feet_swing', 0, 30, { loop: true, blendIn: 0, blendOut: 0 });
   dressActivity(her, o);
-  const north = s.seat!.anchor === 'lie_left';
-  // The bed's halves: north (z 2.57, its side at z 2.07) and south (z 3.33, its side at z 3.83); her hips near x −0.4.
-  const hipX = -0.4;
-  const kneelAt: Vec3 = [hipX, 0, north ? 1.78 : 4.12];
-  const approach: Vec3 = [hipX + 0.1, 0, north ? 1.45 : 4.45];
-  const faceYaw = north ? 0 : 180;
-  const toBed: Vec3 = [0, 0, north ? 1 : -1];
+  // The bed's hips and face (bed-local → house: (−0.37 + z, y, 2.95 − x)).
+  const hips: Vec3 = [-0.52, 0.72, 2.93];
+  const herFace: Vec3 = [-1.22, 0.72, 2.93];
+  const approach: Vec3 = [-0.5, 0, 4.2];
+  const faceYaw = 180;
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
   const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: faceYaw });
   const kneel = round2(walkEnd + 0.45);
-  t.attachAt(man, kneel, floorKneel(kneelAt, toBed, 'clip.kneel'), pose(approach, faceYaw), 'clip.kneel');
-  const sniff = kneel + 1.2;
+  const his = t.seatOn('Bed', 'kneel_foot', 'clip.cov_kneel_foot_search', { offset: [-0.62, 0, -1.07], yaw: -90 });
+  t.attachAt(man, kneel, his, pose(approach, faceYaw), 'clip.cov_kneel_foot_search');
+  const sniff = kneel + 1.4;
   const react = sniff + 2.4;
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, faceYaw), 'clip.idle_breathing');
-  const hips: Vec3 = [hipX, 0.72, north ? 2.57 : 3.33];
   t.lookAt(man, hips);
   sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
   t.lookAt(her, man);
   t.expression(her, 'expr_smirk', sniff + 0.8, 3.0, 0.95);
-  const away: Vec3 = [0, 0, north ? -1 : 1];
-  const opening = cam('Sniff · bed · the two of them', [1.9, 1.55, hips[2] + away[2] * 1.4], [hipX, 0.7, hips[2]], 24);
-  // From the foot of the bed, low, along her: her hips and her feet, him coming in at the side.
-  const foot = cam('Sniff · bed · from the foot', [1.45, 0.95, hips[2] + away[2] * 0.25], [hipX - 0.1, 0.72, hips[2]], 30);
-  const face = cam('Sniff · bed · his face', [hipX + 0.95, 1.05, kneelAt[2] + away[2] * 0.25], [hipX, 0.98, kneelAt[2]], 40);
-  const herFace = cam('Sniff · bed · her smirk', [hipX - 0.2, 1.1, kneelAt[2] + away[2] * 0.15], [-1.0, 0.78, hips[2]], 40);
-  const wide = cam('Sniff · bed · after', [2.6, 1.65, hips[2] + away[2] * 1.7], [hipX, 0.8, hips[2] + away[2] * 0.6], 22);
+  const opening = cam('Sniff · bed · the bed', [2.6, 1.7, 4.6], [-0.4, 0.6, 2.95], 20);
+  const foot = cam('Sniff · bed · from the foot', [1.5, 1.3, 3.3], [-0.5, 0.75, 3.0], 24);
+  const side = cam('Sniff · bed · his side', [-0.3, 1.2, 4.35], [-0.5, 0.78, 3.1], 26);
+  const herCam = cam('Sniff · bed · her smirk', [-0.4, 1.0, 1.75], herFace, 32);
+  const hipCam = cam('Sniff · bed · over her hips', [0.35, 1.05, 4.2], hips, 32);
   t.cuts([
     { camera: opening, at: 0 },
     { camera: foot, at: kneel - 0.05 },
-    { camera: face, at: sniff - 0.25 },
-    { camera: herFace, at: sniff + 1.0 },
-    { camera: face, at: react - 0.15 },
-    { camera: wide, at: getUp - 0.5 },
+    { camera: hipCam, at: sniff - 0.25 },
+    { camera: herCam, at: sniff + 1.0 },
+    { camera: side, at: react - 0.15 },
+    { camera: opening, at: getUp - 0.5 },
   ]);
   t.move(foot, 'pedestal', kneel, { duration: 1.5, intensity: 0.4, direction: -1 });
   return { duration: getUp + 1.6, opening, endAt: { x: approach[0], z: approach[2], yaw: faceYaw } };

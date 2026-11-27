@@ -70,8 +70,11 @@ export async function startSniff(): Promise<void> {
     playFilm(scene.opening.id);
     running = { endAt: scene.endAt, started: performance.now(), girl: last.girl };
   } catch (error) {
-    console.error(error);
-    game.set({ error: error instanceof Error ? error.message : String(error) });
+    // A scene the kit could not build: free roam goes on (logged, never a dead end on screen).
+    console.error('sniff scene', error);
+    running = null;
+    game.toast('She shrugs it off.');
+    void resumeRoam({ x: w.player.x, z: w.player.z, yaw: (w.player.yaw * 180) / Math.PI });
   }
 }
 

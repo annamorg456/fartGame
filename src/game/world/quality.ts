@@ -22,6 +22,8 @@ export const GAME_QUALITY: Partial<QualityProfile> = {
   dof: false,
   subsurface: 0,
   aoQuality: 'performance',
+  // The lamps' cube shadow maps cost ~14 ms a frame in the evening (measured); the lamps light without them.
+  lampShadow: false,
 };
 
 export const GAME_QUALITY_LOW: Partial<QualityProfile> = {

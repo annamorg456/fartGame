@@ -1,0 +1,133 @@
+// Bedtime on the bed (docs/GAME_PLAN.md §5): the bed face-sit ("Sleepover", "Three on his face": he lies on the bed's
+// north half, lie_left, his face on the pillow; she sits on his face facing his feet, east, the bed seat 0.08 m up) and
+// the dutch oven ("Dutch oven: on her side": she lies on her side on the south half, he lies on his front with his cheek
+// on her hip, the duvet over them, the gas trapped under it and leaking at the hems). She is bare below in the face-sit
+// with Bare, so every lens is south or north of her, or above and behind her (west); her face head-and-shoulders only.
+import type { CameraEntity, CharacterEntity, Vec3 } from '../../../document/types.ts';
+import { pose } from '../../../../tools/boxFilmBuilder.ts';
+import { faceSit } from '../../../../tools/partyFilm/attach.ts';
+import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
+import { makeGirl, makeHim } from '../cast.ts';
+import { settle } from './floor.ts';
+import { cam16, type Stage, type StageInput } from './types.ts';
+
+/** His face on the pillow (lie_left; the trio film's), her seat height on a bed. */
+const FACE: Vec3 = [-1.05, 0.78, 2.57];
+const BED_RIDER = 0.08;
+/** Where a girl waits: standing by the bed's south side, facing it. */
+const WAIT: Vec3 = [-0.2, 0, 4.2];
+/** The dutch oven: his prone placement on lie_left ("Game night" S4: his head rests on her hip), her face, the hip. */
+const PRONE = { offset: [0.36, 0, -0.55] as Vec3, yaw: 50 };
+const HIP: Vec3 = [-0.37, 0.8, 3.18];
+const HER_SIDE_FACE: Vec3 = [-1.0, 0.74, 3.38];
+
+export function bedStage(o: StageInput): Stage {
+  const t = o.t;
+  const man = makeHim(t, o.him, o.dress, 'session');
+  const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
+  t.seat(man, 'Bed', 'lie_left', 'clip.lie_back');
+  t.attachAt(man, 0, t.seatOn('Bed', 'lie_left', 'clip.lie_back'), pose([0.3, 0, 1.9], 180), 'clip.lie_back');
+  t.lookAt(man, [FACE[0], 1.95, FACE[2]]);
+  t.riderY = BED_RIDER;
+  const onFace = (her: CharacterEntity, at: number): void => {
+    const seat = faceSit(man.id, 'feet', BED_RIDER);
+    if (at < 0.05) {
+      her.attachment = structuredClone(seat);
+      her.pose.clipId = 'clip.sit_couch';
+    }
+    t.attachAt(her, at, seat, pose([0.35, 0, 1.7], 180), 'clip.sit_couch');
+    t.keys(her.id, 'attachment.offset.y', [[at, BED_RIDER]]);
+    t.lookAt(her, [0.6, 0.7, 2.57]);
+  };
+  const wait = (her: CharacterEntity, slot: number, at: number): void => {
+    const spot: Vec3 = [WAIT[0] + slot * 0.7, 0, WAIT[2]];
+    if (at < 0.05) {
+      her.attachment = null;
+      her.transform.position = [...spot];
+      her.transform.rotationDeg = [0, 180, 0];
+      her.pose.clipId = 'clip.idle_breathing';
+    }
+    t.attachAt(her, at, null, pose(spot, 180), 'clip.idle_breathing');
+    t.place(her, at, spot, 180);
+  };
+  onFace(girls[0]!, 0);
+  girls.slice(1).forEach((g, i) => wait(g, i, 0));
+  t.expression(girls[0]!, 'expr_smirk', 0.4, 2.4, 0.85);
+  t.expression(man, 'expr_hold_breath', 0.6, 2.4, 0.85);
+  const shots = faceSitCameras(t);
+  const settled = new Set<string>();
+  let rider: CharacterEntity = girls[0]!;
+  const stage: Stage = {
+    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider, riderY: BED_RIDER - 0.04,
+    focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
+    settle: (from) => settle(t.doc, rider, man, BED_RIDER - 0.04, from, settled),
+    swap: (g, at) => {
+      if (g === rider) return;
+      wait(rider, Math.max(0, girls.indexOf(rider) - 1), at);
+      onFace(g, at);
+      rider = g;
+      stage.rider = g;
+    },
+  };
+  return stage;
+}
+
+/** South of her, north of her, or above and behind her (west); her face head-and-shoulders from in front. */
+function faceSitCameras(t: StageInput['t']): ShotSet {
+  const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
+  return {
+    wide: cam('The bed · wide, from the south', [-0.55, 1.75, 4.95], [-0.5, 0.7, 2.7], 20),
+    profileR: cam('His side profile', [-1.02, 0.86, 3.28], [-1.05, 0.8, 2.57], 50),
+    profileL: cam('His side profile, north', [-1.02, 0.86, 1.86], [-1.05, 0.8, 2.57], 50),
+    face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.8, 2.57], 30),
+    front: cam('Her, from the side', [-0.95, 1.2, 4.0], [-0.95, 0.98, 2.57], 30),
+    herFace: cam('Her face', [-0.05, 1.47, 2.72], [-0.95, 1.42, 2.57], 50),
+    feet: cam('His legs', [-0.6, 0.95, 4.25], [0.2, 0.6, 2.57], 32),
+    twoShot: cam('Side on', [-0.4, 1.05, 4.6], [-0.6, 0.75, 2.6], 26),
+    overShoulder: cam('Over her shoulder', [-1.32, 1.62, 2.72], [-0.55, 0.7, 2.57], 26),
+    top: cam('From above', [-1.15, 2.35, 2.62], [-0.6, 0.7, 2.57], 24),
+  };
+}
+
+export function dutchOvenStage(o: StageInput): Stage {
+  const t = o.t;
+  const man = makeHim(t, o.him, o.dress, 'session');
+  const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
+  const blanket = t.blanket('Bed', 0.95);
+  blanket.leak = 0.35;
+  blanket.cutawaySide = 'r';
+  t.keys(blanket.id, 'blanket.cutaway', [[0, 0]]);
+  const her = girls[0]!;
+  const hers = t.seatOn('Bed', 'lie_right', 'clip.lie_side');
+  const his = t.seatOn('Bed', 'lie_left', 'clip.lay_front', PRONE);
+  for (const [c, a, clip, at] of [[her, hers, 'clip.cov_side_sleep', [-0.65, 0, 4.2]], [man, his, 'clip.prone_head_rest', [0.3, 0, 1.9]]] as const) {
+    c.attachment = structuredClone(a);
+    c.pose.clipId = a.clipId;
+    t.attachAt(c, 0, a, pose([...at], 180));
+    t.block(c, 'base', clip, 0, o.duration, { loop: true, blendIn: 0, blendOut: 0 });
+  }
+  // The others wait by the bed (one girl under the duvet at a time).
+  girls.slice(1).forEach((g, i) => {
+    const spot: Vec3 = [0.9 + i * 0.6, 0, 4.3];
+    g.attachment = null;
+    g.transform.position = [...spot];
+    g.transform.rotationDeg = [0, -150, 0];
+    g.pose.clipId = 'clip.idle_breathing';
+  });
+  t.expression(man, 'expr_eyes_closed', 0.3, 2.4, 0.7);
+  t.expression(her, 'expr_smirk', 0.6, 2.0, 0.8);
+  const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
+  const shots: ShotSet = {
+    wide: cam('Under the covers', [2.0, 1.75, 4.5], [-0.4, 0.6, 3.0], 22),
+    herFace: cam('Her face', [-0.55, 1.0, 4.45], HER_SIDE_FACE, 40),
+    face: cam('His face on her hip', [-0.2, 1.05, 4.15], HIP, 34),
+    profileL: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),
+    front: cam('The hem', [0.1, 0.95, 4.35], [-0.37, 0.62, 3.8], 30),
+    twoShot: cam('Under the covers, closer', [0.05, 1.4, 4.25], [-0.37, 0.8, 3.2], 26),
+    top: cam('From above', [-0.2, 2.3, 2.9], [-0.4, 0.7, 3.1], 24),
+  };
+  return {
+    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider: null, riderY: 0,
+    focus: HIP, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
+  };
+}

@@ -2,7 +2,7 @@
 // she stands with her back to the room; he walks over, kneels behind her, sniffs first, she looks back over her
 // shoulder with a smirk (a turn toward the cameras' side, so her head comes round), his answer, he gets up in the wide.
 // The shots are the same kinds everywhere (the opening two-shot, her hips, his face, her look back, the wide after) but
-// each staging moves its own way: a push-in on her hips at the stove, an arc round them at the fridge, a truck along the
+// each staging moves its own way: a push-in on her hips at the stove, a sideways track past them at the fridge, a truck along the
 // counter at the sink, a crane down at the mirror, a pull-out at the window, a tilt down over the bed for the laundry.
 import type { CameraEntity, CharacterEntity, Vec3 } from '../../document/types.ts';
 import type { CameraMoveKind } from '../../cameras/moves.ts';
@@ -24,7 +24,7 @@ interface Move {
 /** Each standing staging's camera moves (and how far off the opening and the wide stand). */
 const MOVES: Readonly<Record<string, readonly Move[]>> = {
   stove: [{ on: 'hips', kind: 'pushIn', duration: 1.1, intensity: 0.5 }],
-  fridge: [{ on: 'hips', kind: 'orbit', duration: 1.6, intensity: 0.45, direction: -1 }, { on: 'opening', kind: 'dolly', duration: 1.6, intensity: 0.35 }],
+  fridge: [{ on: 'hips', kind: 'truck', duration: 1.6, intensity: 0.45, direction: -1 }, { on: 'opening', kind: 'dolly', duration: 1.6, intensity: 0.35 }],
   sink: [{ on: 'hips', kind: 'truck', duration: 1.4, intensity: 0.5 }, { on: 'wide', kind: 'pullOut', duration: 1.5, intensity: 0.3 }],
   mirror: [{ on: 'opening', kind: 'pedestal', duration: 1.8, intensity: 0.5, direction: -1 }, { on: 'face', kind: 'pushIn', duration: 1.2, intensity: 0.35 }],
   window: [{ on: 'wide', kind: 'pullOut', duration: 1.8, intensity: 0.5 }, { on: 'hips', kind: 'pan', duration: 1.3, intensity: 0.3 }],

@@ -134,7 +134,8 @@ export const ACTIVITIES: Readonly<Record<ActivityId, Activity>> = {
   stretch: {
     label: 'stretching',
     spots: [
-      { key: 'gameroom rug', room: 'gameroom', stand: { at: [6.1, 0, -2.75], yaw: 180 }, clip: 'clip.stretch', sniff: 'window' },
+      // West of the bean bag (6.3, −2.9), on the rug's open half.
+      { key: 'gameroom rug', room: 'gameroom', stand: { at: [5.25, 0, -2.3], yaw: 180 }, clip: 'clip.stretch', sniff: 'window' },
       { key: 'bedroom floor', room: 'bedroom', stand: { at: [2.4, 0, 3.0], yaw: 90 }, clip: 'clip.stretch', sniff: 'window' },
     ],
   },

@@ -1,0 +1,76 @@
+// The hip sniff (docs/GAME_PLAN.md §5 "A passing fart … Hip sniff (standing)"; the films' standing hips-back pose,
+// "Game night" S2): in the living room's open floor she stands with her hips back (clip.stand_hips_back), facing the
+// window; he kneels behind her, his face at her hips. A passing fart that turns into a session plays here too. Cameras
+// from her sides and from behind her; her face head-and-shoulders from in front.
+import type { CameraEntity, CharacterEntity, Vec3 } from '../../../document/types.ts';
+import { pose } from '../../../../tools/boxFilmBuilder.ts';
+import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
+import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
+import { makeGirl, makeHim } from '../cast.ts';
+import { cam16, type Stage, type StageInput } from './types.ts';
+
+/** Her spot (facing +Z, the south window), his knees behind her. */
+const HER: Vec3 = [-3.3, 0, 3.6];
+const HIS_KNEES: Vec3 = [-3.3, 0, 2.98];
+const WAIT: Vec3 = [-2.35, 0, 2.6];
+
+export function standingStage(o: StageInput): Stage {
+  const t = o.t;
+  for (const name of ['Side table', 'Vase']) t.removePiece(name);
+  const man = makeHim(t, o.him, o.dress, 'session');
+  const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
+  const kneel = floorKneel(HIS_KNEES, [0, 0, 1], 'clip.kneel');
+  man.attachment = structuredClone(kneel);
+  man.pose.clipId = 'clip.kneel';
+  man.transform.position = [...HIS_KNEES];
+  t.attachAt(man, 0, kneel, pose(HIS_KNEES, 0), 'clip.kneel');
+  t.lookAt(man, [HER[0], 0.92, HER[2]]);
+  const standThere = (her: CharacterEntity, at: number): void => {
+    if (at < 0.05) {
+      her.attachment = null;
+      her.transform.position = [...HER];
+      her.transform.rotationDeg = [0, 0, 0];
+      her.pose.clipId = 'clip.stand_hips_back';
+    }
+    t.attachAt(her, at, null, pose(HER, 0), 'clip.stand_hips_back');
+    t.place(her, at, HER, 0);
+    t.lookAt(her, [-3.3, 1.5, 6.5]);
+  };
+  const wait = (her: CharacterEntity, slot: number, at: number): void => {
+    const spot: Vec3 = [WAIT[0] + slot * 0.6, 0, WAIT[2] - slot * 0.3];
+    if (at < 0.05) {
+      her.attachment = null;
+      her.transform.position = [...spot];
+      her.transform.rotationDeg = [0, -120, 0];
+      her.pose.clipId = 'clip.idle_breathing';
+    }
+    t.attachAt(her, at, null, pose(spot, -120), 'clip.idle_breathing');
+    t.place(her, at, spot, -120);
+  };
+  standThere(girls[0]!, 0);
+  girls.slice(1).forEach((g, i) => wait(g, i, 0));
+  t.expression(girls[0]!, 'expr_smirk', 0.4, 2.2, 0.8);
+  const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
+  const shots: ShotSet = {
+    wide: cam('The two of them · wide', [-1.75, 1.6, 2.3], [-3.3, 0.8, 3.3], 22),
+    face: cam('His face at her hips', [-2.55, 0.95, 3.15], [-3.3, 0.95, 3.12], 38),
+    profileL: cam('His side profile', [-2.62, 1.0, 3.25], [-3.3, 0.95, 3.25], 50),
+    profileR: cam('His side profile, west', [-3.98, 1.0, 3.25], [-3.3, 0.95, 3.25], 50),
+    front: cam('Her from the side', [-2.0, 1.15, 3.5], [-3.3, 0.95, 3.5], 30),
+    overShoulder: cam('Behind him', [-3.45, 1.45, 2.2], [-3.3, 0.9, 3.4], 28),
+    herFace: cam('Her face, over her shoulder', [-3.0, 1.6, 4.45], [-3.3, 1.5, 3.62], 50),
+    twoShot: cam('Side on', [-1.6, 1.0, 3.3], [-3.3, 0.85, 3.3], 26),
+    feet: cam('From behind, low', [-3.1, 0.45, 1.75], [-3.3, 0.8, 3.4], 26),
+  };
+  let current: CharacterEntity = girls[0]!;
+  return {
+    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'sitting', rider: null, riderY: 0,
+    focus: [HER[0], 0.95, HIS_KNEES[2] + 0.2], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',
+    swap: (g, at) => {
+      if (g === current) return;
+      wait(current, Math.max(0, girls.indexOf(current) - 1), at);
+      standThere(g, at);
+      current = g;
+    },
+  };
+}
