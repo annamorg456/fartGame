@@ -3,16 +3,16 @@
 // and the fridge, the session's bar, the result card; and lane LA's overlays (hints, the chapter banner, escalation
 // questions, the pause menu, the phone, the request games), with LA's runtime (the story, the director) installed once.
 import './logic.css';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useAssets } from '../../app/assets.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
-import type { FoodId, SaveState } from '../core/types.ts';
+import type { FoodId } from '../core/types.ts';
 import { startCreator, updateCreator } from '../world/creator.ts';
 import { startSniff } from '../world/cutscene.ts';
 import { enterRoam } from '../world/flow.ts';
 import { setInteractHooks, takeFood } from '../world/interact.ts';
 import { roamWorld } from '../world/roam.ts';
-import { loadSlot, writeSlot } from '../world/saveSlot.ts';
+import { writeSlot } from '../world/saveSlot.ts';
 import { endSession } from '../world/sessionFlow.ts';
 import { useSessionUi } from '../world/sessionRun.ts';
 import { game, useGame } from '../world/store.ts';
@@ -28,8 +28,7 @@ import { ResultCard } from './ResultCard.tsx';
 import { SessionHud } from './SessionHud.tsx';
 import { LogicOverlays } from './LogicOverlays.tsx';
 import { installLogic } from './logic/runtime.ts';
-import { SettingsPanel } from './menus/SettingsPanel.tsx';
-import { KeyList } from './menus/KeyList.tsx';
+import { Title } from './Title.tsx';
 
 /** How long she eats (s). */
 const EAT_SECONDS = 6;
@@ -82,46 +81,6 @@ export function GameApp() {
       {dialog && <DialogBox />}
       <LogicOverlays />
       {(error ?? assetError) && <div className="game-error" role="alert">{error ?? assetError}</div>}
-    </div>
-  );
-}
-
-function Title({ onNew, onContinue }: { onNew: () => void; onContinue: (s: SaveState) => void }) {
-  const [saved, setSaved] = useState<SaveState | null>(null);
-  const [panel, setPanel] = useState<null | 'settings' | 'keys'>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadSlot().then((s) => {
-      if (alive) setSaved(s);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return (
-    <div className="game-screen game-title" data-testid="title">
-      <h1 className="game-logo">PASS OUT</h1>
-      <p className="game-tagline">She wants to. You make it bigger.</p>
-      <div className="game-menu">
-        <button type="button" className="game-button game-button--primary" data-testid="new-game" onClick={onNew}>New game</button>
-        <button type="button" className="game-button" data-testid="continue" disabled={!saved} onClick={() => saved && onContinue(saved)}>
-          {saved ? `Continue · ${saved.him.name || 'You'}, day ${Math.floor(saved.time / 1440) + 1}` : 'Continue'}
-        </button>
-        <button type="button" className="game-button" data-testid="title-settings" onClick={() => setPanel('settings')}>Settings</button>
-      </div>
-      {panel && (
-        <div className="la-screen" data-testid="title-panel">
-          <div className="la-card la-title-settings">
-            <div className="la-row">
-              <button type="button" className={`game-button la-tab${panel === 'settings' ? ' is-on' : ''}`} onClick={() => setPanel('settings')}>Settings</button>
-              <button type="button" className={`game-button la-tab${panel === 'keys' ? ' is-on' : ''}`} data-testid="title-keys" onClick={() => setPanel('keys')}>Keys</button>
-              <button type="button" className="game-button game-button--primary" data-testid="title-panel-close" onClick={() => setPanel(null)}>Back</button>
-            </div>
-            {panel === 'settings' ? <SettingsPanel /> : <KeyList />}
-          </div>
-        </div>
-      )}
-      <p className="game-small">For adults (18+). Everyone in the game is 20 to 26. Silly, never mean.</p>
     </div>
   );
 }
