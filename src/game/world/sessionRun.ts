@@ -23,6 +23,7 @@ import { editDoc } from './docEdit.ts';
 import { input } from './input.ts';
 import { holdCamera, loadScene, playFilm } from './scenes.ts';
 import { askBetweenFarts, type SessionTalkHost } from './sessionTalk.ts';
+import { setSceneFocus } from './houseLights.ts';
 import { type BarPhase, useSessionUi } from './sessionUi.ts';
 import { game } from './store.ts';
 import { addExpression } from './timelineWrite.ts';
@@ -233,6 +234,7 @@ export class SessionRun implements SessionTalkHost {
     this.req = req;
     const order = [this.current.id, ...this.girls.map((g) => g.id).filter((id) => id !== this.current.id)];
     this.live = this.rebuild({ ...req, girls: order });
+    setSceneFocus({ x: this.live.stage.focus[0], z: this.live.stage.focus[2] });
     this.turn = this.girls.findIndex((g) => g.id === order[0]);
     this.turns = this.girls.length > 1 && this.live.canSwap;
     if (this.pov) this.togglePov();

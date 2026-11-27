@@ -81,6 +81,10 @@ export class LiveSession {
     this.business = new Business(t, `session-${o.seed}`);
     this.writeCuts();
     filmLook(t.doc);
+    // No automatic foley in sessions: the studio derives it for every character (the hidden ones too) over the whole
+    // timeline again on every document change, and a session changes its document at every beat (measured: the page
+    // hung on the first session with six characters). The farts, voices and ambience stay.
+    t.doc.foley = { ...(t.doc.foley ?? {}), enabled: false };
     t.riderY = this.stage.riderY;
   }
 

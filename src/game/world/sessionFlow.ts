@@ -10,6 +10,7 @@ import { roamWorld } from './roam.ts';
 import { writeSlot } from './saveSlot.ts';
 import { SessionRun, useSessionUi } from './sessionRun.ts';
 import { apply } from './sessionTalk.ts';
+import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
 
 let run: SessionRun | null = null;
@@ -54,6 +55,7 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
       if (pending) pending.result = result;
     };
     game.set({ phase: 'session', prompt: null, dialog: null, camMode: 'third' });
+    setSceneFocus({ x: live.stage.focus[0], z: live.stage.focus[2] });
     run.start();
     return await done;
   } catch (error) {

@@ -10,6 +10,7 @@ import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { kitReady, presetNow, resumeRoam } from './flow.ts';
 import { roamWorld } from './roam.ts';
 import { filmEnded, loadScene, playFilm } from './scenes.ts';
+import { setSceneFocus } from './houseLights.ts';
 import { startSession } from './sessionFlow.ts';
 import { game } from './store.ts';
 
@@ -66,6 +67,7 @@ export async function startSniff(): Promise<void> {
     });
     for (const g of w.household.present()) g.hold();
     game.set({ phase: 'cutscene', prompt: null, carrying: game.get().carrying });
+    setSceneFocus({ x: spot.stand.at[0], z: spot.stand.at[2] });
     loadScene(scene.doc);
     playFilm(scene.opening.id);
     running = { endAt: scene.endAt, started: performance.now(), girl: last.girl };

@@ -13,6 +13,15 @@ import { cellAt, PERIOD_LOOKS, pickWindows, type WindowInfo } from './lightPlan.
 
 export type LightQuality = 'high' | 'low';
 
+/** Where a cut scene, a session or a talk scene happens (the window fills go to that room; free roam uses its camera). */
+let sceneFocus: { x: number; z: number } | null = null;
+
+export function setSceneFocus(at: { x: number; z: number } | null): void {
+  sceneFocus = at;
+}
+
+export const currentSceneFocus = (): { x: number; z: number } | null => sceneFocus;
+
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 const r3v = (v: Vec3): Vec3 => [r3(v[0]), r3(v[1]), r3(v[2])];
 

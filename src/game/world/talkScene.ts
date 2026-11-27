@@ -9,6 +9,7 @@ import { editDoc } from './docEdit.ts';
 import { kitReady, presetNow, resumeRoam } from './flow.ts';
 import { roamWorld } from './roam.ts';
 import { holdCamera, loadScene, playFilm } from './scenes.ts';
+import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
 
 let playing = false;
@@ -35,6 +36,7 @@ export async function playTalk(scene: TalkScene): Promise<string | null> {
     set.doc.timeline.loop = true;
     for (const g of w.household.present()) g.hold();
     game.set({ phase: 'cutscene', prompt: null });
+    setSceneFocus({ x: set.himAt.x, z: set.himAt.z });
     loadScene(set.doc);
     playFilm(set.wide.id);
     const talking = (who: CastId | null): void => {

@@ -1,14 +1,16 @@
-// The game's smoke check (GAME_BATCHES.md S1 step 9): `npm run game:smoke`. Plays the core loop in headless Chrome on
-// the GPU (tools/gameDriver.mjs): the title, the creator, free roam (walking, POV), the fridge and feeding her, a forced
-// fart and the Sniff cut scene, "want more?", a floor face-sit session with the bar pressed until he faints, the
-// faint and the result card, and back to the house. Screenshots go to game-runner/shots/S1/ (look at them); a page
-// error or a step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every
-// shader (several minutes); later runs reuse Chrome's shader cache.
+// The game's smoke check (GAME_BATCHES.md S1 step 9, lane LB item 10): `npm run game:smoke`. Plays the game in headless
+// Chrome on the GPU (tools/gameDriver.mjs): the title, the creator, free roam (walking, POV), the fridge and feeding
+// her, a forced fart and the Sniff cut scene, "want more?", a floor face-sit session with the bar pressed until he
+// faints, the faint and the result card, back to the house; then (LB) a friend coming over, a dinner session behind
+// the stools with two girls taking turns, the seat box, a bedtime face-sit at night, and a night's sleep to the next
+// morning; and Continue from the save. Screenshots go to game-runner/shots/LB/smoke/ (look at them); a page error or a
+// step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
+// (several minutes); later runs reuse Chrome's shader cache.
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
-const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'S1');
+const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'LB', 'smoke');
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
 const steps = [];
@@ -183,6 +185,95 @@ try {
     await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
     await waitLoaded(page, { quietMs: 2000 });
     await snap('s20-roam-after');
+  });
+
+  // --- Lane LB: more girls, more positions, the night ------------------------------------------------------------
+  /** Presses the bar near its middle `n` times (each after the bar comes back), with a shot of the first beat. */
+  const playBeats = async (name, n) => {
+    let presses = 0;
+    const deadline = Date.now() + 120_000;
+    while (presses < n && Date.now() < deadline) {
+      const ui = await page.evaluate(() => window.passOut.session());
+      if (ui.phase === 'faint' || ui.phase === 'done') break;
+      if (ui.phase === 'ask') {
+        // A question between farts: the first answer.
+        await page.evaluate(() => {
+          const d = window.passOut.game.get().dialog;
+          if (d) {
+            window.passOut.game.set({ dialog: null });
+            d.onPick(d.choices[0].id);
+          }
+        });
+      } else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+        await page.evaluate(() => window.passOut.input.press('Space'));
+        presses++;
+        if (presses === 1) {
+          await sleep(3000);
+          await snap(`${name}-beat`);
+        }
+        await sleep(400);
+      } else await sleep(25);
+    }
+    if (presses < n) throw new Error(`${name}: only ${presses} of ${n} farts on the bar`);
+  };
+  /** A session from a request: it starts, plays `farts` farts, ends (the card), back to the house. */
+  const session = async (name, req, farts, check) => {
+    await page.evaluate((r) => window.passOut.sessionNow(r), req);
+    await waitFor(`the ${name} session`, () => window.passOut.state().phase === 'session', undefined, 120_000);
+    await waitLoaded(page, { quietMs: 1500 });
+    await sleep(1500);
+    await snap(`${name}-start`);
+    await playBeats(name, farts);
+    if (check) await check();
+    await page.evaluate(() => window.passOut.endSessionNow());
+    await waitFor(`free roam after the ${name}`, () => window.passOut.state().phase === 'roam', undefined, 120_000);
+    await waitLoaded(page, { quietMs: 1500 });
+  };
+
+  await step('a friend comes over', async () => {
+    await page.evaluate(() => window.passOut.teleport(6.3, 1.6, 0));
+    await page.evaluate(() => { void window.passOut.visit('kiki', true); });
+    await sleep(2500);
+    await snap('l01-kiki-arrives');
+    await waitFor('Kiki at an activity', () => window.passOut.state().girls.some((g) => g.id === 'kiki' && g.state === 'doing'), undefined, 120_000);
+    // Gas for the sessions to come.
+    await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80 }, kiki: { ...s.girls.kiki, gas: 80 } } })));
+  });
+
+  await step('dinner behind the stools, two girls taking turns', async () => {
+    await session('l02-dinner', { situation: 'dinner', position: 'behind_chair', girls: ['sophie', 'kiki'] }, 3, async () => {
+      const ui = await page.evaluate(() => window.passOut.session());
+      log('dinner: farts', ui.farts, 'turn', ui.girl, 'girls', JSON.stringify(ui.girls));
+      if (ui.farts < 3) throw new Error('the dinner session played too few farts');
+    });
+  });
+
+  await step('the seat box', async () => {
+    await session('l03-seatbox', { situation: 'gaming', position: 'seat_box', girls: ['kiki'] }, 2);
+  });
+
+  await step('a bedtime face-sit at night', async () => {
+    await page.evaluate(() => window.passOut.clockTo(22 * 60 + 40));
+    await sleep(1500);
+    await waitLoaded(page, { quietMs: 3000 });
+    await snap('l04-night-roam');
+    await session('l05-bedtime', { situation: 'bedtime', position: 'bed_facesit', girls: ['sophie'] }, 2);
+  });
+
+  await step('a night', async () => {
+    await page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
+    await waitFor('the bed prompt', () => window.passOut.state().prompt?.label?.startsWith('Sleep'), undefined, 30_000);
+    const day = (await state()).save.time;
+    await page.evaluate(() => window.passOut.input.press('KeyE'));
+    await sleep(900);
+    await snap('l06-good-night');
+    await waitFor('the next morning', (d) => {
+      const s = window.passOut.state();
+      return s.phase === 'roam' && s.save.time > d + 300 && s.save.time % 1440 >= 420 && s.save.time % 1440 < 500;
+    }, day, 300_000);
+    await waitLoaded(page, { quietMs: 2500 });
+    await sleep(2000);
+    await snap('l07-morning');
   });
 
   await step('continue from the save', async () => {

@@ -90,6 +90,8 @@ export function buildTalkScene(o: TalkInput): TalkSet {
   }
   t.cut(wide, 0, { force: true });
   t.cuts([{ camera: wide, at: 0 }]);
+  // No automatic foley (re-derived for every character on every document change; the speakers' clips change per line).
+  t.doc.foley = { ...(t.doc.foley ?? {}), enabled: false };
   const hisYaw = entities.get('him')!.transform.rotationDeg[1];
   return { doc: t.doc, wide, closeUps, ids, himAt: { x: himAt[0], z: himAt[2], yaw: hisYaw } };
 }

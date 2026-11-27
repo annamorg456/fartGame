@@ -18,7 +18,7 @@ import { Day } from './day.ts';
 import { GameCamera } from './gameCamera.ts';
 import type { Girl } from './girl.ts';
 import { Household } from './household.ts';
-import { HouseLights } from './houseLights.ts';
+import { HouseLights, setSceneFocus } from './houseLights.ts';
 import { houseNav } from './houseNav.ts';
 import { PERIOD_LOOKS } from './lightPlan.ts';
 import { IDLE_CLIP, Player } from './player.ts';
@@ -132,6 +132,7 @@ export async function resumeRoam(himAt: { x: number; z: number; yaw: number }, a
     });
     loadScene(doc);
     stopFilm();
+    setSceneFocus(null);
     w.lights.reset();
     w.player.x = himAt.x;
     w.player.z = himAt.z;

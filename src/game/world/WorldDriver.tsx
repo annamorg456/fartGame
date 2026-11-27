@@ -12,6 +12,7 @@ import { input, requestPointerLock } from './input.ts';
 import { interactFrame, setSleepHook } from './interact.ts';
 import { roamFrame, roamWorld } from './roam.ts';
 import { timeOfDay } from '../core/clock.ts';
+import { currentSceneFocus } from './houseLights.ts';
 import { sessionFrame } from './sessionFlow.ts';
 import { game } from './store.ts';
 
@@ -51,7 +52,8 @@ export function WorldDriver() {
     if (phase === 'cutscene' || phase === 'session' || phase === 'result') {
       const w = roamWorld();
       const save = game.get().save;
-      if (w && save) w.lights.frame(Math.min(dt, 0.1), timeOfDay(save.time), { x: cam.position.x, z: cam.position.z });
+      const focus = currentSceneFocus() ?? { x: cam.position.x, z: cam.position.z };
+      if (w && save) w.lights.frame(Math.min(dt, 0.1), timeOfDay(save.time), focus);
     }
     input.endFrame();
   }, -0.5);
