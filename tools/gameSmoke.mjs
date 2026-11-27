@@ -35,6 +35,15 @@ const step = async (name, run) => {
   steps.push(name);
 };
 const snap = async (name) => log('shot', await shot(page, OUT, name));
+/** A question inside a session (the escalation): the 'keep going' answer where there is one, else the first. */
+const answerQuestion = () => page.evaluate(() => {
+  const d = window.passOut.game.get().dialog;
+  if (!d) return null;
+  const keep = d.choices.find((c) => ['no', 'keep', 'bed'].includes(c.id)) ?? d.choices[0];
+  window.passOut.game.set({ dialog: null });
+  d.onPick(keep.id);
+  return `${d.text} -> ${keep.label}`;
+});
 
 try {
   await step('title', async () => {
@@ -146,6 +155,10 @@ try {
       const ui = await page.evaluate(() => window.passOut.session());
       const phase = await page.evaluate(() => window.passOut.state().phase);
       if (phase !== 'session' || ui.phase === 'faint' || ui.phase === 'done') break;
+      if (ui.phase === 'ask') {
+        log('question:', await answerQuestion());
+        continue;
+      }
       if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.035) {
         await page.evaluate(() => window.passOut.input.press('Space'));
         presses++;
@@ -195,16 +208,8 @@ try {
     while (presses < n && Date.now() < deadline) {
       const ui = await page.evaluate(() => window.passOut.session());
       if (ui.phase === 'faint' || ui.phase === 'done') break;
-      if (ui.phase === 'ask') {
-        // A question between farts: the first answer.
-        await page.evaluate(() => {
-          const d = window.passOut.game.get().dialog;
-          if (d) {
-            window.passOut.game.set({ dialog: null });
-            d.onPick(d.choices[0].id);
-          }
-        });
-      } else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+      if (ui.phase === 'ask') log('question:', await answerQuestion());
+      else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
         await page.evaluate(() => window.passOut.input.press('Space'));
         presses++;
         if (presses === 1) {
