@@ -15,8 +15,8 @@ import { cam16, cur, type Stage, type StageInput } from './types.ts';
 /** His face on the pillow (lie_left; the trio film's), her seat height on a bed. */
 const FACE: Vec3 = [-1.05, 0.78, 2.57];
 const BED_RIDER = 0.08;
-/** Where a girl waits: standing by the bed's south side, facing it. */
-const WAIT: Vec3 = [-0.2, 0, 4.2];
+/** Where a girl waits: standing at the foot of the bed, facing it (out of the south wide's way). */
+const WAIT: Vec3 = [1.35, 0, 3.75];
 /** The dutch oven: his prone placement on lie_left ("Game night" S4: his head rests on her hip), her face, the hip. */
 const PRONE = { offset: [0.36, 0, -0.55] as Vec3, yaw: 50 };
 const HIP: Vec3 = [-0.37, 0.8, 3.18];
@@ -41,15 +41,15 @@ export function bedStage(o: StageInput): Stage {
     t.lookAt(cur(t, her), [0.6, 0.7, 2.57]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
-    const spot: Vec3 = [WAIT[0] + slot * 0.7, 0, WAIT[2]];
+    const spot: Vec3 = [WAIT[0] + slot * 0.6, 0, WAIT[2] - slot * 0.5];
     if (at < 0.05) {
       her.attachment = null;
       her.transform.position = [...spot];
-      her.transform.rotationDeg = [0, 180, 0];
+      her.transform.rotationDeg = [0, -100, 0];
       her.pose.clipId = 'clip.idle_breathing';
     }
-    t.attachAt(her, at, null, pose(spot, 180), 'clip.idle_breathing');
-    t.place(her, at, spot, 180);
+    t.attachAt(her, at, null, pose(spot, -100), 'clip.idle_breathing');
+    t.place(her, at, spot, -100);
   };
   onFace(girls[0]!, 0);
   girls.slice(1).forEach((g, i) => wait(g, i, 0));
@@ -79,7 +79,7 @@ function faceSitCameras(t: StageInput['t']): ShotSet {
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   return {
     wide: cam('The bed · wide, from the south', [-0.55, 1.75, 4.95], [-0.5, 0.7, 2.7], 20),
-    profileR: cam('His side profile', [-1.02, 0.86, 3.28], [-1.05, 0.8, 2.57], 50),
+    profileR: cam('His side profile', [-1.0, 0.92, 3.45], [-1.05, 0.8, 2.57], 40),
     profileL: cam('His side profile, north', [-1.02, 0.86, 1.86], [-1.05, 0.8, 2.57], 50),
     face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.8, 2.57], 30),
     front: cam('Her, from the side', [-0.95, 1.2, 4.0], [-0.95, 0.98, 2.57], 30),
@@ -120,7 +120,8 @@ export function dutchOvenStage(o: StageInput): Stage {
   t.expression(her, 'expr_smirk', 0.6, 2.0, 0.8);
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   const shots: ShotSet = {
-    wide: cam('Under the covers', [2.0, 1.75, 4.5], [-0.4, 0.6, 3.0], 22),
+    // North of the desk chair (from beyond it the chair's back filled a corner of the frame).
+    wide: cam('Under the covers', [2.35, 1.8, 3.85], [-0.4, 0.6, 3.0], 22),
     herFace: cam('Her face', [-0.55, 1.0, 4.45], HER_SIDE_FACE, 40),
     face: cam('His face on her hip', [-0.2, 1.05, 4.15], HIP, 34),
     profileL: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),

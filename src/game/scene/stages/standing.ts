@@ -11,7 +11,7 @@ import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** Her spot (facing +Z, the south window), his knees behind her. */
 const HER: Vec3 = [-3.3, 0, 3.6];
-const HIS_KNEES: Vec3 = [-3.3, 0, 2.98];
+const HIS_KNEES: Vec3 = [-3.3, 0, 3.1];
 const WAIT: Vec3 = [-2.35, 0, 2.6];
 
 export function standingStage(o: StageInput): Stage {

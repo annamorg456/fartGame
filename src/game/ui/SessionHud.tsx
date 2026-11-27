@@ -42,7 +42,7 @@ export function SessionHud() {
         </div>
         {ui.girls.filter((g) => g.id !== ui.girl).map((g) => (
           <div key={g.id} className="hud-girl" data-testid={`session-girl-${g.id}`}>
-            <div className="hud-girl-name">{GIRL_LOOKS[g.id].name} (waiting)</div>
+            <div className="hud-girl-name">{GIRL_LOOKS[g.id].name} · next</div>
             <div className="hud-mini hud-mini--gas"><div style={{ width: `${Math.min(100, g.gas)}%` }} /></div>
           </div>
         ))}

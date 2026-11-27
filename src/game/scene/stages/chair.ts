@@ -106,7 +106,8 @@ function cameras(t: StageInput['t'], i: number): ShotSet {
   const cam = (name: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, name, eye, target, mm);
   const seat = add(p, [0, 0.52, 0]);
   return {
-    wide: cam('The dinner · wide', add(add(add(p, back, 1.6), side, 1.5), [0, 1.65, 0]), add(add(p, f, 0.5), [0, 0.6, 0]), 20),
+    // Inside the kitchen: 0.9 m to the open side at most (1.5 m put the north stools' wide through the north wall).
+    wide: cam('The dinner · wide', add(add(add(p, back, 2.0), side, 0.85), [0, 1.65, 0]), add(add(p, f, 0.5), [0, 0.6, 0]), 20),
     face: cam('His face at her seat', add(add(add(p, side, 0.8), back, 0.6), [0, 0.66, 0]), add(add(p, back, 0.2), [0, 0.52, 0]), 32),
     profileL: cam('His side profile', add(add(add(p, side, 0.72), back, 0.32), [0, 0.55, 0]), add(add(p, back, 0.3), [0, 0.5, 0]), 45),
     front: cam('Her at the table, from the side', add(add(p, side, 1.3), [0, 1.0, 0]), add(p, [0, 0.75, 0]), 30),

@@ -33,11 +33,12 @@ const cam = (t: StageInput['t'], n: string, eye: Vec3, target: Vec3, mm: number)
 
 const COUCH: Place = {
   piece: 'Couch', lie: { at: [0.05, 0.45, 0.2], forward: [1, 0, 0] }, face: [-5.8, 0.6, 1.8], lift: -0.02,
-  aside: [-6.3, 0, 2.7], wait: [-3.95, 0, 2.55], after: { x: -3.6, z: 2.6, yaw: -90 },
+  aside: [-6.3, 0, 2.7], wait: [-6.95, 0, 2.45], after: { x: -3.6, z: 2.6, yaw: -90 },
   // She faces +Z (the TV): the lenses east and west of her, behind the couch, above.
   cameras: (t) => ({
     wide: cam(t, 'Movie night · wide, from the east', [-3.2, 1.6, 2.1], [-5.4, 0.7, 1.75], 22),
-    profileL: cam(t, 'His side profile', [-6.55, 0.72, 1.8], [-5.8, 0.62, 1.8], 50),
+    // Behind and beside him over the couch's back (a side profile from the front would look between her knees).
+    profileL: cam(t, 'His face, over the couch back', [-6.25, 1.15, 1.02], [-5.8, 0.62, 1.8], 40),
     face: cam(t, 'His face, from behind the couch', [-5.75, 1.45, 0.95], [-5.8, 0.62, 1.8], 32),
     front: cam(t, 'Her, from the side', [-7.05, 1.15, 2.0], [-5.8, 0.95, 1.85], 30),
     herFace: cam(t, 'Her face', [-5.75, 1.45, 2.9], [-5.8, 1.42, 1.85], 50),
