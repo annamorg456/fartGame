@@ -227,6 +227,9 @@ try {
   };
   /** A session from a request: it starts, plays `farts` farts, ends (the card), back to the house. */
   const session = async (name, req, farts, check) => {
+    // These sessions run back to back with no time between them: his meter rests as it would in play (it drains between
+    // sessions), or the carried-over meter makes him faint on the first fart of the next one.
+    await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, meter: 0 })));
     await page.evaluate((r) => window.passOut.sessionNow(r), req);
     await waitFor(`the ${name} session`, () => window.passOut.state().phase === 'session', undefined, 120_000);
     await waitLoaded(page, { quietMs: 1500 });
