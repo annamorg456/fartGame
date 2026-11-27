@@ -266,6 +266,12 @@ try {
     await sleep(1500);
     await waitLoaded(page, { quietMs: 3000 });
     await snap('l04-night-roam');
+    log('night roam:', JSON.stringify(await page.evaluate(() => {
+      const w = window.passOut.roam();
+      const s = window.passOut.state();
+      const c = w?.camera;
+      return { phase: s.phase, camMode: s.camMode, player: s.player, cam: c && { mode: c.mode, yaw: c.yaw, pitch: c.pitch, dist: c.dist, blocking: c.blocking } };
+    })));
     await session('l05-bedtime', { situation: 'bedtime', position: 'bed_facesit', girls: ['sophie'] }, 2);
   });
 

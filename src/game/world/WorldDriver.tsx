@@ -45,7 +45,11 @@ export function WorldDriver() {
     if (phase === 'roam') {
       roamFrame(cam, dt);
       interactFrame();
-    } else releaseLensHides();
+    } else {
+      releaseLensHides();
+      // Mouse look gathered while a scene played would swing the roam camera on the first frame back.
+      input.mouse();
+    }
     if (phase === 'creator') creatorFrame(cam);
     else if (phase === 'cutscene') cutsceneFrame();
     else if (phase === 'session') sessionFrame(Math.min(dt, 0.1));

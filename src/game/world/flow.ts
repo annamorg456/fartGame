@@ -140,8 +140,7 @@ export async function resumeRoam(himAt: { x: number; z: number; yaw: number }, a
     w.player.z = himAt.z;
     w.player.yaw = rad(himAt.yaw);
     w.player.clip = IDLE_CLIP;
-    w.camera.yaw = rad(himAt.yaw);
-    w.camera.mode = 'third';
+    w.camera.resetLook(rad(himAt.yaw));
     for (const g of w.household.present()) g.resume(w.household.world());
     playback.play();
     game.set({ phase: 'roam', camMode: 'third', prompt: null });

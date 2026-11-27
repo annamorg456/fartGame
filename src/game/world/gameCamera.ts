@@ -73,6 +73,14 @@ export class GameCamera {
     this.yaw = yaw;
   }
 
+  /** Back to the standard look along `yaw` (free roam resumes after a scene). */
+  resetLook(yaw: number): void {
+    this.yaw = yaw;
+    this.pitch = 0.22;
+    this.povPitch = -0.08;
+    this.mode = 'third';
+  }
+
   /** Mouse look (pixels since the last frame). */
   turn(dx: number, dy: number, invertY = false): void {
     this.yaw -= dx * SENSITIVITY;
