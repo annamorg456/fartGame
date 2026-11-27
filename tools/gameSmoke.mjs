@@ -4,7 +4,7 @@
 // faint and the result card, and back to the house. Screenshots go to game-runner/shots/S1/ (look at them); a page
 // error or a step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every
 // shader (several minutes); later runs reuse Chrome's shader cache.
-/* global window */
+/* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
@@ -16,6 +16,8 @@ let failed = null;
 
 const g = await startGame({ log: false });
 const { page } = g;
+// Clicks and evaluations never wait forever (the driver's default is no timeout, for the first slow load).
+page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => log('PAGE ERROR', String(e).slice(0, 400)));
 const state = () => page.evaluate(() => window.passOut.state());
 const waitFor = async (what, fn, arg, timeout = 120_000) => {
@@ -87,7 +89,8 @@ try {
     await page.click('[data-testid="food-beans"]');
     await waitFor('carrying the beans', () => window.passOut.state().carrying === 'beans');
     const her = (await state()).sophie;
-    await page.evaluate((h) => window.passOut.teleport(h.x + 0.9, h.z + 0.7, 230), her);
+    // Beside her, north of the island (the strip between the island and the counter), facing her.
+    await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
     await waitFor('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give'));
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await waitFor('the beans eaten', () => window.passOut.state().carrying === null && window.passOut.state().save.sophie.digesting.length > 0);
@@ -104,13 +107,19 @@ try {
     // Wait for her to be busy with an activity, then stand a few metres from her.
     await waitFor('her activity', () => window.passOut.state().sophie.state === 'doing', undefined, 120_000);
     const her = (await state()).sophie;
-    await page.evaluate((h) => window.passOut.teleport(h.x + 1.6, h.z + 1.4, 225), her);
+    // A metre behind her, north of the island, looking at her.
+    await page.evaluate((h) => window.passOut.teleport(h.x + 0.9, h.z + 0.45, -115), her);
     await sleep(500);
     await page.evaluate(() => window.passOut.forceFart());
     await waitFor('the Sniff prompt', () => window.passOut.state().prompt?.kind === 'sniff');
-    await sleep(700);
+    await sleep(500);
     await snap('s08-sniff-prompt');
-    await page.click('[data-testid="sniff-button"]');
+    // The prompt lasts about 4 s; a slow frame can outlast it: fart again, then press F (the key the button presses).
+    if ((await state()).prompt?.kind !== 'sniff') {
+      await page.evaluate(() => window.passOut.forceFart());
+      await waitFor('the Sniff prompt again', () => window.passOut.state().prompt?.kind === 'sniff');
+    }
+    await page.evaluate(() => window.passOut.input.press('KeyF'));
     await waitFor('the cut scene', () => window.passOut.state().phase === 'cutscene', undefined, 60_000);
     await waitLoaded(page, { quietMs: 1500 });
     const marks = [[1.0, 's09-cut-walk'], [3.6, 's10-cut-kneel'], [5.3, 's11-cut-sniff'], [6.6, 's12-cut-smirk']];
@@ -169,6 +178,21 @@ try {
     await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
     await waitLoaded(page, { quietMs: 2000 });
     await snap('s20-roam-after');
+  });
+
+  await step('continue from the save', async () => {
+    const before = (await state()).save;
+    await page.reload();
+    await waitFor('the title again', () => !!window.passOut && window.passOut.state().phase === 'title', undefined, 600_000);
+    await waitFor('Continue enabled', () => !document.querySelector('[data-testid="continue"]')?.hasAttribute('disabled'), undefined, 30_000);
+    await snap('s21-title-continue');
+    await page.click('[data-testid="continue"]');
+    await waitFor('free roam from the save', () => window.passOut.state().phase === 'roam', undefined, 900_000);
+    await waitLoaded(page, { quietMs: 2000 });
+    const after = (await state()).save;
+    log('save:', JSON.stringify({ name: after.him.name, faints: after.stats.faints, sessions: after.stats.sessions, time: after.time }));
+    if (after.him.name !== before.him.name || after.stats.faints < 1) throw new Error('the save did not carry the game over');
+    await snap('s22-continued');
   });
 
   if (g.errors.length) throw new Error(`page errors: ${g.errors.length} (${g.errors[0].slice(0, 200)})`);

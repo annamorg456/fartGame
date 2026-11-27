@@ -4,6 +4,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect } from 'react';
 import { PerspectiveCamera } from 'three';
+import { setFrameHold } from '../../viewport/frames/activity.ts';
 import { creatorFrame } from './creator.ts';
 import { cutsceneFrame } from './cutscene.ts';
 import { input, requestPointerLock } from './input.ts';
@@ -17,6 +18,12 @@ const DevCapture = import.meta.env.DEV ? lazy(() => import('../dev/capture.tsx')
 
 export function WorldDriver() {
   const gl = useThree((s) => s.gl);
+  // A game draws every frame (the studio's loop draws on demand; a paused playhead, the faint's freeze, would stop
+  // the world's own frame logic).
+  useEffect(() => {
+    setFrameHold('game', true);
+    return () => setFrameHold('game', false);
+  }, []);
   useEffect(() => {
     const el = gl.domElement;
     const onClick = (): void => {

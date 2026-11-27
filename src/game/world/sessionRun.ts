@@ -182,7 +182,13 @@ export class SessionRun {
     let reachAt: number;
     if (runIndex === 1) {
       const at = this.now + this.live.lead;
-      reachAt = this.live.beat(at, kind, answer).reachAt;
+      try {
+        reachAt = this.live.beat(at, kind, answer).reachAt;
+      } catch (error) {
+        // A beat the kit could not write still counts (the meter rises when it would have reached him).
+        console.error('session beat', error);
+        reachAt = at + 1.4;
+      }
       this.lastFartAt = at;
     } else {
       // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).

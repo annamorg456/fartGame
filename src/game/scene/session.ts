@@ -205,7 +205,14 @@ export class LiveSession {
         t.voice(this.man, 'sniff', sniff + 0.3, 0.6);
         this.reactions.react(this.man, { ...b, t: Math.round((b.t + 1.1) * 1000) / 1000 }, event, ctx, answer);
       } else this.reactions.react(this.man, b, event, ctx, answer);
-      this.coverage.coverBeat(b, this.shots, { prev: this.lastFart, next });
+      try {
+        this.coverage.coverBeat(b, this.shots, { prev: this.lastFart, next });
+      } catch (error) {
+        // No variant fits (the shots round this beat are taken): his profile at the fart, the wide after.
+        console.warn('session coverage', error);
+        t.cut(this.shots.profileL ?? this.shots.face, b.t - 0.3);
+        t.cut(this.shots.wide, b.t + 4.2);
+      }
     });
     this.lastFart = b.t;
     return { event: event!, reachAt: b.t + LongFilm.reach(b) };

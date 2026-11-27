@@ -27,12 +27,13 @@ export function installGameDevHooks(): void {
     quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
       return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));
     },
-    /** Puts him somewhere (free roam), facing `yaw` degrees. */
+    /** Puts him somewhere (free roam, the nearest walkable spot), facing `yaw` degrees. */
     teleport(x: number, z: number, yaw = 0): void {
       const w = roamWorld();
       if (!w) return;
-      w.player.x = x;
-      w.player.z = z;
+      const p = w.nav?.nearestWalkable(x, z) ?? { x, z };
+      w.player.x = p.x;
+      w.player.z = p.z;
       w.player.yaw = (yaw * Math.PI) / 180;
       w.camera.yaw = w.player.yaw;
     },
@@ -45,6 +46,16 @@ export function installGameDevHooks(): void {
       game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));
     },
     skip: skipMinutes,
+    /** The current document's cameras (a session's or a cut scene's). */
+    cameras(): Array<{ id: string; name: string }> {
+      const doc = docs.store.getState().doc;
+      return doc.order.map((id) => doc.entities[id]).filter((e) => e?.kind === 'camera').map((e) => ({ id: e!.id, name: e!.name }));
+    },
+    /** Looks through one camera and holds it (null: back to the camera track). */
+    look(cameraId: string | null): void {
+      if (cameraId) editor.set({ sceneView: false, lookThrough: cameraId });
+      else editor.set({ sceneView: true });
+    },
     startSession,
     /** The 12.3 spike: a session document that keeps growing while it plays (beats written ahead of the playhead). */
     async spike() {
