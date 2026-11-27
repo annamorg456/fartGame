@@ -1,0 +1,62 @@
+// The game's live state for the UI and the world loop (zustand): the phase (title, creator, free roam, cut scene,
+// session, result), the save being played, the camera mode, the on-screen prompt and dialog. Not the scene: that is
+// the studio's document store, which the game fills with the house, a cut scene or a session.
+import { create } from 'zustand';
+import type { SaveState } from '../core/types.ts';
+
+export type Phase = 'boot' | 'title' | 'creator' | 'loading' | 'roam' | 'cutscene' | 'session' | 'result';
+
+export interface Prompt {
+  /** 'sniff': Sophie just farted (F); 'use': something to use nearby (E). */
+  kind: 'sniff' | 'use';
+  label: string;
+  /** Game-clock seconds (performance.now / 1000) when it goes away; Infinity for an interaction prompt. */
+  until: number;
+}
+
+export interface DialogChoice {
+  id: string;
+  label: string;
+}
+
+export interface Dialog {
+  speaker: string;
+  text: string;
+  choices: DialogChoice[];
+  /** Called with the picked choice id. */
+  onPick: (id: string) => void;
+}
+
+export interface GameStore {
+  phase: Phase;
+  save: SaveState | null;
+  camMode: 'third' | 'pov';
+  prompt: Prompt | null;
+  dialog: Dialog | null;
+  /** A short line at the top of the screen (a hint, what just happened). */
+  toast: { text: string; until: number } | null;
+  error: string | null;
+}
+
+export const useGame = create<GameStore>()(() => ({
+  phase: 'boot',
+  save: null,
+  camMode: 'third',
+  prompt: null,
+  dialog: null,
+  toast: null,
+  error: null,
+}));
+
+export const game = {
+  get: useGame.getState,
+  set: useGame.setState,
+  /** Updates the save in place (a new object, so the HUD re-renders). */
+  patchSave(patch: (s: SaveState) => SaveState): void {
+    const s = useGame.getState().save;
+    if (s) useGame.setState({ save: patch(s) });
+  },
+  toast(text: string, seconds = 3): void {
+    useGame.setState({ toast: { text, until: performance.now() / 1000 + seconds } });
+  },
+};

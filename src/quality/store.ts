@@ -38,6 +38,11 @@ export interface QualityState {
   /** B15/PERF1: the running offline render's profile (null in the editor). */
   session: RenderProfile | null;
   /**
+   * The game fork (docs/GAME_PLAN.md §12.4): fields the game sets over the editor's profile (its real-time profile:
+   * fewer shadow maps, no helpers). Null in the studio; never applied to a render session.
+   */
+  overrides: Partial<QualityProfile> | null;
+  /**
    * PERF1 test hook (`npm run parity -- --leak`): one editor field that deliberately leaks into the render profile,
    * to prove the parity test catches a leak. Always null outside that self-test.
    */
@@ -51,7 +56,7 @@ export interface QualityState {
 
 export const qualityStore = createStore<QualityState>()(() => ({
   mode: DEFAULT_VIEWPORT_MODE, finalQuality: DEFAULT_FINAL_QUALITY, style: 'standard', adaptive: 0, rungs: [], pinned: false, tier: 'idle',
-  settings: DEFAULT_EDITOR_SETTINGS, gpu: 'unknown', onBattery: false, session: null, leak: null, regress: null,
+  settings: DEFAULT_EDITOR_SETTINGS, gpu: 'unknown', onBattery: false, session: null, overrides: null, leak: null, regress: null,
 }));
 
 /** The inputs resolveProfile() reads (tests pass partial states; missing fields take the defaults). */
@@ -62,11 +67,14 @@ export type QualityInput = Pick<QualityState, 'mode' | 'finalQuality' | 'adaptiv
  * the first `adaptive` rungs when a state names no rungs).
  */
 export function profileFor(state: QualityInput): QualityProfile {
-  const editor = (): QualityProfile => regressed(
-    editorProfile(state, state.tier ?? 'idle', state.rungs ?? state.adaptive, state.settings ?? DEFAULT_EDITOR_SETTINGS,
-      state.gpu ?? 'unknown', state.onBattery ?? false),
-    state.regress ?? null,
-  );
+  const editor = (): QualityProfile => {
+    const profile = regressed(
+      editorProfile(state, state.tier ?? 'idle', state.rungs ?? state.adaptive, state.settings ?? DEFAULT_EDITOR_SETTINGS,
+        state.gpu ?? 'unknown', state.onBattery ?? false),
+      state.regress ?? null,
+    );
+    return state.overrides ? { ...profile, ...state.overrides } : profile;
+  };
   const session = state.session ?? null;
   if (!session) return editor();
   const leak = state.leak ?? null;
@@ -176,6 +184,10 @@ export const qualityActions = {
   },
   setSettings(settings: Partial<EditorPerfSettings>): void {
     qualityStore.setState((s) => ({ settings: { ...s.settings, ...settings } }));
+  },
+  /** The game fork: fields over the editor's profile (null: none). */
+  setOverrides(overrides: Partial<QualityProfile> | null): void {
+    qualityStore.setState({ overrides });
   },
   /** PERF3: the viewport reports its GPU class once the renderer exists. */
   setGpu(gpu: GpuClass): void {

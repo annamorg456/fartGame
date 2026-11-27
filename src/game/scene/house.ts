@@ -1,0 +1,73 @@
+// The free-roam document (docs/GAME_PLAN.md §4.1): the furnished house with him and Sophie, a long timeline that plays
+// while you walk (idles, fart events, clouds and sounds run on it as in the films), the lighting preset of the time
+// of day. Built with the film kit under the game's one slug, so the room pieces get the same ids in every document
+// the game builds (the viewport keeps them loaded between free roam, cut scenes and sessions).
+import type { SceneDoc, Vec3 } from '../../document/types.ts';
+import { filmLook } from '../../../tools/filmLook.ts';
+import { LongFilm } from '../../../tools/longFilms/kit.ts';
+import type { DressLevel, HisLook } from '../core/types.ts';
+import { HIM_ID, SOPHIE_ID } from '../data/cast.ts';
+import { ROAM_COFFEE_TABLE } from '../data/activities.ts';
+import { makeHim, makeSophie, rekey } from './cast.ts';
+
+/** The game's slug: the seed of every room piece id. */
+export const GAME_SLUG = 'game-pass-out';
+/** Free roam's timeline (s): long enough for a whole game day; the director rebuilds the document before its end. */
+export const ROAM_DURATION = 4 * 3600;
+
+export type LightingPreset = 'day' | 'night' | 'golden' | 'moody' | 'overcast';
+
+export interface Placement {
+  at: Vec3;
+  /** Degrees (0 faces +Z). */
+  yaw: number;
+  clipId: string;
+}
+
+export interface HouseOptions {
+  him: HisLook;
+  dress: DressLevel;
+  preset: LightingPreset;
+  himAt: Placement;
+  sophieAt: Placement;
+}
+
+/** A film-kit builder for one of the game's documents (same slug: same room piece ids). */
+export function gameFilm(name: string, preset: LightingPreset, duration: number): LongFilm {
+  const t = new LongFilm(GAME_SLUG, name, { presetId: preset }, duration);
+  t.realFarts = 'varied';
+  // The game is played on a landscape screen.
+  t.doc.render = { ...t.doc.render, width: 1920, height: 1080 };
+  return t;
+}
+
+/** Sets a fresh character's spot, facing and default clip. */
+export function place(c: { transform: { position: Vec3; rotationDeg: Vec3 }; pose: { clipId: string } }, p: Placement): void {
+  c.transform.position = [p.at[0], 0, p.at[2]];
+  c.transform.rotationDeg = [0, p.yaw, 0];
+  c.pose.clipId = p.clipId;
+}
+
+/** The house in free roam: no cameras (the game's own camera follows him), the timeline playing from 0. */
+export function buildHouseDoc(o: HouseOptions): SceneDoc {
+  const t = gameFilm('Pass Out · the house', o.preset, ROAM_DURATION);
+  roamFurniture(t);
+  const him = makeHim(t, o.him, o.dress, 'roam');
+  const sophie = makeSophie(t, o.dress, 'roam');
+  place(him, o.himAt);
+  place(sophie, o.sophieAt);
+  let doc = rekey(t.doc, him.id, HIM_ID);
+  doc = rekey(doc, sophie.id, SOPHIE_ID);
+  filmLook(doc);
+  doc.activeCameraId = null;
+  return doc;
+}
+
+/** Free roam's furniture: the coffee table (and its books) nearer the TV, for a walking strip in front of the couch. */
+export function roamFurniture(t: LongFilm): void {
+  const table = t.piece('Coffee table');
+  const dz = ROAM_COFFEE_TABLE[2] - table.transform.position[2];
+  table.transform.position = [ROAM_COFFEE_TABLE[0], ROAM_COFFEE_TABLE[1], ROAM_COFFEE_TABLE[2]];
+  const books = t.doc.order.map((id) => t.doc.entities[id]).find((e) => e?.kind === 'prop' && e.name === 'Books' && e.cellId === 'living');
+  if (books?.kind === 'prop') books.transform.position = [books.transform.position[0], books.transform.position[1], books.transform.position[2] + dz];
+}

@@ -5,12 +5,10 @@
 // Follow-up #44: like the fart rule, the builder checks bodies (tools/prankGuard.ts): a reaction plays only what suits
 // the character's body at its time (a lying or boxed body: the head-only cough, else only the expression, reported),
 // and an upper or head block that does not suit the body is reported.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { AudioClip, ClipBlock, Easing, KeyTransform, Keyframe, SceneEvent, TimelineLayer } from '../src/animation/timeline/model.ts';
 import { reaction, type ReactionId, reactionBlocks, faceClipId, reactionFit, reactionLayers } from '../src/animation/reactions/pool.ts';
-import { setCurrentLibrary } from '../src/audio/bases/library.ts';
+import { currentLibrary, setCurrentLibrary } from '../src/audio/bases/library.ts';
 import type { RecordingLibrary } from '../src/audio/bases/catalog.ts';
 import { createSynthClip } from '../src/audio/clips.ts';
 import { followShape } from '../src/audio/eventSound.ts';
@@ -34,12 +32,14 @@ import { snapAttachment } from '../src/interaction/snap.ts';
 import { createFartEvent } from '../src/particles/events.ts';
 import { eventShape } from '../src/particles/shape.ts';
 import { blockMisfit, bodyAt, describeBody } from './prankGuard.ts';
-import { lookup, root, round, TemplateBuilder, yawToward } from './templateBuilder.ts';
+import { lookup, round, TemplateBuilder, yawToward } from './templateBuilder.ts';
+import { kitData } from './kitData.ts';
 import { fartFeel, realFartClip } from './realFart.ts';
 
-// SND2: recording bases resolve against the shipped library (as in the app once it has loaded).
-const library = JSON.parse(readFileSync(join(root, 'public', 'assets', 'sounds', 'farts', 'library.json'), 'utf8')) as RecordingLibrary;
-setCurrentLibrary(library);
+// SND2: recording bases resolve against the shipped library (as in the app once it has loaded). The game fork: a
+// library the page has already loaded (the game's merged fart and voice library) is kept.
+const library = JSON.parse(kitData().assetText('sounds/farts/library.json')) as RecordingLibrary;
+if (!currentLibrary()) setCurrentLibrary(library);
 
 const DEG = Math.PI / 180;
 /** Seated eye level above the floor on the couch, and the face height of someone lying on the pillows. */

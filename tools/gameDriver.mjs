@@ -1,0 +1,116 @@
+// Drives the game in one headless Chrome on the GPU with an in-process dev server (no HMR, no file watching), as
+// tools/filmStills.mjs does for the studio. Shared by the smoke check (tools/gameSmoke.mjs) and scripted visual
+// checks. Port 5190 (the game's); the server and the browser are closed by `close()`.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import sharp from 'sharp';
+import { createServer } from 'vite';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Starts the server and the browser and opens game.html; resolves once `window.passOut` is there. */
+export async function startGame({ port = 5190, width = 1280, height = 720, log = true } = {}) {
+  const vite = await createServer({
+    root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error',
+    server: { port, strictPort: true, hmr: false, watch: null },
+  });
+  await vite.listen();
+  // A persistent profile in the temp folder keeps Chrome's GPU shader cache between runs (a fresh profile compiles
+  // every shader of the house again, which takes minutes on an integrated GPU).
+  const browser = await chromium.launchPersistentContext(join(tmpdir(), 'pass-out-chrome'), {
+    channel: 'chrome', headless: true, viewport: { width, height },
+    args: [`--use-angle=${process.env.PASS_OUT_ANGLE ?? 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
+  });
+  const close = async () => {
+    await browser.close().catch(() => undefined);
+    await vite.close().catch(() => undefined);
+  };
+  try {
+    const page = browser.pages()[0] ?? await browser.newPage();
+    page.setDefaultTimeout(0);
+    const errors = [];
+    page.on('pageerror', (e) => {
+      errors.push(String(e));
+      if (log) console.log(`page error: ${String(e).slice(0, 400)}`);
+    });
+    page.on('console', (m) => {
+      if (log && (m.type() === 'error' || m.type() === 'warning')) console.log(`console ${m.type()}: ${m.text().slice(0, 300)}`);
+    });
+    await page.goto(`http://localhost:${port}/game.html`, { timeout: 300_000 });
+    await page.waitForFunction(() => !!window.passOut, undefined, { timeout: 600_000 });
+    return { page, browser, vite, close, errors };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+/** Waits until no loading screen has been up for `quietMs` (the scene is ready and the late rooms streamed in). */
+export async function waitLoaded(page, { timeout = 900_000, quietMs = 4000 } = {}) {
+  const until = Date.now() + timeout;
+  let quietSince = 0;
+  while (Date.now() < until) {
+    const visible = await page.evaluate(async () => {
+      const { useSceneLoading } = await import('/src/viewport/loading/sceneLoading.ts');
+      return useSceneLoading.getState().visible;
+    });
+    if (visible) quietSince = 0;
+    else if (!quietSince) quietSince = Date.now();
+    else if (Date.now() - quietSince >= quietMs) return;
+    await sleep(500);
+  }
+  throw new Error('the scene did not finish loading');
+}
+
+/** Frames per second the page draws over `ms` (requestAnimationFrame). */
+export function measureFps(page, ms = 3000) {
+  return page.evaluate((span) => new Promise((res) => {
+    let n = 0;
+    const t = performance.now();
+    const f = () => {
+      n++;
+      if (performance.now() - t < span) requestAnimationFrame(f);
+      else res(Math.round((n / (span / 1000)) * 10) / 10);
+    };
+    requestAnimationFrame(f);
+  }), ms);
+}
+
+/**
+ * A screenshot of the game into `dir/name.png`: the 3D frame read from the canvas inside the render loop (a page
+ * screenshot with WebGL on screen crashes headless Chrome on this GPU) with the page's HTML (the HUD, prompts, menus)
+ * captured with the canvas hidden and laid over it.
+ */
+export async function shot(page, dir, name) {
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${name}.png`);
+  const hasCanvas = await page.evaluate(() => !!document.querySelector('.game-viewport canvas'));
+  const vp = page.viewportSize() ?? { width: 1280, height: 720 };
+  let base = null;
+  if (hasCanvas) {
+    const url = await page.evaluate(() => window.passOut.capture(1));
+    base = await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(vp.width, vp.height, { fit: 'fill' }).png().toBuffer();
+  }
+  await page.evaluate(() => {
+    const c = document.querySelector('.game-viewport');
+    if (c) c.style.visibility = 'hidden';
+    document.body.style.background = 'transparent';
+    document.documentElement.style.background = 'transparent';
+  });
+  const dom = await page.screenshot({ type: 'png', omitBackground: true });
+  await page.evaluate(() => {
+    const c = document.querySelector('.game-viewport');
+    if (c) c.style.visibility = '';
+    document.body.style.background = '';
+    document.documentElement.style.background = '';
+  });
+  const out = base ? await sharp(base).composite([{ input: dom }]).png().toBuffer() : dom;
+  writeFileSync(file, out);
+  return file;
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

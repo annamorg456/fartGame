@@ -3,8 +3,6 @@
 // stack presets (S2 `planStackPreset` over a StackCatalog read from the manifest), build-up joins and leaves (S3
 // `buildUpEvents`, `ringSpot`), sway settings and keys, a collapse (S4 `planCollapse` over a box model of the room's
 // furniture instead of the app's raycasts), chaos (L2 `planChaos`), empty voice slots (T2) and blanket releases (BL3).
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { ClipBlock, KeyTransform, SceneEvent } from '../src/animation/timeline/model.ts';
 import { type ChaosCharacter, planChaos } from '../src/animation/chaos.ts';
 import { clipHasSex } from '../src/animation/clips/catalog.ts';
@@ -28,13 +26,14 @@ import type { StackCatalog } from '../src/stacking/reorder.ts';
 import { stackLevels } from '../src/stacking/solver.ts';
 import type { StackSway } from '../src/stacking/sway.ts';
 import { ShowcaseBuilder } from './showcaseBuilder.ts';
-import { lookup, root, round, yawToward } from './templateBuilder.ts';
+import { lookup, round, yawToward } from './templateBuilder.ts';
+import { kitData } from './kitData.ts';
 
 type Sex = 'female' | 'male';
 type Doc = Parameters<typeof addEvents.apply>[0];
 const DEG = Math.PI / 180;
 
-const manifest = JSON.parse(readFileSync(join(root, 'public', 'assets', 'manifest.json'), 'utf8')) as { assets: AssetEntry[] };
+const manifest: { assets: readonly AssetEntry[] } = { assets: kitData().assets };
 const clips = manifest.assets.filter((a) => a.type === 'clip');
 
 /** The first anchors declared per posture, by clip order (standing idles have none: they get the neutral stand's). */

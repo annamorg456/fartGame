@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite --open /game.html",
+    "game": "vite --open /game.html",
     "game:dev": "vite --open /game.html",
     "build": "vite build",
     "preview": "vite preview",

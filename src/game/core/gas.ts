@@ -1,0 +1,99 @@
+// Food, gas and time (docs/GAME_PLAN.md §6, §4.1): the fridge restocks every morning with 4 to 6 random foods; food
+// she eats fills her tank after its digestion delay and flavours the gas; gas also comes back slowly by itself; his
+// meter drains between sessions. Pure functions over the save.
+import { FOOD_IDS, FOODS, type Taste } from '../data/foods.ts';
+import { DAY, dayOf, minuteOfDay } from './clock.ts';
+import { rand, seedOf } from './random.ts';
+import type { FoodId, GirlState, SaveState } from './types.ts';
+
+/** Gas that comes back by itself (per game hour), and his meter's drain between sessions (per game hour). */
+export const GAS_REGEN_PER_HOUR = 2;
+export const METER_DRAIN_PER_HOUR = 6;
+/** The fridge restocks at 07:00. */
+export const RESTOCK_MINUTE = 7 * 60;
+
+const clamp = (v: number, lo = 0, hi = 100): number => Math.min(hi, Math.max(lo, v));
+
+/** The day whose stock the fridge should hold at `time` (before 07:00 it is still yesterday's). */
+export function stockDay(time: number): number {
+  return minuteOfDay(time) >= RESTOCK_MINUTE ? dayOf(time) : dayOf(time) - 1;
+}
+
+/** That day's fridge: 4 to 6 different foods, drawn from the day and the save's seed. */
+export function fridgeFor(day: number, seed: number): FoodId[] {
+  const r = rand(seedOf('fridge', day, seed));
+  const count = 4 + Math.floor(r() * 3);
+  const pool = [...FOOD_IDS];
+  const out: FoodId[] = [];
+  while (out.length < count && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]!);
+  return out;
+}
+
+/** Digestion and regen for a girl from `from` to `to` (game minutes). */
+export function digest(girl: GirlState, from: number, to: number): GirlState {
+  if (to <= from) return girl;
+  let gas = girl.gas + (GAS_REGEN_PER_HOUR * (to - from)) / 60;
+  let flavour = girl.flavour;
+  const digesting = [];
+  for (const d of girl.digesting) {
+    if (d.readyAt <= to) {
+      gas += d.gas;
+      flavour = d.food;
+    } else digesting.push(d);
+  }
+  if (gas === girl.gas && digesting.length === girl.digesting.length) return girl;
+  return { ...girl, gas: clamp(gas), digesting, flavour };
+}
+
+/** Moves the save's clock forward `minutes`: digestion, regen, his meter's drain, the morning restock. */
+export function advance(save: SaveState, minutes: number): SaveState {
+  if (minutes <= 0) return save;
+  const to = save.time + minutes;
+  const next: SaveState = {
+    ...save,
+    time: to,
+    sophie: digest(save.sophie, save.time, to),
+    meter: clamp(save.meter - (METER_DRAIN_PER_HOUR * minutes) / 60),
+  };
+  return restock(next);
+}
+
+/** Restocks the fridge when the save is past this day's 07:00 and the fridge is older. */
+export function restock(save: SaveState): SaveState {
+  const day = stockDay(save.time);
+  if (save.fridgeDay === day) return save;
+  return { ...save, fridge: fridgeFor(day, save.seed), fridgeDay: day };
+}
+
+export type FeedResult = { ok: true; save: SaveState; favourite: boolean } | { ok: false; save: SaveState; reason: 'refused' | 'missing' };
+
+/**
+ * She eats `food` from the fridge at the save's time: it leaves the fridge and digests (its gas arrives after the
+ * food's delay); a favourite lifts her mood more. The food she refuses stays in the fridge (a small mood dip).
+ */
+export function feed(save: SaveState, food: FoodId, taste: Taste): FeedResult {
+  const i = save.fridge.indexOf(food);
+  if (i < 0) return { ok: false, save, reason: 'missing' };
+  if (taste.refuses === food) {
+    return { ok: false, save: { ...save, sophie: { ...save.sophie, mood: clamp(save.sophie.mood - 3) } }, reason: 'refused' };
+  }
+  const f = FOODS[food];
+  const favourite = taste.favourites.includes(food);
+  const fridge = [...save.fridge];
+  fridge.splice(i, 1);
+  const sophie: GirlState = {
+    ...save.sophie,
+    mood: clamp(save.sophie.mood + (favourite ? 10 : 4)),
+    digesting: [...save.sophie.digesting, { food, readyAt: save.time + f.readyMinutes, gas: f.gas }],
+  };
+  return { ok: true, save: { ...save, fridge, sophie, stats: { ...save.stats, fed: save.stats.fed + 1 } }, favourite };
+}
+
+/** Gas still on its way (for the HUD's "digesting" mark) and when the next lot arrives. */
+export function pending(girl: GirlState): { gas: number; nextAt: number | null } {
+  const gas = girl.digesting.reduce((s, d) => s + d.gas, 0);
+  const nextAt = girl.digesting.reduce<number | null>((m, d) => (m === null || d.readyAt < m ? d.readyAt : m), null);
+  return { gas, nextAt };
+}
+
+export { DAY };

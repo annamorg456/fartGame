@@ -1,13 +1,11 @@
 // Template builder for tools/templates.ts (B13, SPEC §10): a scene document assembled from the manifest (room layouts,
 // anchors) and the character presets, with ids seeded from the template slug so a rerun gives the same files.
 // LGT2 (SPEC §36): templates that use a video lighting rig get their preset lights as entities (so the rig can dim them).
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { Euler, Matrix4, Vector3 } from 'three';
 import type { AssetEntry } from '../src/assets/manifest.ts';
 import { garmentCatalog } from '../src/character/outfit/catalog.ts';
 import { normalizeOutfit } from '../src/character/outfit/rules.ts';
-import { type CharacterPreset, characterFromPreset, hashString, parsePreset } from '../src/character/presets/preset.ts';
+import { type CharacterPreset, characterFromPreset, hashString } from '../src/character/presets/preset.ts';
 import { createCamera, createEmptyDocument, createProp } from '../src/document/factory.ts';
 import type {
   CameraEntity, CharacterEntity, ExpressionId, HandPropChoice, Id, LightEntity, PropEntity, RoomSurfaces, SceneDoc, Vec3,
@@ -20,23 +18,20 @@ import { parsePreset as parseLightingPreset } from '../src/rooms/lighting/preset
 import { applyPlan, planPresetLights } from '../src/rooms/lighting/presetsToEntities.ts';
 import { buildRig } from '../src/rooms/lighting/rigs/build.ts';
 import type { RigType } from '../src/rooms/lighting/rigs/model.ts';
+import { kitData } from './kitData.ts';
 
-export const root = resolve(import.meta.dirname, '..');
+// The game fork: the manifest, the presets and the asset files come through tools/kitData.ts (node tools: from disk;
+// the game: provided in the browser), so the film kit builds documents in the game too.
+export const root = kitData().root;
 export const CREATED = '2026-10-23T00:00:00.000Z';
 
-const manifest = JSON.parse(readFileSync(join(root, 'public', 'assets', 'manifest.json'), 'utf8')) as { assets: AssetEntry[] };
-const assets = new Map(manifest.assets.map((a) => [a.id, a]));
+const assets = new Map(kitData().assets.map((a) => [a.id, a]));
 export const lookup = (id: string): AssetEntry | undefined => assets.get(id);
 const catalog = garmentCatalog({ get: lookup });
 
 // Follow-up #32: the template cast (tools/cast, the 26 earlier presets) plus the library presets (src/data/characters).
 const presets = new Map<string, CharacterPreset>();
-for (const presetDir of [join(root, 'tools', 'cast'), join(root, 'src', 'data', 'characters')]) {
-  for (const file of readdirSync(presetDir).filter((f) => f.endsWith('.json'))) {
-    const preset = parsePreset(JSON.parse(readFileSync(join(presetDir, file), 'utf8')));
-    presets.set(preset.id, preset);
-  }
-}
+for (const preset of kitData().presets) presets.set(preset.id, preset);
 
 const DEG = 180 / Math.PI;
 export const round = (v: number, d = 3): number => {
@@ -162,7 +157,7 @@ export class TemplateBuilder {
     const room = lookup(this.doc.room.assetId);
     const file = room?.files[`lighting.${this.doc.lighting.presetId ?? 'day'}`];
     if (!room?.room || !file) throw new Error(`${this.slug}: no lighting preset file`);
-    const preset = parseLightingPreset(JSON.parse(readFileSync(join(root, 'public', 'assets', file), 'utf8')));
+    const preset = parseLightingPreset(JSON.parse(kitData().assetText(file)));
     const plan = planPresetLights({
       entities: this.doc.entities, order: this.doc.order, preset, room: room.room, lampOf: (id) => lookup(id)?.light,
       newId: () => this.id(), lampsOn: this.doc.lighting.lamps, missingOnly: true,
