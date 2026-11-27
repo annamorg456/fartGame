@@ -4,7 +4,9 @@
 // and a big PASSED OUT), and the result card.
 import { useEffect } from 'react';
 import type { BarZones } from '../core/bar.ts';
+import { POSITION_LABEL } from '../core/contracts.ts';
 import { HITS } from '../core/stink.ts';
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { input } from '../world/input.ts';
 import { useSessionUi } from '../world/sessionRun.ts';
 import { useGame } from '../world/store.ts';
@@ -34,17 +36,24 @@ export function SessionHud() {
           <span className="hud-meter-value">{Math.round(ui.meter)}</span>
         </div>
         <div className="hud-meter hud-meter--gas" data-testid="session-gas">
-          <span className="hud-meter-label">Sophie · gas</span>
+          <span className="hud-meter-label">{GIRL_LOOKS[ui.girl].name} · gas</span>
           <div className="hud-meter-bar"><div style={{ width: `${Math.min(100, ui.gas)}%` }} /></div>
           <span className="hud-meter-value">{Math.round(ui.gas)}</span>
         </div>
-        <div className="hud-note">Farts: {ui.farts}{ui.pov ? ' · POV' : ''} · V: {ui.pov ? 'film' : 'POV'}</div>
+        {ui.girls.filter((g) => g.id !== ui.girl).map((g) => (
+          <div key={g.id} className="hud-girl" data-testid={`session-girl-${g.id}`}>
+            <div className="hud-girl-name">{GIRL_LOOKS[g.id].name} (waiting)</div>
+            <div className="hud-mini hud-mini--gas"><div style={{ width: `${Math.min(100, g.gas)}%` }} /></div>
+          </div>
+        ))}
+        <div className="hud-note">{POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''} · V: {ui.pov ? 'film' : 'POV'}</div>
       </div>
       {ui.phase !== 'faint' && ui.phase !== 'done' && (
         <div className={`fartbar${aiming ? '' : ' is-idle'}${ui.phase === 'run' ? ' is-run' : ''}`} data-testid="fart-bar"
           onPointerDown={() => input.press('Space')}>
           <div className="fartbar-label">
-            {ui.phase === 'run' ? `RUN x${ui.run}! Again!` : aiming ? 'Her turn: press SPACE' : ui.phase === 'setup' ? 'She settles in…' : '…'}
+            {ui.phase === 'run' ? `RUN x${ui.run}! Again!` : aiming ? `${GIRL_LOOKS[ui.girl].name}'s turn: press SPACE`
+              : ui.phase === 'setup' ? 'She settles in…' : ui.phase === 'break' ? `A break… ${Math.ceil(ui.breakLeft)} s` : ui.phase === 'ask' ? 'She asks you something…' : '…'}
           </div>
           <div className="fartbar-track">
             {segments(ui.zones).map(([a, b, z], i) => (

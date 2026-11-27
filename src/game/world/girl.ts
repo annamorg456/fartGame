@@ -24,6 +24,9 @@ const TURN_IN_PLACE = 1.1;
 /** She keeps this far (m, centre to centre) from other bodies, waits this long (s), then steps round. */
 const PERSONAL = 0.62;
 const WAIT_BEFORE_DETOUR = 1.6;
+/** After this long held up (s) she walks on regardless for a moment (a doorway he stands in, a squeeze). */
+const GIVE_UP = 4;
+const PASS_THROUGH = 1.5;
 
 export type GirlMode = 'away' | 'walking' | 'turning' | 'sittingDown' | 'doing' | 'standingUp' | 'busy' | 'leaving';
 
@@ -65,6 +68,8 @@ export class Girl {
   private path: Point[] = [];
   private timer = 0;
   private waited = 0;
+  private heldUp = 0;
+  private passing = 0;
   private eating = 0;
   private forced: Planned | null = null;
   /** Called when she starts an activity (the world may fart her, the director may watch). */
@@ -305,15 +310,25 @@ export class Girl {
     const step = Math.min(dist, pace * dt);
     const nx = dist > 1e-4 ? this.x + (dx / dist) * step : this.x;
     const nz = dist > 1e-4 ? this.z + (dz / dist) * step : this.z;
-    // Someone in the way: wait, then step round them.
-    const blocker = w.bodies(this.id).find((b) => Math.hypot(b.x - nx, b.z - nz) < PERSONAL && Math.hypot(b.x - this.x, b.z - this.z) > Math.hypot(b.x - nx, b.z - nz) - 1e-6);
+    // Someone in the way (a step that brings her closer than PERSONAL): wait, then step round them; held up too long,
+    // she walks on for a moment. A step away or along them is always allowed.
+    this.passing = Math.max(0, this.passing - dt);
+    const blocker = this.passing > 0 ? undefined : w.bodies(this.id).find((b) => {
+      const next = Math.hypot(b.x - nx, b.z - nz);
+      return next < PERSONAL && next < Math.hypot(b.x - this.x, b.z - this.z) - 0.002;
+    });
     if (blocker) {
       this.setStep('clip.idle_breathing', 1);
       this.waited += dt;
-      if (this.waited >= WAIT_BEFORE_DETOUR) this.detour(w, blocker);
+      this.heldUp += dt;
+      if (this.heldUp >= GIVE_UP) {
+        this.passing = PASS_THROUGH;
+        this.heldUp = 0;
+      } else if (this.waited >= WAIT_BEFORE_DETOUR) this.detour(w, blocker);
       return;
     }
     this.waited = 0;
+    if (this.passing === 0) this.heldUp = Math.max(0, this.heldUp - dt * 0.5);
     this.setStep(GIRL_WALK, GIRL_WALK_RATE);
     this.yaw += Math.sign(d) * Math.min(Math.abs(d), 6 * dt);
     this.x = nx;

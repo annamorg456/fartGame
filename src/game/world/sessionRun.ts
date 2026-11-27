@@ -1,69 +1,50 @@
-// A session while it plays (docs/GAME_PLAN.md §7): the bar's cursor sweeps, a press is a hit (her gas sets the zones
-// and what she can afford), each hit becomes a film beat a moment ahead of the playhead (scene/session.ts), a STRONG
-// or DEADLY hit opens a quick second bar for a follow-up (runs of 2 to 3), the smell reaches him and his meter rises
-// (core/stink.ts), a long pause lets it recover, and at 100 he faints: the tap-out, a cut to his face, a freeze-frame
-// with a crash zoom and "PASSED OUT", her smirk, the result card. Out of gas before that: he survived.
-import { create } from 'zustand';
+// A session while it plays (docs/GAME_PLAN.md §5, §7): the bar's cursor sweeps, a press is a hit (the gas of the girl
+// whose turn it is sets the zones and what she can afford), each hit becomes a film beat a moment ahead of the playhead
+// (scene/session.ts), a STRONG or DEADLY hit opens a quick second bar for a follow-up (runs of 2 to 3), the smell
+// reaches him and his meter rises by the position's strength and build-up (core/stink.ts, core/positions.ts), a long
+// pause lets it recover, and at 100 he faints: the tap-out, a cut to his face, a freeze-frame with a crash zoom and
+// "PASSED OUT", her smirk, the result card. Every girl has her own gas; with turns they take it in turns (a swap under a
+// cut). Between farts a girl may ask something (world/sessionTalk.ts): a break, the fart box, a friend joining, bed or
+// floor; a change of position, cast or room rebuilds the stage and the session carries on. Everyone out of gas before
+// the faint: he survived.
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
-import { affordable, type BarZones, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
-import type { FartGirlId, SessionHooks } from '../core/contracts.ts';
+import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
+import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
+import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
-import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, meterGain, type MeterState, RECOVER_AFTER, stinkOf, tickMeter } from '../core/stink.ts';
+import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, meterGain, type MeterState, type PositionId as StinkPosition, RECOVER_AFTER, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import type { GameKit } from '../kit/loadKit.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from './docEdit.ts';
 import { input } from './input.ts';
 import { holdCamera, loadScene, playFilm } from './scenes.ts';
+import { askBetweenFarts, type SessionTalkHost } from './sessionTalk.ts';
+import { type BarPhase, useSessionUi } from './sessionUi.ts';
 import { game } from './store.ts';
 import { addExpression } from './timelineWrite.ts';
 
+export { useSessionUi, type BarPhase, type SessionUi } from './sessionUi.ts';
+
 type Live = InstanceType<GameKit['LiveSession']>;
-
-export type BarPhase = 'setup' | 'aim' | 'run' | 'playing' | 'faint' | 'done';
-
-export interface SessionUi {
-  phase: BarPhase;
-  cursor: number;
-  zones: BarZones;
-  /** 1 on the main bar; 2–3 on a run's quick bars. */
-  run: number;
-  /** 0–1 of the run window left. */
-  runLeft: number;
-  /** 0–1: the 8 s timing ring since the last fart reached him. */
-  ring: number;
-  lastHit: HitZone | null;
-  meter: number;
-  gas: number;
-  farts: number;
-  pov: boolean;
-  passedOut: boolean;
-  result: SessionResult | null;
-  /** The girl whose turn it is (her name on the gas meter). */
-  girl: FartGirlId;
-}
-
-export const useSessionUi = create<SessionUi>()(() => ({
-  phase: 'setup', cursor: 0, zones: zonesFor(50), run: 1, runLeft: 0, ring: 0, lastHit: null, meter: 0, gas: 0, farts: 0, pov: false,
-  passedOut: false, result: null, girl: 'sophie',
-}));
 
 /** How long after the setup shot the first bar comes (s), and how long a beat plays before the next bar. */
 const SETUP = 2.6;
 const BEAT_PLAYS = 4.6;
 /** The follow-up fart of a run comes this long after the previous one (s). */
 const RUN_GAP = 0.95;
-const POSITION = 'faceSitSquat' as const;
+/** A break: his meter comes down this much a second. */
+const BREAK_DRAIN = 2.5;
 
 interface Pending { reachAt: number; stink: number; zone: HitZone }
+interface GirlGas { id: FartGirlId; gas: number; used: number }
 
-export class SessionRun {
+export class SessionRun implements SessionTalkHost {
   private readonly r: Rand;
   private meter: MeterState;
-  private gas: number;
   private rec: SessionRecord = emptyRecord();
   private phase: BarPhase = 'setup';
   private phaseT = 0;
@@ -75,13 +56,52 @@ export class SessionRun {
   private faintAt = 0;
   private pov = false;
   private uiT = 0;
+  private breakLeft = 0;
+  private smirked = false;
+  readonly girls: GirlGas[];
+  turn = 0;
+  /** Take turns after every fart (several girls). */
+  turns: boolean;
+  readonly asked: string[] = [];
+  lastAskAt = 0;
   onDone: ((result: SessionResult) => void) | null = null;
 
-  constructor(private readonly live: Live, seed: number, private readonly girl: FartGirlId = 'sophie', private readonly hooks: SessionHooks = {}) {
+  constructor(private live: Live, seed: number, public req: SessionRequest, readonly hooks: SessionHooks,
+    private readonly rebuild: (req: SessionRequest) => Live, readonly friends: () => FartGirlId[]) {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
-    this.gas = save.girls[girl].gas;
+    this.girls = req.girls.map((id) => ({ id, gas: save.girls[id].gas, used: 0 }));
+    this.turns = this.girls.length > 1;
+  }
+
+  get rng(): Rand {
+    return this.r;
+  }
+
+  get farts(): number {
+    return this.rec.farts;
+  }
+
+  get meterNow(): number {
+    return this.meter.meter;
+  }
+
+  get seconds(): number {
+    return this.now;
+  }
+
+  /** The stage that plays now (its after-spot for free roam). */
+  get stage(): Live['stage'] {
+    return this.live.stage;
+  }
+
+  private get current(): GirlGas {
+    return this.girls[this.turn] ?? this.girls[0]!;
+  }
+
+  private get position(): StinkPosition {
+    return POSITION_STINK[this.req.position];
   }
 
   start(): void {
@@ -109,11 +129,12 @@ export class SessionRun {
     for (const p of [...this.pending]) {
       if (t < p.reachAt) continue;
       this.pending.splice(this.pending.indexOf(p), 1);
-      this.meter = addFart(this.meter, p.stink, POSITION, save.tolerance);
+      this.meter = addFart(this.meter, p.stink, this.position, save.tolerance);
     }
     // The fart that finishes him does (the prediction ignored the recovery while it came).
     if (this.faintPredicted && t >= this.faintAt) this.meter = { ...this.meter, meter: FAINT_AT };
-    else if (this.phase !== 'faint' && this.phase !== 'done') this.meter = tickMeter(this.meter, dt);
+    else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
+    else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
     const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF');
     switch (this.phase) {
       case 'setup':
@@ -121,7 +142,7 @@ export class SessionRun {
         break;
       case 'aim':
         this.aimT += dt;
-        if (outOfGas(this.gas) && this.pending.length === 0) {
+        if (outOfGas(this.current.gas) && this.pending.length === 0 && !this.nextWithGas()) {
           this.finish('survived');
           break;
         }
@@ -134,11 +155,16 @@ export class SessionRun {
         break;
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
-        else if (this.phaseT >= BEAT_PLAYS && this.pending.length === 0) this.toAim();
+        else if (this.phaseT >= BEAT_PLAYS && this.pending.length === 0) this.afterBeat();
+        break;
+      case 'break':
+        this.breakLeft -= dt;
+        if (this.breakLeft <= 0) this.toAim();
         break;
       case 'faint':
         this.faintFrame();
         break;
+      case 'ask':
       case 'done':
         break;
     }
@@ -150,14 +176,66 @@ export class SessionRun {
   }
 
   private zoneNow(run: boolean): HitZone {
-    return zoneAt(cursorAt(this.aimT, this.period()), zonesFor(this.gas, run));
+    return zoneAt(cursorAt(this.aimT, this.period()), zonesFor(this.current.gas, run));
   }
 
-  private toAim(): void {
+  /** The next girl with gas (turns, or the current one ran out): true when there is one (her turn now). */
+  private nextWithGas(): boolean {
+    for (let k = 1; k <= this.girls.length; k++) {
+      const i = (this.turn + k) % this.girls.length;
+      if (i === this.turn || outOfGas(this.girls[i]!.gas)) continue;
+      this.giveTurn(i);
+      return true;
+    }
+    return false;
+  }
+
+  private giveTurn(i: number): void {
+    if (i === this.turn) return;
+    this.turn = i;
+    this.live.swap(this.girls[i]!.id, this.now + 0.4);
+  }
+
+  /** A beat has played: a turn for the next girl, a question, or the bar again. */
+  private afterBeat(): void {
+    if (this.turns && this.girls.length > 1) this.nextWithGas();
+    if (askBetweenFarts(this)) {
+      this.phase = 'ask';
+      this.phaseT = 0;
+      return;
+    }
+    this.toAim();
+  }
+
+  /** The bar again (after a question, a break, a rebuild). */
+  toAim(): void {
     this.phase = 'aim';
     this.phaseT = 0;
     this.aimT = this.r() * 0.6;
     this.run = 1;
+  }
+
+  /** A break of `seconds`: no farts, his meter comes down. */
+  takeBreak(seconds: number): void {
+    this.phase = 'break';
+    this.phaseT = 0;
+    this.breakLeft = seconds;
+    game.toast('A break. He catches his breath.', Math.min(4, seconds));
+  }
+
+  /** A change of position, cast or room: the stage is built again and the session goes on from its setup shot. */
+  relive(req: SessionRequest): void {
+    const save = game.get().save!;
+    for (const p of this.pending) this.meter = addFart(this.meter, p.stink, this.position, save.tolerance);
+    this.pending = [];
+    for (const id of req.girls) if (!this.girls.some((g) => g.id === id)) this.girls.push({ id, gas: save.girls[id].gas, used: 0 });
+    this.req = req;
+    this.turns = this.girls.length > 1;
+    const order = [this.current.id, ...this.girls.map((g) => g.id).filter((id) => id !== this.current.id)];
+    this.live = this.rebuild({ ...req, girls: order });
+    this.turn = this.girls.findIndex((g) => g.id === order[0]);
+    if (this.pov) this.togglePov();
+    this.start();
   }
 
   private toPlaying(): void {
@@ -168,20 +246,23 @@ export class SessionRun {
   /** A press: the fart she can afford, its beat (or a run's follow-up), the meter it will bring. */
   private hit(pressedZone: HitZone, runIndex: number): void {
     const save = game.get().save!;
-    const zone = affordable(pressedZone, this.gas);
+    const girl = this.current;
+    const zone = affordable(pressedZone, girl.gas);
     if (!zone) {
-      this.finish('survived');
+      if (!this.nextWithGas()) this.finish('survived');
       return;
     }
-    const flavour = save.girls[this.girl].flavour;
+    const flavour = save.girls[girl.id].flavour;
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
-    const stink = stinkOf(zone, POSITION, food, runIndex - 1);
+    const stink = stinkOf(zone, this.position, food, runIndex - 1);
     const queued = this.pending.reduce((s, p) => s + meterGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + meterGain(stink, save.tolerance);
     const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
-    this.gas = Math.max(0, this.gas - HITS[zone].gas);
+    girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
+    girl.used += HITS[zone].gas;
     this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas);
+    const her = this.live.active;
     let reachAt: number;
     if (runIndex === 1) {
       const at = this.now + this.live.lead;
@@ -197,19 +278,19 @@ export class SessionRun {
       // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).
       const at = Math.max(this.now + 0.25, this.lastFartAt + RUN_GAP);
       editDoc((d) => {
-        writeFart(d, this.live.her.id, kind, at, this.r, 1);
-        addExpression(d, this.live.her.id, 'expr_smirk', at + 0.3, 1.6, 0.7);
+        writeFart(d, her.id, kind, at, this.r, 1);
+        addExpression(d, her.id, 'expr_smirk', at + 0.3, 1.6, 0.7);
       });
       this.lastFartAt = at;
       reachAt = at + 1.2;
     }
     this.pending.push({ reachAt, stink, zone });
-    this.hooks.onFart?.({ girl: this.girl, zone, kind, stink, food: flavour });
+    this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
     if (answer === 'tapout' && !this.faintPredicted) {
       this.faintPredicted = true;
       this.faintAt = reachAt;
       // The faint lands on his face: a cut a moment after the tap-out starts.
-      this.live.cutTo(this.live.shots.profileTight ?? this.live.shots.face, reachAt + 1.4);
+      this.live.cutTo(this.live.shots.profileTight ?? this.live.shots.profileL ?? this.live.shots.face, reachAt + 1.4);
     }
     useSessionUi.setState({ lastHit: zone });
     if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted) {
@@ -244,13 +325,12 @@ export class SessionRun {
     if (t >= 8.2) this.finish('fainted');
   }
 
-  private smirked = false;
-
-  private finish(outcome: 'fainted' | 'survived'): void {
+  /** Ends the session now. */
+  finish(outcome: 'fainted' | 'survived'): void {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const { save: next, result } = applySession(save, this.rec, outcome, this.meter.meter, [{ id: this.girl, gasUsed: this.rec.gasUsed }]);
+    const { save: next, result } = applySession(save, this.rec, outcome, this.meter.meter, this.girls.map((g) => ({ id: g.id, gasUsed: g.used })));
     game.set({ save: next });
     useSessionUi.setState({ result, passedOut: false });
     this.onDone?.(result);
@@ -278,16 +358,21 @@ export class SessionRun {
     if (!force && this.uiT < 1 / 30) return;
     this.uiT = 0;
     const sinceFart = this.meter.sinceFart;
+    const girl = this.current;
     useSessionUi.setState({
       phase: this.phase,
       cursor: this.phase === 'aim' || this.phase === 'run' ? cursorAt(this.aimT, this.period()) : useSessionUi.getState().cursor,
-      zones: zonesFor(this.gas, this.phase === 'run'),
+      zones: zonesFor(girl.gas, this.phase === 'run'),
       run: this.run,
       runLeft: this.phase === 'run' ? Math.max(0, 1 - this.phaseT / RUN_WINDOW) : 0,
       ring: Math.min(1, sinceFart / RECOVER_AFTER),
       meter: this.meter.meter,
-      gas: this.gas,
+      gas: girl.gas,
       farts: this.rec.farts,
+      girl: girl.id,
+      girls: this.girls.map((g) => ({ id: g.id, gas: g.gas })),
+      position: this.req.position,
+      breakLeft: Math.max(0, this.breakLeft),
     });
   }
 }
