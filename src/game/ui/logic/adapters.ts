@@ -7,7 +7,7 @@ import { mouseDelta, type Settings } from '../../core/settings.ts';
 import { input } from '../../world/input.ts';
 import { useSessionUi } from '../../world/sessionRun.ts';
 import { game } from '../../world/store.ts';
-import { setPaused } from './pause.ts';
+import { holdWorld, setPaused } from './pause.ts';
 import { loadSettings, saveSettings } from './settingsSlot.ts';
 import { logic, useLogic } from './store.ts';
 
@@ -78,6 +78,11 @@ export function installAdapters(): () => void {
       if (aim) aim = null;
     }
   });
+  // The phone holds the world while it is open.
+  const offPhone = useLogic.subscribe((s, p) => {
+    if (s.overlay === 'phone' && p.overlay !== 'phone') holdWorld(true);
+    else if (s.overlay !== 'phone' && p.overlay === 'phone') holdWorld(false);
+  });
   const vol = setInterval(() => applyVolume(logic.get().settings.volume), 1000);
   const offVol = useLogic.subscribe((s, p) => {
     if (s.settings.volume !== p.settings.volume) applyVolume(s.settings.volume);
@@ -88,6 +93,7 @@ export function installAdapters(): () => void {
     offBar();
     offRun();
     offVol();
+    offPhone();
     clearInterval(vol);
   };
 }

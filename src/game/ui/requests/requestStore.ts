@@ -22,8 +22,9 @@ export interface RequestResult {
   score: number;
   /** Mood change for the girl (or girls) who asked. */
   mood: number;
-  /** His meter after it (when it changed). */
+  /** His meter after it (when it changed), or points added to it. */
   meter?: number;
+  meterAdd?: number;
   /** Clinic training points earned. */
   training?: number;
   /** A food won for the fridge. */

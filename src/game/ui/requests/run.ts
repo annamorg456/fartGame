@@ -49,7 +49,7 @@ function apply(request: RequestId | 'contest' | 'duel', girls: readonly FartGirl
   });
   game.patchSave((s) => ({
     ...s,
-    meter: r.meter ?? s.meter,
+    meter: Math.min(99, r.meter ?? s.meter + (r.meterAdd ?? 0)),
     fridge: r.food ? [...s.fridge, r.food] : s.fridge,
     sophie: girls.includes('sophie') ? { ...s.sophie, mood: Math.max(0, Math.min(100, s.sophie.mood + r.mood)) } : s.sophie,
   }));

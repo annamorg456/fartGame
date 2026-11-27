@@ -115,7 +115,8 @@ async function onSave(save: SaveState): Promise<void> {
   loadedSeed = save.seed;
   const p = await loadProgress(save.seed);
   if (game.get().save?.seed !== save.seed) return;
-  logic.set({ progress: p, deliveries: [] });
+  // The save's dress level is the game's; the settings screen shows and changes it.
+  logic.set({ progress: p, deliveries: [], settings: { ...logic.get().settings, dress: save.dress } });
   makeDirector(save, p);
 }
 

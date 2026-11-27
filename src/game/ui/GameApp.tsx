@@ -1,6 +1,8 @@
 // The game's screen: the 3D view (mounted once the asset list is in, and kept for the whole game) with the screens of
-// the current phase on top: the title (New game, Continue), the creator, free roam's HUD with the dialog box and the
-// fridge, the session's bar, the result card.
+// the current phase on top: the title (New game, Continue, Settings), the creator, free roam's HUD with the dialog box
+// and the fridge, the session's bar, the result card; and lane LA's overlays (hints, the chapter banner, escalation
+// questions, the pause menu, the phone, the request games), with LA's runtime (the story, the director) installed once.
+import './logic.css';
 import { useCallback, useEffect, useState } from 'react';
 import { useAssets } from '../../app/assets.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
@@ -24,6 +26,10 @@ import { GameViewport } from './GameViewport.tsx';
 import { Hud } from './Hud.tsx';
 import { ResultCard } from './ResultCard.tsx';
 import { SessionHud } from './SessionHud.tsx';
+import { LogicOverlays } from './LogicOverlays.tsx';
+import { installLogic } from './logic/runtime.ts';
+import { SettingsPanel } from './menus/SettingsPanel.tsx';
+import { KeyList } from './menus/KeyList.tsx';
 
 /** How long she eats (s). */
 const EAT_SECONDS = 6;
@@ -50,6 +56,11 @@ export function GameApp() {
   useEffect(() => {
     if (registry && phase === 'boot') useGame.setState({ phase: 'title' });
   }, [registry, phase]);
+  useEffect(() => {
+    const off = installLogic();
+    if (import.meta.env.DEV) void import('../dev/logicHooks.ts').then((m) => m.installLogicHooks());
+    return off;
+  }, []);
 
   const start = useCallback((r: CreatorResult) => {
     const save = newSave({ ...r, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
@@ -69,6 +80,7 @@ export function GameApp() {
       {(phase === 'session' || phase === 'result') && <SessionHud />}
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
+      <LogicOverlays />
       {(error ?? assetError) && <div className="game-error" role="alert">{error ?? assetError}</div>}
     </div>
   );
@@ -76,6 +88,7 @@ export function GameApp() {
 
 function Title({ onNew, onContinue }: { onNew: () => void; onContinue: (s: SaveState) => void }) {
   const [saved, setSaved] = useState<SaveState | null>(null);
+  const [panel, setPanel] = useState<null | 'settings' | 'keys'>(null);
   useEffect(() => {
     let alive = true;
     void loadSlot().then((s) => {
@@ -94,7 +107,20 @@ function Title({ onNew, onContinue }: { onNew: () => void; onContinue: (s: SaveS
         <button type="button" className="game-button" data-testid="continue" disabled={!saved} onClick={() => saved && onContinue(saved)}>
           {saved ? `Continue · ${saved.him.name || 'You'}, day ${Math.floor(saved.time / 1440) + 1}` : 'Continue'}
         </button>
+        <button type="button" className="game-button" data-testid="title-settings" onClick={() => setPanel('settings')}>Settings</button>
       </div>
+      {panel && (
+        <div className="la-screen" data-testid="title-panel">
+          <div className="la-card la-title-settings">
+            <div className="la-row">
+              <button type="button" className={`game-button la-tab${panel === 'settings' ? ' is-on' : ''}`} onClick={() => setPanel('settings')}>Settings</button>
+              <button type="button" className={`game-button la-tab${panel === 'keys' ? ' is-on' : ''}`} data-testid="title-keys" onClick={() => setPanel('keys')}>Keys</button>
+              <button type="button" className="game-button game-button--primary" data-testid="title-panel-close" onClick={() => setPanel(null)}>Back</button>
+            </div>
+            {panel === 'settings' ? <SettingsPanel /> : <KeyList />}
+          </div>
+        </div>
+      )}
       <p className="game-small">For adults (18+). Everyone in the game is 20 to 26. Silly, never mean.</p>
     </div>
   );
