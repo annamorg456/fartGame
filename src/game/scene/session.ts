@@ -1,27 +1,25 @@
-// A session (docs/GAME_PLAN.md §4.2, §7, §12.3): the floor face-sit on the living room rug. The document is built with
-// the film kit like "Board game on faces" (F39): he lies on his back with his head tipped back (clip.lie_head_back),
-// she sits on his face facing his crown, the bury pass puts his face between her hips (tools/filmLook.ts), and the
-// 16:9 cameras see her only from the side, from behind, from above his legs or head-and-shoulders (no bare woman from
-// the front below the shoulders). While it plays, every bar hit becomes a beat written a moment ahead of the playhead
-// (the spike's answer: the timeline player plays a timeline that grows while it plays): her face, the fart (calm, deep
-// sound, the run's follow-ups), his answer sniffing first (tools/longFilms/reactions.ts), the cuts (coverage.ts).
+// A session (docs/GAME_PLAN.md §4.2, §7, §12.3): one position's stage (scene/stages: the films' set-ups) in a document
+// built with the film kit. While it plays, every bar hit becomes a beat written a moment ahead of the playhead (the
+// spike's answer: the timeline player plays a timeline that grows while it plays): her face, the fart (calm, deep sound,
+// the run's follow-ups), his answer sniffing first (tools/longFilms/reactions.ts), the cuts (coverage.ts). Turns swap the
+// girl on him under a cut; a break, a new girl or another position rebuild the session (world/sessionRun.ts).
 import type { SceneEvent } from '../../animation/timeline/model.ts';
 import type { CameraEntity, CharacterEntity, SceneDoc, Vec3 } from '../../document/types.ts';
-import { pose } from '../../../tools/boxFilmBuilder.ts';
-import { FACE_DEEPER, filmLook } from '../../../tools/filmLook.ts';
-import { faceSit, floorLayBack } from '../../../tools/partyFilm/attach.ts';
+import { filmLook } from '../../../tools/filmLook.ts';
 import { Business } from '../../../tools/longFilms/business.ts';
 import { Coverage } from '../../../tools/longFilms/coverage.ts';
 import { type Beat, type Kind, LongFilm } from '../../../tools/longFilms/kit.ts';
 import { type Answer, Reactions } from '../../../tools/longFilms/reactions.ts';
 import type { ShotSet } from '../../../tools/longFilms/shots.ts';
-import type { FartGirlId } from '../core/contracts.ts';
+import type { FartGirlId, GuyId, PositionId } from '../core/contracts.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from '../world/docEdit.ts';
-import { makeGirl, makeHim, parkOthers } from './cast.ts';
+import { parkOthers } from './cast.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
+import { stageFor } from './stages/index.ts';
+import type { Stage } from './stages/types.ts';
 
 /**
  * The session timeline's length (s): longer than most sessions (1 to 3 minutes), short enough for the studio's
@@ -30,35 +28,30 @@ import { gameFilm, type LightingPreset } from './house.ts';
 export const SESSION_DURATION = 420;
 /** A bar hit's fart comes this long after the press: room for her strain and the cut to the setup shot. */
 export const LEAD = 2.8;
-/** His face on the rug (the coffee table is pushed aside for the session), his feet toward +X. */
-export const FACE: Vec3 = [-5.9, 0.26, 2.75];
-export const FEET: Vec3 = [1, 0, 0];
-const PELVIS: Vec3 = [FACE[0] + 0.53, 0, FACE[2]];
-/** Her seat on his face before the bury pass, and how far she leans back (F39's values for a slim rider). */
-const SEAT_Y = -0.03;
-const SEAT_PITCH = -6;
-/** F39's settle: on his face a sniff lifts her this much at most, and his lying smell bodies play at this share. */
-const SNIFF_LIFT = 0.008;
-const SNIFF_BODY = 0.3;
+export { FACE } from './stages/floor.ts';
 
 export interface SessionInput {
   him: HisLook;
   dress: DressLevel;
   preset: LightingPreset;
   seed: number;
-  /** The girl on his face (Sophie by default). */
+  /** The position (S1: the floor face-sit). */
+  position?: PositionId;
+  /** The girls in turn order (Sophie by default). */
+  girls?: readonly FartGirlId[];
+  /** S1: one girl. */
   girl?: FartGirlId;
+  guys?: readonly GuyId[];
 }
 
 export class LiveSession {
   readonly t: LongFilm;
+  readonly stage: Stage;
   readonly man: CharacterEntity;
-  readonly her: CharacterEntity;
   readonly shots: ShotSet;
-  readonly pov: CameraEntity;
+  readonly pov: CameraEntity | null;
   readonly opening: CameraEntity;
-  /** Her seat height while she sits on him, after the bury pass. */
-  readonly riderY = SEAT_Y - FACE_DEEPER;
+  readonly position: PositionId;
   /** A bar hit's fart comes this long after the press. */
   readonly lead = LEAD;
   private readonly coverage: Coverage;
@@ -71,48 +64,21 @@ export class LiveSession {
     const t = gameFilm('Pass Out · session', o.preset, SESSION_DURATION);
     this.t = t;
     this.r = rand(o.seed);
-    for (const name of ['Coffee table', 'Books']) {
-      const piece = t.doc.order.map((id) => t.doc.entities[id]).find((e) => e?.kind === 'prop' && e.name === name && e.cellId === 'living');
-      if (piece) t.removePiece(piece.name);
-    }
-    const man = makeHim(t, o.him, o.dress, 'session');
-    const her = makeGirl(t, o.girl ?? 'sophie', o.dress, 'session');
-    parkOthers(t, [o.girl ?? 'sophie'], o.dress);
-    this.man = man;
-    this.her = her;
-    // He lies on his back, his head tipped back so his face (not his forehead) meets her seat.
-    const lie = floorLayBack(PELVIS, FEET);
-    // 1.5 cm up: lying flat his heels and shoulder blades went 3-4 cm under the floor (tools/gameProbe.ts).
-    lie.offset = [0, 0.015, 0];
-    man.attachment = structuredClone(lie);
-    man.pose.clipId = 'clip.lie_back';
-    man.transform.position = [...PELVIS];
-    t.attachAt(man, 0, lie, pose(PELVIS, 0), 'clip.lie_back');
-    t.block(man, 'head', 'clip.lie_head_back', 0, SESSION_DURATION - 1, { loop: true, blendIn: 0, blendOut: 0.4 });
-    t.lookAt(man, [FACE[0] - 0.2, 1.5, FACE[2]]);
-    // She sits on his face, facing his crown.
-    const seat = faceSit(man.id, 'crown', SEAT_Y);
-    seat.rotationDeg = { yaw: 0, pitch: SEAT_PITCH, roll: 0 };
-    her.attachment = structuredClone(seat);
-    her.pose.clipId = 'clip.sit_couch';
-    const stand: Vec3 = [FACE[0] - 0.7, 0, FACE[2] + 0.6];
-    her.transform.position = [...stand];
-    her.transform.rotationDeg = [0, -90, 0];
-    t.attachAt(her, 0, seat, pose(stand, -90), 'clip.sit_couch');
-    t.keys(her.id, 'attachment.offset.y', [[0, SEAT_Y]]);
-    t.lookAt(her, [FACE[0] - 1.2, 0.4, FACE[2]]);
-    t.expression(her, 'expr_smirk', 0.4, 3.0, 0.7);
-    t.riderY = SEAT_Y;
-    this.shots = this.cameras();
-    this.opening = this.shots.wide;
-    this.pov = this.povCamera();
+    this.position = o.position ?? 'floor_facesit';
+    const girls = o.girls?.length ? o.girls : [o.girl ?? 'sophie'];
+    this.stage = stageFor(this.position)({ t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION });
+    parkOthers(t, girls, o.dress);
+    this.man = this.stage.man;
+    this.shots = this.stage.shots;
+    this.opening = this.stage.opening;
+    this.pov = this.stage.pov;
     t.cut(this.opening, 0, { force: true });
     this.coverage = new Coverage(t, `session-${o.seed}`);
     this.reactions = new Reactions(t, `session-${o.seed}`);
     this.business = new Business(t, `session-${o.seed}`);
     this.writeCuts();
     filmLook(t.doc);
-    t.riderY = this.riderY;
+    t.riderY = this.stage.riderY;
   }
 
   /** The document to load. */
@@ -120,40 +86,14 @@ export class LiveSession {
     return this.t.doc;
   }
 
-  /** The 16:9 station: every lens south of the line through his body (the couch is north) or behind her. */
-  private cameras(): ShotSet {
-    const t = this.t;
-    const [sx, , z] = FACE;
-    const cam = (name: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => {
-      const c = t.shotCamera(name, eye, target, mm);
-      c.aspect = '16:9';
-      return c;
-    };
-    return {
-      wide: cam('The two of them · wide', [sx + 0.95, 2.0, z + 2.15], [sx + 0.45, 0.42, z], 20),
-      twoShot: cam('Side on', [sx + 0.35, 1.05, z + 2.0], [sx + 0.3, 0.45, z], 24),
-      profileL: cam('His side profile', [sx + 0.06, 0.36, z + 1.3], [sx - 0.03, 0.24, z], 40),
-      profileTight: cam('His side profile, tight', [sx + 0.05, 0.33, z + 0.95], [sx - 0.03, 0.24, z], 50),
-      face: cam('His face, from behind her', [sx + 0.5, 0.62, z + 0.62], [sx, 0.3, z], 28),
-      front: cam('Her, from the side', [sx + 0.1, 1.0, z + 1.35], [sx - 0.15, 0.62, z], 28),
-      // Head and shoulders only (she faces this way; Bare is below): a long lens on her face, from a metre.
-      herFace: cam('Her face', [sx - 0.95, 0.98, z + 0.45], [sx - 0.08, 0.95, z], 45),
-      feet: cam('His legs', [sx + 1.85, 0.6, z + 1.15], [sx + 0.85, 0.2, z], 40),
-      overShoulder: cam('Over her shoulder', [sx + 0.5, 1.28, z + 0.28], [sx - 0.08, 0.3, z], 26),
-    };
+  /** S1: the first girl. */
+  get her(): CharacterEntity {
+    return this.stage.girls[0]!;
   }
 
-  /**
-   * His eyes (POV, off with Bare): her seat covers his face, so the lens rides just above his chin (a little toward his
-   * feet and up, clear of his own head) and looks up along her back to her head.
-   */
-  private povCamera(): CameraEntity {
-    const c = this.t.shotCamera('His eyes', [FACE[0] + 0.14, FACE[1] + 0.12, FACE[2]], [FACE[0] - 0.1, 1.05, FACE[2]], 20);
-    c.aspect = '16:9';
-    c.near = 0.03;
-    c.follow = { targetId: this.man.id, offset: [FEET[0] * 0.14, 0.12, FEET[2] * 0.14], space: 'world', smoothing: 0 };
-    c.lookAt = { targetId: this.her.id, bone: 'head' };
-    return c;
+  /** The girl on him now (face-sits), or the first girl. */
+  get active(): CharacterEntity {
+    return this.stage.rider ?? this.stage.girls[0]!;
   }
 
   /** Runs kit writes against the live document (the builder points at the edit's draft while `fn` runs). */
@@ -183,22 +123,23 @@ export class LiveSession {
   }
 
   /**
-   * One fart at scene time `at` (a bar hit: `run` 2–3 adds the follow-up sounds), her face round it, his answer
-   * (sniffing first), the cuts. Returns the event and when the smell reaches him.
+   * One fart of `girl` (the girl on him by default) at scene time `at` (a bar hit: `run` 2–3 adds the follow-up
+   * sounds), her face round it, his answer (sniffing first), the cuts. Returns the event and when the smell reaches him.
    */
-  beat(at: number, kind: Kind, answer: Answer, run = 1): { event: SceneEvent; reachAt: number } {
+  beat(at: number, kind: Kind, answer: Answer, run = 1, girl: CharacterEntity = this.active): { event: SceneEvent; reachAt: number } {
     let event: SceneEvent | null = null;
     const b: Beat = { t: Math.round(at * 1000) / 1000, who: 0, kind, take: answer === 'tapout' ? 'gag' : answer, laugh: 'none' };
     const next = at + 7;
+    const st = this.stage;
     this.write(() => {
       const t = this.t;
-      const doc = t.doc;
-      event = writeFart(doc, this.her.id, kind, b.t, this.r, run).event;
-      const look = this.business.look(this.her, b);
-      if (look.before) t.expression(this.her, look.before[0], b.t - 0.1 - look.before[2], look.before[2], look.before[1]);
-      if (look.after) t.expression(this.her, look.after[0], b.t + look.after[3], look.after[2], look.after[1]);
-      const ctx = { posture: 'lying' as const, rider: this.her, riderY: this.riderY };
-      t.noteAnswer(this.man, b, this.her);
+      event = writeFart(t.doc, girl.id, kind, b.t, this.r, run).event;
+      if (st.box) event.into = st.box.id;
+      const look = this.business.look(girl, b);
+      if (look.before) t.expression(girl, look.before[0], b.t - 0.1 - look.before[2], look.before[2], look.before[1]);
+      if (look.after) t.expression(girl, look.after[0], b.t + look.after[3], look.after[2], look.after[1]);
+      const ctx = { posture: st.posture, rider: st.rider, riderY: st.riderY };
+      t.noteAnswer(this.man, b, st.rider);
       if (answer === 'gag' || answer === 'protest' || answer === 'tapout') {
         // The user's rule: he sniffs first, then the reaction.
         const sniff = b.t + LongFilm.reach(b) - 0.9;
@@ -206,7 +147,7 @@ export class LiveSession {
         t.voice(this.man, 'sniff', sniff + 0.3, 0.6);
         this.reactions.react(this.man, { ...b, t: Math.round((b.t + 1.1) * 1000) / 1000 }, event, ctx, answer);
       } else this.reactions.react(this.man, b, event, ctx, answer);
-      this.settle(b.t - 1);
+      st.settle?.(b.t - 1);
       try {
         this.coverage.coverBeat(b, this.shots, { prev: this.lastFart, next });
       } catch (error) {
@@ -220,38 +161,37 @@ export class LiveSession {
     return { event: event!, reachAt: b.t + LongFilm.reach(b) };
   }
 
-  /**
-   * F39's settle on what a beat wrote from `from` on: her seat never lifts more than SNIFF_LIFT over his face (the
-   * kit's sniff left his face 4-6 cm under her), his lying smell bodies at SNIFF_BODY (each block scaled once).
-   */
-  private settle(from: number): void {
-    const doc = this.t.doc;
-    for (const k of doc.timeline.tracks[this.her.id]?.params?.['attachment.offset.y'] ?? []) {
-      if (k.t >= from) k.value = Math.round(Math.min(k.value, this.riderY + SNIFF_LIFT) * 10000) / 10000;
-    }
-    for (const b of doc.timeline.tracks[this.man.id]?.layers?.additive ?? []) {
-      if (!b.smell?.body || b.start < from || this.settled.has(b.id)) continue;
-      this.settled.add(b.id);
-      b.smell.body.scale = Math.round(b.smell.body.scale * SNIFF_BODY * 1000) / 1000;
-    }
+  /** Turns: `girl` (one of the session's) takes the place on him at scene time `at`, behind a cut to the wide. */
+  swap(girl: FartGirlId | CharacterEntity, at: number): void {
+    const st = this.stage;
+    const g = typeof girl === 'string' ? st.girls.find((c) => c.name.toLowerCase() === girl) : girl;
+    if (!g || !st.swap) return;
+    this.write(() => {
+      st.swap!(g, at);
+      this.t.cut(this.shots.wide, at - 0.3, { force: true });
+    });
   }
-
-  private readonly settled = new Set<string>();
 
   /** The end: her smirk held over him (the game freezes the frame on it). */
   smirk(at: number): void {
+    const her = this.active;
     this.write(() => {
-      this.t.expression(this.her, 'expr_smirk', at, 4, 0.85);
+      this.t.expression(her, 'expr_smirk', at, 4, 0.85);
       this.t.cut(this.shots.herFace ?? this.shots.front ?? this.shots.wide, at + 0.2, { force: true });
     });
   }
 
-  /** A long session: the timeline grows by `seconds` (his tipped-back head and the last shot run on). */
+  /** A long session: the timeline grows by `seconds` (blocks that run the whole session run on). */
   extend(seconds: number): void {
     this.write(() => {
       const tl = this.t.doc.timeline;
+      const old = tl.duration;
       tl.duration += seconds;
-      for (const b of tl.tracks[this.man.id]?.layers?.head ?? []) if (b.clipId === 'clip.lie_head_back') b.length = tl.duration - 1 - b.start;
+      for (const tracks of Object.values(tl.tracks)) {
+        for (const list of Object.values(tracks.layers ?? {})) {
+          for (const b of list ?? []) if (b.loop && b.start + b.length >= old - 1.5) b.length = tl.duration - 1 - b.start;
+        }
+      }
     });
   }
 
@@ -260,3 +200,5 @@ export class LiveSession {
     this.write(() => this.t.cut(camera, at, { force: true }));
   }
 }
+
+export type { Vec3 };

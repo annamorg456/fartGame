@@ -263,8 +263,13 @@ export class SessionRun {
       game.toast('POV is off with Bare (the film cameras only).');
       return;
     }
+    const pov = this.live.pov;
+    if (!this.pov && !pov) {
+      game.toast('No POV in this position (the film cameras only).');
+      return;
+    }
     this.pov = !this.pov;
-    holdCamera(this.pov ? this.live.pov.id : null, this.live.opening.id);
+    holdCamera(this.pov && pov ? pov.id : null, this.live.opening.id);
     useSessionUi.setState({ pov: this.pov });
   }
 
