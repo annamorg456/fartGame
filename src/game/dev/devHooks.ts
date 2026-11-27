@@ -46,6 +46,11 @@ export function installGameDevHooks(): void {
       game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));
     },
     skip: skipMinutes,
+    /** Sends Sophie to an activity now (she walks there). */
+    sophieTo(activity: 'cook' | 'tv' | 'phone' | 'fridge'): void {
+      const w = roamWorld();
+      if (w) w.sophie.goTo(activity, w.ctx());
+    },
     /** The current document's cameras (a session's or a cut scene's). */
     cameras(): Array<{ id: string; name: string }> {
       const doc = docs.store.getState().doc;

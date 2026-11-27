@@ -37,6 +37,8 @@ export class Day {
   private cleared = false;
   private pruned = 0;
   private lastFartTime = -999;
+  /** Seconds left on the Sniff prompt, counted in frame time (capped per frame: a long frame never eats it). */
+  private sniffLeft = 0;
   private readonly r: Rand;
   lastFart: LastFart | null = null;
 
@@ -58,7 +60,10 @@ export class Day {
     this.loopCare();
     this.sophie.update(dt, this.ctx());
     const prompt = game.get().prompt;
-    if (prompt && performance.now() / 1000 > prompt.until) game.set({ prompt: null });
+    if (prompt?.kind === 'sniff') {
+      this.sniffLeft -= dt;
+      if (this.sniffLeft <= 0) game.set({ prompt: null });
+    }
     const toast = game.get().toast;
     if (toast && performance.now() / 1000 > toast.until) game.set({ toast: null });
   }
@@ -98,6 +103,7 @@ export class Day {
     game.patchSave((s) => ({ ...s, sophie: afterRoamFart(s.sophie) }));
     const s = this.sophie;
     this.lastFart = { at: performance.now() / 1000, sceneT: t, activity: s.activity, x: s.x, z: s.z, yaw: s.yaw };
+    this.sniffLeft = SNIFF_WINDOW;
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }
 }
