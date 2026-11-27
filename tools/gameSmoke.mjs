@@ -4,6 +4,7 @@
 // faint and the result card, and back to the house. Screenshots go to game-runner/shots/S1/ (look at them); a page
 // error or a step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every
 // shader (several minutes); later runs reuse Chrome's shader cache.
+/* global window */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
@@ -21,7 +22,7 @@ const waitFor = async (what, fn, arg, timeout = 120_000) => {
   try {
     await page.waitForFunction(fn, arg, { timeout, polling: 250 });
   } catch (e) {
-    throw new Error(`never happened: ${what} (${String(e).split('\n')[0]})`);
+    throw new Error(`never happened: ${what} (${String(e).split('\n')[0]})`, { cause: e });
   }
 };
 const step = async (name, run) => {

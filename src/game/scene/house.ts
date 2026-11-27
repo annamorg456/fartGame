@@ -8,12 +8,12 @@ import { LongFilm } from '../../../tools/longFilms/kit.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
 import { HIM_ID, SOPHIE_ID } from '../data/cast.ts';
 import { ROAM_COFFEE_TABLE } from '../data/activities.ts';
+import { ROAM_DURATION } from '../data/house.ts';
 import { makeHim, makeSophie, rekey } from './cast.ts';
 
 /** The game's slug: the seed of every room piece id. */
 export const GAME_SLUG = 'game-pass-out';
-/** Free roam's timeline (s): long enough for a whole game day; the director rebuilds the document before its end. */
-export const ROAM_DURATION = 4 * 3600;
+export { ROAM_DURATION };
 
 export type LightingPreset = 'day' | 'night' | 'golden' | 'moody' | 'overcast';
 
@@ -60,6 +60,10 @@ export function buildHouseDoc(o: HouseOptions): SceneDoc {
   doc = rekey(doc, sophie.id, SOPHIE_ID);
   filmLook(doc);
   doc.activeCameraId = null;
+  doc.timeline.loop = true;
+  // No automatic foley in free roam: it would be derived from the default walk pose over the whole looping timeline
+  // (and re-planned on every clip change); cut scenes and sessions keep it.
+  doc.foley = { ...(doc.foley ?? {}), enabled: false };
   return doc;
 }
 

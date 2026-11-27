@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rand } from './random.ts';
 import { DEFAULT_LOOK, newSave } from './save.ts';
-import { ACTIVITY_IDS, nextActivity } from './schedule.ts';
+import { type ActivityId, nextActivity } from './schedule.ts';
 import { answerFor, applySession, emptyRecord, recordFart } from './session.ts';
 import { effectiveDress, povAllowed } from './dress.ts';
 
@@ -67,7 +67,7 @@ describe('dress levels (GAME_PLAN 2)', () => {
 describe("Sophie's day (GAME_PLAN 4.1)", () => {
   it('never repeats an activity, cooks at meal times and watches TV in the evening', () => {
     const r = rand(4);
-    let prev = null as (typeof ACTIVITY_IDS)[number] | null;
+    let prev: ActivityId | null = null;
     for (let i = 0; i < 100; i++) {
       const n = nextActivity(8 * 60 + i * 13, prev, r);
       expect(n.id).not.toBe(prev);

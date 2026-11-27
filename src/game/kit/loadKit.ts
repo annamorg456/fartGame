@@ -7,6 +7,7 @@ import { provideKitData } from '../../../tools/kitData.ts';
 import type { AssetRegistry } from '../../assets/registry.ts';
 import { assetUrl } from '../../assets/registry.ts';
 import { type CharacterPreset, parsePreset } from '../../character/presets/preset.ts';
+import type * as SceneModule from '../scene/index.ts';
 
 // The same order as the node tools: tools/cast first, then the library presets, each sorted by file name.
 const castFiles = import.meta.glob<{ default: unknown }>('../../../tools/cast/*.json', { eager: true });
@@ -23,7 +24,7 @@ function presets(): CharacterPreset[] {
   return out;
 }
 
-export type GameKit = typeof import('../scene/index.ts');
+export type GameKit = typeof SceneModule;
 
 let loading: Promise<GameKit> | null = null;
 

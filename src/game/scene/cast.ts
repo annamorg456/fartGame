@@ -9,6 +9,7 @@ import { effectiveDress, type Stage } from '../core/dress.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
 import { FACE_PRESETS } from '../data/cast.ts';
 import { hisFields } from '../data/hisLook.ts';
+import { kitData } from '../../../tools/kitData.ts';
 
 /** Renames an entity id everywhere in a document (fresh builds only: ids are 12-character hashes, unique in it). */
 export function rekey(doc: SceneDoc, from: string, to: string): SceneDoc {
@@ -30,7 +31,7 @@ function quiet(c: CharacterEntity): void {
 /** Him: a library man's face, the picked body, light skin, brown eyes, a short cut, his underwear (data/hisLook.ts). */
 export function makeHim(t: LongFilm, look: HisLook, dress: DressLevel, stage: Stage): CharacterEntity {
   const c = t.character(FACE_PRESETS[Math.max(0, Math.min(FACE_PRESETS.length - 1, Math.round(look.face)))]!, { name: look.name || 'You', offset: 0.3 });
-  Object.assign(c, hisFields(look, dress, stage));
+  Object.assign(c, hisFields(look, dress, stage, (id) => kitData().presets.find((x) => x.id === id)));
   quiet(c);
   return c;
 }

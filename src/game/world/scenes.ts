@@ -5,6 +5,7 @@
 import { editor } from '../../app/editorStore.ts';
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
+import { houseStream } from '../../viewport/room/houseStream.ts';
 import type { SceneDoc } from '../../document/types.ts';
 import { resetCollide } from './collide.ts';
 
@@ -23,6 +24,8 @@ export function loadScene(next: SceneDoc): void {
   docs.load(next);
   playback.seek(0);
   resetCollide();
+  // Free roam goes everywhere: every room loads now (the studio streams the far rooms in later, one at a time).
+  houseStream.releaseAll();
 }
 
 /** Plays the loaded document through its camera track from the start. */

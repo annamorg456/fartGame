@@ -1,6 +1,7 @@
 // Drives the game in one headless Chrome on the GPU with an in-process dev server (no HMR, no file watching), as
 // tools/filmStills.mjs does for the studio. Shared by the smoke check (tools/gameSmoke.mjs) and scripted visual
 // checks. Port 5190 (the game's); the server and the browser are closed by `close()`.
+/* global window, document, requestAnimationFrame */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -36,6 +37,9 @@ export async function startGame({ port = 5190, width = 1280, height = 720, log =
     page.on('pageerror', (e) => {
       errors.push(String(e));
       if (log) console.log(`page error: ${String(e).slice(0, 400)}`);
+    });
+    page.on('response', (r) => {
+      if (r.status() >= 400) console.log(`http ${r.status()}: ${r.url()}`);
     });
     page.on('console', (m) => {
       if (log && (m.type() === 'error' || m.type() === 'warning')) console.log(`console ${m.type()}: ${m.text().slice(0, 300)}`);
@@ -92,8 +96,18 @@ export async function shot(page, dir, name) {
   const vp = page.viewportSize() ?? { width: 1280, height: 720 };
   let base = null;
   if (hasCanvas) {
-    const url = await page.evaluate(() => window.passOut.capture(1));
-    base = await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(vp.width, vp.height, { fit: 'fill' }).png().toBuffer();
+    // A frame within 90 s (a frame that never comes is a stalled page: say why and shoot the HTML alone).
+    const url = await page.evaluate(() => Promise.race([window.passOut.capture(1), new Promise((r) => setTimeout(() => r(null), 90_000))]));
+    if (url) base = await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(vp.width, vp.height, { fit: 'fill' }).png().toBuffer();
+    else {
+      const why = await page.evaluate(async () => {
+        const { useSceneLoading } = await import('/src/viewport/loading/sceneLoading.ts');
+        const { useHouseStream } = await import('/src/viewport/room/houseStream.ts');
+        const st = window.passOutThree?.();
+        return { loading: useSceneLoading.getState(), stream: useHouseStream.getState().phase, frameloop: st?.frameloop };
+      });
+      console.log(`no frame for ${name} within 90 s: ${JSON.stringify(why).slice(0, 400)}`);
+    }
   }
   await page.evaluate(() => {
     const c = document.querySelector('.game-viewport');

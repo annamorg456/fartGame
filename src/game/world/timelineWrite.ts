@@ -39,12 +39,18 @@ export function addVoice(d: Draft<SceneDoc>, id: string, kind: VoiceKind, t: num
   addVoiceLines.apply(d, { entityId: id, clips: [clip] });
 }
 
-/** Drops blocks and voice lines that ended before `t` (free roam's timeline would otherwise only grow). */
+/**
+ * Drops what free roam wrote that ended before `t` (Infinity: everything): clip blocks, fart events (a cloud lingers
+ * about 8 s), voice lines and sounds. Free roam's timeline loops, so nothing may be left to play again.
+ */
 export function pruneBefore(d: Draft<SceneDoc>, t: number): void {
   for (const track of Object.values(d.timeline.tracks)) {
     for (const list of Object.values(track.layers ?? {})) {
       if (!list) continue;
       for (let i = list.length - 1; i >= 0; i--) if (list[i]!.start + list[i]!.length < t) list.splice(i, 1);
     }
+    if (track.events?.length) track.events = track.events.filter((e) => e.t + 10 >= t);
+    if (track.voice?.length) track.voice = track.voice.filter((v) => v.start + 6 >= t);
   }
+  if (d.timeline.audio.length) d.timeline.audio = d.timeline.audio.filter((c) => c.start + 8 >= t);
 }

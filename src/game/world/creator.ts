@@ -5,6 +5,7 @@ import type { PerspectiveCamera } from 'three';
 import { playback } from '../../app/playback.ts';
 import { SOPHIE_START } from '../data/house.ts';
 import { HIM_ID } from '../data/cast.ts';
+import { SHIPPED_PRESETS } from '../../data/characters/index.ts';
 import { hisFields } from '../data/hisLook.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
 import { editDoc } from './docEdit.ts';
@@ -34,7 +35,7 @@ export async function startCreator(initial: CreatorResult): Promise<void> {
 }
 
 export function updateCreator(r: CreatorResult): void {
-  const fields = hisFields(r.him, r.dress, 'roam');
+  const fields = hisFields(r.him, r.dress, 'roam', (id) => SHIPPED_PRESETS.find((x) => x.id === id));
   editDoc((d) => {
     const c = d.entities[HIM_ID];
     if (c?.kind !== 'character') return;

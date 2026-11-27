@@ -23,8 +23,11 @@ import { editDoc } from '../world/docEdit.ts';
 import { makeHim, makeSophie } from './cast.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
 
-/** The session timeline's length (s); far longer than any session. */
-export const SESSION_DURATION = 1200;
+/**
+ * The session timeline's length (s): longer than most sessions (1 to 3 minutes), short enough for the studio's
+ * per-character derivations; a long session extends it (world/sessionRun.ts).
+ */
+export const SESSION_DURATION = 420;
 /** A bar hit's fart comes this long after the press: room for her strain and the cut to the setup shot. */
 export const LEAD = 2.8;
 /** His face on the rug (the coffee table is pushed aside for the session), his feet toward +X. */
@@ -135,7 +138,8 @@ export class LiveSession {
       profileTight: cam('His side profile, tight', [sx + 0.05, 0.33, z + 0.95], [sx - 0.03, 0.24, z], 50),
       face: cam('His face, from behind her', [sx + 0.5, 0.62, z + 0.62], [sx, 0.3, z], 28),
       front: cam('Her, from the side', [sx + 0.1, 1.0, z + 1.35], [sx - 0.15, 0.62, z], 28),
-      herFace: cam('Her face', [sx - 0.9, 0.72, z + 0.5], [sx - 0.12, 0.84, z], 45),
+      // Head and shoulders only (she faces this way; Bare is below): a long lens up at her face.
+      herFace: cam('Her face', [sx - 0.85, 0.92, z + 0.42], [sx - 0.1, 1.0, z], 55),
       feet: cam('His legs', [sx + 1.85, 0.6, z + 1.15], [sx + 0.85, 0.2, z], 40),
       overShoulder: cam('Over her shoulder', [sx + 0.5, 1.28, z + 0.28], [sx - 0.08, 0.3, z], 26),
     };
@@ -212,6 +216,15 @@ export class LiveSession {
     this.write(() => {
       this.t.expression(this.her, 'expr_smirk', at, 4, 0.85);
       this.t.cut(this.shots.herFace ?? this.shots.front ?? this.shots.wide, at + 0.2, { force: true });
+    });
+  }
+
+  /** A long session: the timeline grows by `seconds` (his tipped-back head and the last shot run on). */
+  extend(seconds: number): void {
+    this.write(() => {
+      const tl = this.t.doc.timeline;
+      tl.duration += seconds;
+      for (const b of tl.tracks[this.man.id]?.layers?.head ?? []) if (b.clipId === 'clip.lie_head_back') b.length = tl.duration - 1 - b.start;
     });
   }
 

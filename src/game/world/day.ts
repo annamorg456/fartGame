@@ -10,11 +10,12 @@ import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
 import { SOPHIE_ID } from '../data/cast.ts';
+import { ROAM_DURATION } from '../data/house.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from './docEdit.ts';
 import type { Sophie, SophieCtx } from './sophie.ts';
 import { game } from './store.ts';
-import { addExpression } from './timelineWrite.ts';
+import { addExpression, pruneBefore } from './timelineWrite.ts';
 
 /** How long the Sniff prompt stays up (s). */
 export const SNIFF_WINDOW = 4.2;
@@ -32,6 +33,9 @@ export interface LastFart {
 
 export class Day {
   private carry = 0;
+  /** Free roam's looping timeline: cleared once before each wrap, pruned now and then. */
+  private cleared = false;
+  private pruned = 0;
   private lastFartTime = -999;
   private readonly r: Rand;
   lastFart: LastFart | null = null;
@@ -51,6 +55,7 @@ export class Day {
       game.patchSave((s) => advance(s, minutes));
       this.maybeFart(minutes);
     }
+    this.loopCare();
     this.sophie.update(dt, this.ctx());
     const prompt = game.get().prompt;
     if (prompt && performance.now() / 1000 > prompt.until) game.set({ prompt: null });
@@ -58,9 +63,22 @@ export class Day {
     if (toast && performance.now() / 1000 > toast.until) game.set({ toast: null });
   }
 
+  /** Before the timeline wraps, nothing free roam wrote may be left to play again; old items go now and then. */
+  private loopCare(): void {
+    const t = playback.get().time;
+    if (t > ROAM_DURATION - 4 && !this.cleared) {
+      this.cleared = true;
+      editDoc((d) => pruneBefore(d, Infinity));
+    } else if (t < ROAM_DURATION - 30) this.cleared = false;
+    if (Math.abs(t - this.pruned) > 30) {
+      this.pruned = t;
+      editDoc((d) => pruneBefore(d, t - 2));
+    }
+  }
+
   private maybeFart(minutes: number): void {
     const save = game.get().save;
-    if (!save || this.sophie.state !== 'doing') return;
+    if (!save || this.sophie.state !== 'doing' || playback.get().time > ROAM_DURATION - 14) return;
     if (!rollFart(save.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
     this.fart();
   }

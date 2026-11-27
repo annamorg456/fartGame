@@ -8,6 +8,13 @@ export interface Spot {
   yaw: number;
 }
 
+/**
+ * Free roam's timeline (s), looping: short, because the studio's per-character derivations (the life plan's head
+ * spans, transitions, smell layers) sample the whole timeline on every document change; free roam only writes
+ * short-lived items into it (her farts, faces, voices) and clears them before each wrap (world/day.ts).
+ */
+export const ROAM_DURATION = 300;
+
 /** Where he starts the day: the living room east of the couch, looking toward the kitchen archway. */
 export const HIM_START: Spot = { at: [-3.3, 0, 1.7], yaw: -150 };
 /** Where Sophie starts: at the stove. */

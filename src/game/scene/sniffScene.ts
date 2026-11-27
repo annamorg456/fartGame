@@ -41,7 +41,6 @@ const DEG = Math.PI / 180;
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [r3(a[0] + b[0] * k), r3(a[1] + b[1] * k), r3(a[2] + b[2] * k)];
 const up = (a: Vec3, y: number): Vec3 => [a[0], y, a[2]];
-const yawTo = (from: Vec3, to: Vec3): number => Math.round((Math.atan2(to[0] - from[0], to[2] - from[2]) / DEG) * 10) / 10;
 
 function fixId(doc: SceneDoc, e: CharacterEntity, id: string): void {
   delete doc.entities[e.id];

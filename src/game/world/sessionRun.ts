@@ -5,6 +5,7 @@
 // with a crash zoom and "PASSED OUT", her smirk, the result card. Out of gas before that: he survived.
 import { create } from 'zustand';
 import { playback } from '../../app/playback.ts';
+import { docs } from '../../document/store.ts';
 import { affordable, type BarZones, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
 import { povAllowed } from '../core/dress.ts';
 import { rand, type Rand } from '../core/random.ts';
@@ -98,6 +99,8 @@ export class SessionRun {
     if (!save) return;
     this.phaseT += dt;
     if (input.take('KeyV')) this.togglePov();
+    // A long session: more timeline before the playhead reaches its end.
+    if (this.phase !== 'done' && this.now > docs.store.getState().doc.timeline.duration - 60) this.live.extend(300);
     // The smell reaches him.
     const t = this.now;
     for (const p of [...this.pending]) {
