@@ -56,7 +56,12 @@ try {
 
   if (ROAM) {
     await step('free roam: the story, hints, pause, phone, a request', async () => {
-      await page.evaluate(() => window.passOut.quickStart({ tolerance: 'average', dress: 'dressed' }));
+      // A scripted browser starts with LA's events and hints off (ui/logic/adapters.ts): on for this check.
+      await page.evaluate(() => {
+        const l = window.passOutLogic.logic;
+        l.set({ settings: { ...l.get().settings, events: true, hints: true } });
+        return window.passOut.quickStart({ tolerance: 'average', dress: 'dressed' });
+      });
       await page.waitForFunction(() => window.passOut.state().phase === 'roam', undefined, { timeout: 900_000 });
       await waitLoaded(page);
       // The first story beat comes at once (Chiara has just moved in): a dialog with a portrait.

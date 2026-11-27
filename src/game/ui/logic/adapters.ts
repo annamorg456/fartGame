@@ -32,7 +32,11 @@ function autoTarget(): 'deadly' | 'strong' | 'normal' {
 }
 
 export function installAdapters(): () => void {
-  logic.set({ settings: loadSettings() });
+  // Scripted browsers (the S1 smoke check, LB's visual checks) get no story or random events and no hints unless they
+  // turn them on (logic.set), so LA's dialogs never block a script written for the plain loop. Not saved.
+  const loaded = loadSettings();
+  const scripted = typeof navigator !== 'undefined' && navigator.webdriver;
+  logic.set({ settings: scripted ? { ...loaded, events: false, hints: false } : loaded });
   const onMouse = (e: MouseEvent): void => {
     if (!document.pointerLockElement) return;
     const s = logic.get().settings;
