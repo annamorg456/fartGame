@@ -45,6 +45,8 @@ export interface Stage {
   box?: PropEntity;
   /** After each beat: F39's settle (her lift on his face capped, his lying smell bodies scaled). */
   settle?: (from: number) => void;
+  /** After every write of the camera track (the closet's walls follow the camera on air). */
+  afterCuts?: (cuts: ReadonlyArray<{ camera: CameraEntity; at: number }>) => void;
   /** His answer written by the stage itself (a pose the reactions do not cover: lying on his front), sniffing first. */
   react?: (b: Beat, event: SceneEvent, answer: Answer) => void;
   /** The board game: each girl sits on her own man; his answer and the settle go to the man under her. */

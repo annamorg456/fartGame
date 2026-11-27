@@ -138,6 +138,7 @@ export class LiveSession {
       kept.push(c);
     }
     this.t.cuts(kept);
+    this.stage?.afterCuts?.(kept);
   }
 
   /**

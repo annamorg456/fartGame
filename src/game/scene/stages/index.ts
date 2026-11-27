@@ -5,6 +5,7 @@ import { bedStage, dutchOvenStage } from './bed.ts';
 import { boardGameStage } from './boardGame.ts';
 import { boxStage } from './box.ts';
 import { chairStage } from './chair.ts';
+import { closetStage } from './closet.ts';
 import { floorStage } from './floor.ts';
 import { gasMaskStage } from './gasMask.ts';
 import { bedRealSitStage, couchSitStage } from './realSit.ts';
@@ -24,6 +25,7 @@ const STAGES: Partial<Record<PositionId, StageBuilder>> = {
   couch_sit: couchSitStage,
   real_sit: bedRealSitStage,
   gas_mask: gasMaskStage,
+  all_fours: closetStage,
 };
 
 /**
