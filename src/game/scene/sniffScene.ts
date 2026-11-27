@@ -105,13 +105,14 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
   t.attachAt(man, getUp, null, pose(approach, s.stand.yaw), 'clip.idle_breathing');
   t.lookAt(man, up(herAt, 0.95));
   sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
-  // She looks back over her right shoulder at him with a smirk: a half turn of her body toward the room (the
-  // cameras' side) and the look-at for her head, then back to what she was doing.
+  // She looks back over her right shoulder at him with a smirk: a turn of her body toward the room (the cameras'
+  // side) and the look-at for her head, then back to what she was doing.
   t.lookAt(her, man);
-  const turned = s.stand.yaw - 50;
-  t.turn(her, sniff + 0.5, sniff + 1.1, s.stand.yaw, turned);
-  t.turn(her, react + 1.2, react + 1.9, turned, s.stand.yaw);
-  t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.8);
+  // 85°: with him straight behind her, a smaller turn left him outside the look-at's range and her head stayed put.
+  const turned = s.stand.yaw - 85;
+  t.turn(her, sniff + 0.4, sniff + 1.1, s.stand.yaw, turned);
+  t.turn(her, react + 1.2, react + 2.0, turned, s.stand.yaw);
+  t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.95);
   // The cameras: the room side is her right.
   const mid: Vec3 = [(herAt[0] + approach[0]) / 2, 0, (herAt[2] + approach[2]) / 2];
   const opening = cam('Sniff · the two of them', up(add(add(mid, right, 2.3), back, 0.9), 1.55), up(add(mid, back, 0.4), 0.95), 24);
@@ -125,7 +126,8 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
     { camera: face, at: sniff - 0.25 },
     { camera: look, at: sniff + 1.0 },
     { camera: face, at: react - 0.15 },
-    { camera: wide, at: getUp - 0.05 },
+    // The wide before he rises: off the floor the kit blends a kneel to standing over the last 0.45 s before the key.
+    { camera: wide, at: getUp - 0.5 },
   ]);
   t.move(hips, 'pushIn', kneel, { duration: 1.1, intensity: 0.5 });
   return { duration: getUp + 1.6, opening, endAt: { x: approach[0], z: approach[2], yaw: s.stand.yaw } };
@@ -149,7 +151,8 @@ function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sniff
   t.attachAt(man, sit, t.seatOn('Couch', next, 'clip.sit_couch'), pose(approach, 0), 'clip.sit_couch');
   const sniff = sit + 1.6;
   const react = sniff + 2.4;
-  const getUp = react + 2.0;
+  // The stand-up clip (1.03 s) plays before the key to free: 2.6 s leaves his answer 1.6 s seated on screen.
+  const getUp = react + 2.6;
   t.attachAt(man, getUp, null, pose(approach, 0), 'clip.idle_breathing');
   const herHip: Vec3 = [herX, 0.55, 1.62];
   t.lookAt(man, herHip);
@@ -157,21 +160,24 @@ function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sniff
   const dir = herX > hisX ? 1 : -1;
   sniffAndReact(t, man, sniff, react, o.enjoy, 'sit');
   t.lookAt(her, man);
-  t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.8);
+  t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.95);
   const mid: Vec3 = [(herX + hisX) / 2, 0, 1.75];
   const opening = cam('Sniff · the couch', [mid[0] + 0.4, 1.5, 4.3], [mid[0], 0.8, 1.9], 24);
   const two = cam('Sniff · side by side', [mid[0], 0.95, 3.0], [mid[0], 0.75, 1.65], 30);
   // His face as he leans over to her: from beyond her, low, looking back at him.
   const face = cam('Sniff · his face', [herX + dir * 0.5, 0.9, 2.5], [hisX + dir * 0.2, 0.82, 1.75], 38);
   const herFace = cam('Sniff · her smirk', [hisX - dir * 0.2, 1.05, 2.7], [herX, 0.98, 1.72], 45);
+  // His answer sitting up again (his head higher than in the lean): from beyond her, at his face's height.
+  const answer = cam('Sniff · his answer', [herX + dir * 0.35, 1.12, 2.6], [hisX, 1.06, 1.72], 40);
   const wide = cam('Sniff · after', [mid[0] - 0.6, 1.6, 4.4], [mid[0], 0.9, 2.0], 22);
   t.cuts([
     { camera: opening, at: 0 },
     { camera: two, at: sit - 0.05 },
     { camera: face, at: sniff - 0.25 },
     { camera: herFace, at: sniff + 1.0 },
-    { camera: face, at: react - 0.15 },
-    { camera: wide, at: getUp - 0.05 },
+    { camera: answer, at: react - 0.15 },
+    // The wide just before the stand-up clip starts (1.03 s before the key).
+    { camera: wide, at: getUp - 1.1 },
   ]);
   return { duration: getUp + 1.6, opening, endAt: { x: approach[0], z: approach[2], yaw: 0 } };
 }
