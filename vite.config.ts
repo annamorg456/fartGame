@@ -29,8 +29,8 @@ export default defineConfig({
     __SS_WORK_DIR__: JSON.stringify(workDir ? workDir.replace(/\\/g, '/') : ''),
   },
   server: {
-    // 5173 is left free for other local Vite projects.
-    port: 5180,
+    // The game fork: 5190 (the studio uses 5180, its exports 5182 and 5183; 5173 is another local project).
+    port: 5190,
     strictPort: true,
     fs: { allow: [root, ...(workDir ? [workDir] : [])] },
   },

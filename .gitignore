@@ -38,3 +38,8 @@ runner/film-state.json
 runner/film-state.json.tmp
 runner/logs/
 runner/.lock
+
+# The game chain (game-runner/run.sh): logs, history and screenshots stay local
+game-runner/logs/
+game-runner/status.txt
+game-runner/shots/
