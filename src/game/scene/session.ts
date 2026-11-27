@@ -37,6 +37,9 @@ const PELVIS: Vec3 = [FACE[0] + 0.53, 0, FACE[2]];
 /** Her seat on his face before the bury pass, and how far she leans back (F39's values for a slim rider). */
 const SEAT_Y = -0.03;
 const SEAT_PITCH = -6;
+/** F39's settle: on his face a sniff lifts her this much at most, and his lying smell bodies play at this share. */
+const SNIFF_LIFT = 0.008;
+const SNIFF_BODY = 0.3;
 
 export interface SessionInput {
   him: HisLook;
@@ -86,6 +89,8 @@ export class LiveSession {
     this.her = her;
     // He lies on his back, his head tipped back so his face (not his forehead) meets her seat.
     const lie = floorLayBack(PELVIS, FEET);
+    // 1.5 cm up: lying flat his heels and shoulder blades went 3-4 cm under the floor (tools/gameProbe.ts).
+    lie.offset = [0, 0.015, 0];
     man.attachment = structuredClone(lie);
     man.pose.clipId = 'clip.lie_back';
     man.transform.position = [...PELVIS];
@@ -205,6 +210,7 @@ export class LiveSession {
         t.voice(this.man, 'sniff', sniff + 0.3, 0.6);
         this.reactions.react(this.man, { ...b, t: Math.round((b.t + 1.1) * 1000) / 1000 }, event, ctx, answer);
       } else this.reactions.react(this.man, b, event, ctx, answer);
+      this.settle(b.t - 1);
       try {
         this.coverage.coverBeat(b, this.shots, { prev: this.lastFart, next });
       } catch (error) {
@@ -217,6 +223,24 @@ export class LiveSession {
     this.lastFart = b.t;
     return { event: event!, reachAt: b.t + LongFilm.reach(b) };
   }
+
+  /**
+   * F39's settle on what a beat wrote from `from` on: her seat never lifts more than SNIFF_LIFT over his face (the
+   * kit's sniff left his face 4-6 cm under her), his lying smell bodies at SNIFF_BODY (each block scaled once).
+   */
+  private settle(from: number): void {
+    const doc = this.t.doc;
+    for (const k of doc.timeline.tracks[this.her.id]?.params?.['attachment.offset.y'] ?? []) {
+      if (k.t >= from) k.value = Math.round(Math.min(k.value, this.riderY + SNIFF_LIFT) * 10000) / 10000;
+    }
+    for (const b of doc.timeline.tracks[this.man.id]?.layers?.additive ?? []) {
+      if (!b.smell?.body || b.start < from || this.settled.has(b.id)) continue;
+      this.settled.add(b.id);
+      b.smell.body.scale = Math.round(b.smell.body.scale * SNIFF_BODY * 1000) / 1000;
+    }
+  }
+
+  private readonly settled = new Set<string>();
 
   /** The end: her smirk held over him (the game freezes the frame on it). */
   smirk(at: number): void {
