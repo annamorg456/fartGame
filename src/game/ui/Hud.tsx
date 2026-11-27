@@ -1,10 +1,18 @@
-// Free roam's HUD (docs/GAME_PLAN.md §4.1): the clock, his stink meter, Sophie's gas tank and mood, what he carries,
-// the prompt (the big Sniff button, or what E does nearby), a toast, the key hints.
-import { clockText, dayText } from '../core/clock.ts';
+// Free roam's HUD (docs/GAME_PLAN.md §4.1): the clock and the time of day, his stink meter, each girl in the house with
+// her gas tank and mood (the sister: mood only, she never farts), what he carries, the prompt (the big Sniff button, or
+// what E does nearby), a toast, the key hints, and the day-end card (world/dayEnd.ts) when he sleeps.
+import { useEffect, useState } from 'react';
+import { clockText, dayText, timeOfDay } from '../core/clock.ts';
+import { isFartGirl, type GirlId } from '../core/contracts.ts';
 import { pending } from '../core/gas.ts';
 import { FOODS } from '../data/foods.ts';
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
+import { useDayEnd } from '../world/dayEnd.ts';
 import { input } from '../world/input.ts';
+import { roamWorld } from '../world/roam.ts';
 import { useGame } from '../world/store.ts';
+
+const PERIOD_NAMES = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' } as const;
 
 function Meter({ label, value, kind, testId }: { label: string; value: number; kind: 'stink' | 'gas' | 'mood'; testId: string }) {
   const v = Math.max(0, Math.min(100, value));
@@ -17,26 +25,59 @@ function Meter({ label, value, kind, testId }: { label: string; value: number; k
   );
 }
 
+/** The girls in the house now (the world's list, polled: it changes as friends come and go). */
+function useGirlsHome(): GirlId[] {
+  const [ids, setIds] = useState<GirlId[]>(['sophie']);
+  useEffect(() => {
+    const read = (): void => {
+      const now = roamWorld()?.household.present().map((g) => g.id) ?? [];
+      setIds((prev) => (prev.join() === now.join() ? prev : now));
+    };
+    read();
+    const t = window.setInterval(read, 500);
+    return () => window.clearInterval(t);
+  }, []);
+  return ids;
+}
+
+function GirlRow({ id }: { id: GirlId }) {
+  const s = useGame((g) => g.save?.girls[id]);
+  if (!s) return null;
+  const name = GIRL_LOOKS[id].name;
+  const digesting = pending(s);
+  return (
+    <div className="hud-girl" data-testid={`hud-girl-${id}`}>
+      <div className="hud-girl-name">{name}{s.flavour && isFartGirl(id) ? <span className="hud-girl-food"> · {FOODS[s.flavour].icon}</span> : null}
+        {digesting.gas > 0 && isFartGirl(id) ? <span className="hud-girl-food"> · +{Math.round(digesting.gas)} coming</span> : null}</div>
+      {isFartGirl(id) && <div className="hud-mini hud-mini--gas" title="gas"><div style={{ width: `${Math.min(100, s.gas)}%` }} /></div>}
+      <div className="hud-mini hud-mini--mood" title="mood"><div style={{ width: `${Math.min(100, s.mood)}%` }} /></div>
+    </div>
+  );
+}
+
 export function Hud() {
   const save = useGame((s) => s.save);
   const prompt = useGame((s) => s.prompt);
   const toast = useGame((s) => s.toast);
   const carrying = useGame((s) => s.carrying);
   const camMode = useGame((s) => s.camMode);
+  const girls = useGirlsHome();
+  const card = useDayEnd((s) => s.card);
   if (!save) return null;
-  const digesting = pending(save.girls.sophie);
+  const sophie = save.girls.sophie;
   return (
     <div className="hud" data-testid="hud">
       <div className="hud-clock" data-testid="hud-clock">
         <div className="hud-time">{clockText(save.time)}</div>
-        <div className="hud-day">{dayText(save.time)}</div>
+        <div className="hud-day">{dayText(save.time)} · {PERIOD_NAMES[timeOfDay(save.time)]}</div>
       </div>
       <div className="hud-stats">
         <Meter label={`${save.him.name || 'You'} · stink`} value={save.meter} kind="stink" testId="hud-meter" />
-        <Meter label="Sophie · gas" value={save.girls.sophie.gas} kind="gas" testId="hud-gas" />
-        <Meter label="Sophie · mood" value={save.girls.sophie.mood} kind="mood" testId="hud-mood" />
-        {digesting.gas > 0 && <div className="hud-note">Digesting: +{Math.round(digesting.gas)} gas on the way</div>}
-        {save.girls.sophie.flavour && <div className="hud-note">Her gas: {FOODS[save.girls.sophie.flavour].name.toLowerCase()}</div>}
+        {/* S1's two meters stay for Sophie (the smoke check reads them). */}
+        <Meter label="Sophie · gas" value={sophie.gas} kind="gas" testId="hud-gas" />
+        <Meter label="Sophie · mood" value={sophie.mood} kind="mood" testId="hud-mood" />
+        {girls.filter((id) => id !== 'sophie').map((id) => <GirlRow key={id} id={id} />)}
+        {pending(sophie).gas > 0 && <div className="hud-note">Sophie digesting: +{Math.round(pending(sophie).gas)} gas on the way</div>}
       </div>
       {carrying && <div className="hud-carry">Carrying: {FOODS[carrying].icon} {FOODS[carrying].name}</div>}
       {prompt?.kind === 'sniff' && (
@@ -49,6 +90,12 @@ export function Hud() {
       )}
       {toast && <div className="hud-toast" data-testid="toast">{toast.text}</div>}
       <div className="hud-hints">WASD walk · Shift sneak · click + mouse look · V {camMode === 'pov' ? 'third person' : 'POV'} · E use · F sniff</div>
+      {card && (
+        <div className={`hud-daycard${card.dark ? ' is-dark' : ''}`} data-testid="day-card">
+          <div className="hud-daycard-title">{card.title}</div>
+          {card.sub && <div className="hud-daycard-sub">{card.sub}</div>}
+        </div>
+      )}
     </div>
   );
 }

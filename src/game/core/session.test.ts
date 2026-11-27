@@ -68,7 +68,8 @@ describe("Sophie's day (GAME_PLAN 4.1)", () => {
   it('never repeats an activity, cooks at meal times and watches TV in the evening', () => {
     const r = rand(4);
     let prev: ActivityId | null = null;
-    for (let i = 0; i < 100; i++) {
+    // 08:00 to 20:50 (the night is for sleeping).
+    for (let i = 0; i < 60; i++) {
       const n = nextActivity(8 * 60 + i * 13, prev, r);
       expect(n.id).not.toBe(prev);
       expect(n.minutes).toBeGreaterThan(0);
@@ -77,5 +78,16 @@ describe("Sophie's day (GAME_PLAN 4.1)", () => {
     const at = (hour: number, id: string) => Array.from({ length: 300 }, () => nextActivity(hour * 60, null, r)).filter((x) => x.id === id).length;
     expect(at(8, 'cook')).toBeGreaterThan(at(16, 'cook'));
     expect(at(21, 'tv')).toBeGreaterThan(at(9, 'tv'));
+  });
+
+  it('every girl has her own likes; the residents sleep at night; the sister is never in their bed', () => {
+    const r = rand(8);
+    const count = (girl: 'kiki' | 'maya' | 'chiara' | 'sophie', hour: number, id: string) =>
+      Array.from({ length: 400 }, () => nextActivity(hour * 60, null, r, girl)).filter((x) => x.id === id).length;
+    expect(count('kiki', 16, 'game_desk')).toBeGreaterThan(count('maya', 16, 'game_desk'));
+    expect(count('maya', 12, 'read')).toBeGreaterThan(count('kiki', 12, 'read'));
+    expect(nextActivity(2 * 60, null, r, 'sophie').id).toBe('sleep');
+    expect(count('chiara', 22, 'bed_phone')).toBe(0);
+    expect(count('chiara', 2, 'sleep')).toBe(0);
   });
 });

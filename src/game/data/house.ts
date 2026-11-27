@@ -19,3 +19,12 @@ export const ROAM_DURATION = 300;
 export const HIM_START: Spot = { at: [-3.3, 0, 1.7], yaw: -150 };
 /** Where Sophie starts: at the stove. */
 export const SOPHIE_START: Spot = { at: [-6.74, 0, -4.3], yaw: 180 };
+
+/** The front door (the entrance hall's south wall, x 6.3): a girl comes in here facing north and leaves through it. */
+export const FRONT_DOOR: { inside: Spot; outside: Spot } = {
+  inside: { at: [6.3, 0, 4.75], yaw: 180 },
+  outside: { at: [6.3, 0, 6.0], yaw: 180 },
+};
+
+/** Where the bed is used to sleep (E): his side, the north half (the bed's 'left'). */
+export const BED_SPOT: Spot = { at: [-0.25, 0, 1.75], yaw: 0 };

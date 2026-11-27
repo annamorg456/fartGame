@@ -1,5 +1,6 @@
 // The food table (docs/GAME_PLAN.md §6): gas, how long it takes (game minutes), how stinky it makes her, the kinds it
 // leans to. And each girl's taste. Pure data.
+import type { GirlId } from '../core/contracts.ts';
 import type { FoodId } from '../core/types.ts';
 
 export type FartKind = 'puff' | 'squeak' | 'sputter' | 'wet' | 'silent' | 'long' | 'deadly';
@@ -37,3 +38,17 @@ export interface Taste {
 
 /** Sophie likes curry and cheese, and will not touch eggs. */
 export const SOPHIE_TASTE: Taste = { favourites: ['curry', 'cheese'], refuses: 'eggs' };
+
+/**
+ * Every girl's taste (lane LB's stand-in: lane LA's profiles, data/girls.ts, give each girl her favourite and refused
+ * foods; LC keeps one of the two at the merge).
+ */
+export const GIRL_TASTES: Readonly<Record<GirlId, Taste>> = {
+  sophie: SOPHIE_TASTE,
+  chiara: { favourites: ['cheese', 'fizzy'], refuses: 'garlic' },
+  kiki: { favourites: ['fizzy', 'beans'], refuses: 'broccoli' },
+  elena: { favourites: ['shake', 'eggs'], refuses: 'cheese' },
+  maya: { favourites: ['broccoli', 'curry'], refuses: 'beans' },
+};
+
+export const tasteOf = (girl: GirlId): Taste => GIRL_TASTES[girl];

@@ -7,11 +7,16 @@ import { PerspectiveCamera } from 'three';
 import { setFrameHold } from '../../viewport/frames/activity.ts';
 import { creatorFrame } from './creator.ts';
 import { cutsceneFrame } from './cutscene.ts';
+import { sleep } from './dayEnd.ts';
 import { input, requestPointerLock } from './input.ts';
-import { interactFrame } from './interact.ts';
-import { roamFrame } from './roam.ts';
+import { interactFrame, setSleepHook } from './interact.ts';
+import { roamFrame, roamWorld } from './roam.ts';
+import { timeOfDay } from '../core/clock.ts';
 import { sessionFrame } from './sessionFlow.ts';
 import { game } from './store.ts';
+
+// E on the bed (lane LB's day end).
+setSleepHook(() => void sleep());
 
 // Dev only: frame capture for the smoke check.
 const DevCapture = import.meta.env.DEV ? lazy(() => import('../dev/capture.tsx').then((m) => ({ default: m.DevCapture }))) : null;
@@ -42,6 +47,12 @@ export function WorldDriver() {
     } else if (phase === 'creator') creatorFrame(cam);
     else if (phase === 'cutscene') cutsceneFrame();
     else if (phase === 'session') sessionFrame(Math.min(dt, 0.1));
+    // The house's lights follow the camera's room in cut scenes and sessions too (world/houseLights.ts).
+    if (phase === 'cutscene' || phase === 'session' || phase === 'result') {
+      const w = roamWorld();
+      const save = game.get().save;
+      if (w && save) w.lights.frame(Math.min(dt, 0.1), timeOfDay(save.time), { x: cam.position.x, z: cam.position.z });
+    }
     input.endFrame();
   }, -0.5);
   return DevCapture ? <Suspense fallback={null}><DevCapture /></Suspense> : null;

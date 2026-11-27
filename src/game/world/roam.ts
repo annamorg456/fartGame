@@ -1,5 +1,6 @@
 // Free roam's frame (docs/GAME_PLAN.md §4.1): mouse look, V for POV, WASD for him (moved on his root every frame,
-// his clip written to the document when it changes), the camera, then the rest of the world (Sophie, the prompts).
+// his clip written to the document when it changes; he does not walk through the girls), the camera, then the rest of
+// the world (the girls, the prompts) and the lights (world/houseLights.ts) for the time of day and the camera's room.
 import type { PerspectiveCamera } from 'three';
 import { Vector3 } from 'three';
 import type { AssetRegistry } from '../../assets/registry.ts';
@@ -14,18 +15,26 @@ import type { Body, GameCamera } from './gameCamera.ts';
 import { input } from './input.ts';
 import type { Player } from './player.ts';
 import type { Day } from './day.ts';
-import type { Sophie, SophieCtx } from './sophie.ts';
+import type { Girl, GirlWorld } from './girl.ts';
+import type { Household } from './household.ts';
+import type { HouseLights } from './houseLights.ts';
 import { game } from './store.ts';
+import { timeOfDay } from '../core/clock.ts';
+import { periodFrame } from './dayEnd.ts';
 
 export interface RoamWorld {
   player: Player;
   camera: GameCamera;
   nav: NavGrid | null;
   registry: AssetRegistry;
-  sophie: Sophie;
+  /** Every girl (the ones in the house and the ones out). */
+  household: Household;
+  /** Sophie's Girl (S1's field: screens call `sophie.eat(ctx(), ...)`). */
+  sophie: Girl;
   day: Day;
-  /** Sophie's context (the clock, the nav grid, the registry). */
-  ctx: () => SophieCtx;
+  lights: HouseLights;
+  /** A girl's view of the world this frame (the clock, the nav grid, the registry, the bodies, the spots). */
+  ctx: () => GirlWorld;
   /** Extra per-frame work (Sophie, prompts), after him and before the camera. */
   tick: Array<(dt: number) => void>;
   /** Other bodies the camera keeps out of. */
@@ -66,7 +75,8 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
   const right = (input.isHeld('KeyD') || input.isHeld('ArrowRight') ? 1 : 0) - (input.isHeld('KeyA') || input.isHeld('ArrowLeft') ? 1 : 0);
   const sneak = input.isHeld('ShiftLeft') || input.isHeld('ShiftRight');
   const p = w.player;
-  const changed = p.update(dt, { forward, right, sneak, camYaw: w.camera.yaw }, w.nav, (clip) => paceOf(w.registry, clip, 'male'), w.camera.mode === 'pov');
+  const others = w.household.present().map((g) => ({ x: g.x, z: g.z }));
+  const changed = p.update(dt, { forward, right, sneak, camYaw: w.camera.yaw }, w.nav, (clip) => paceOf(w.registry, clip, 'male'), w.camera.mode === 'pov', others);
   if (changed) setPose(HIM_ID, p.clip, [p.x, 0, p.z], deg(p.yaw), { speed: p.rate });
   const root = rootOf(HIM_ID);
   if (root) {
@@ -83,4 +93,8 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
     collide: (from, to) => clearDistance(doc, w.registry, from, to),
     bodies: w.bodies(),
   });
+  if (save) {
+    w.lights.frame(dt, timeOfDay(save.time), { x: cam.position.x, z: cam.position.z });
+    periodFrame(save.time);
+  }
 }

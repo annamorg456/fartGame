@@ -15,12 +15,12 @@ import { Coverage } from '../../../tools/longFilms/coverage.ts';
 import { type Beat, type Kind, LongFilm } from '../../../tools/longFilms/kit.ts';
 import { type Answer, Reactions } from '../../../tools/longFilms/reactions.ts';
 import type { ShotSet } from '../../../tools/longFilms/shots.ts';
+import type { FartGirlId } from '../core/contracts.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
-import { HIM_ID, SOPHIE_ID } from '../data/cast.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from '../world/docEdit.ts';
-import { makeHim, makeSophie } from './cast.ts';
+import { makeGirl, makeHim, parkOthers } from './cast.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
 
 /**
@@ -46,14 +46,8 @@ export interface SessionInput {
   dress: DressLevel;
   preset: LightingPreset;
   seed: number;
-}
-
-/** Moves a fresh entity to a fixed id (nothing refers to it yet). */
-function fixId(doc: SceneDoc, e: CharacterEntity, id: string): void {
-  delete doc.entities[e.id];
-  doc.order = doc.order.map((x) => (x === e.id ? id : x));
-  e.id = id;
-  doc.entities[id] = e;
+  /** The girl on his face (Sophie by default). */
+  girl?: FartGirlId;
 }
 
 export class LiveSession {
@@ -82,9 +76,8 @@ export class LiveSession {
       if (piece) t.removePiece(piece.name);
     }
     const man = makeHim(t, o.him, o.dress, 'session');
-    const her = makeSophie(t, o.dress, 'session');
-    fixId(t.doc, man, HIM_ID);
-    fixId(t.doc, her, SOPHIE_ID);
+    const her = makeGirl(t, o.girl ?? 'sophie', o.dress, 'session');
+    parkOthers(t, [o.girl ?? 'sophie'], o.dress);
     this.man = man;
     this.her = her;
     // He lies on his back, his head tipped back so his face (not his forehead) meets her seat.

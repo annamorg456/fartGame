@@ -4,6 +4,7 @@ import { editor } from '../../app/editorStore.ts';
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
+import type { ActivityId, FartGirlId, GirlId } from '../core/contracts.ts';
 import type { DressLevel, FoodId, ToleranceId } from '../core/types.ts';
 import { loadKit } from '../kit/loadKit.ts';
 import { enterRoam, registryReady, skipMinutes } from '../world/flow.ts';
@@ -37,9 +38,9 @@ export function installGameDevHooks(): void {
       w.player.yaw = (yaw * Math.PI) / 180;
       w.camera.yaw = w.player.yaw;
     },
-    /** She farts now (free roam), with the Sniff prompt. */
-    forceFart(): void {
-      roamWorld()?.day.fart('strong');
+    /** A girl (Sophie by default) farts now (free roam), with the Sniff prompt. */
+    forceFart(girl: FartGirlId = 'sophie'): void {
+      roamWorld()?.day.fart(girl, 'strong');
     },
     /** Makes sure today's fridge holds `food`. */
     stock(food: FoodId): void {
@@ -47,9 +48,25 @@ export function installGameDevHooks(): void {
     },
     skip: skipMinutes,
     /** Sends Sophie to an activity now (she walks there). */
-    sophieTo(activity: 'cook' | 'tv' | 'phone' | 'fridge'): void {
+    sophieTo(activity: ActivityId): void {
       const w = roamWorld();
       if (w) w.sophie.goTo(activity, w.ctx());
+    },
+    /** Sends any girl to an activity now. */
+    girlTo(girl: GirlId, activity: ActivityId, minutes = 30): void {
+      const w = roamWorld();
+      if (w) w.household.get(girl).goTo(activity, w.ctx(), minutes);
+    },
+    /** A girl comes in through the front door (or leaves). */
+    visit(girl: GirlId, arrive = true): Promise<void> | undefined {
+      return roamWorld()?.household.visit(girl, arrive);
+    },
+    /** Moves the clock to a minute of the day (forward; digestion and the restock run). */
+    clockTo(minuteOfDay: number): void {
+      const s = game.get().save;
+      if (!s) return;
+      const now = ((s.time % 1440) + 1440) % 1440;
+      skipMinutes((minuteOfDay - now + 1440) % 1440);
     },
     /** The current document's cameras (a session's or a cut scene's). */
     cameras(): Array<{ id: string; name: string }> {
@@ -82,7 +99,8 @@ export function installGameDevHooks(): void {
       return {
         phase: g.phase, camMode: g.camMode, prompt: g.prompt, dialog: g.dialog ? { speaker: g.dialog.speaker, text: g.dialog.text } : null,
         player: w ? { x: w.player.x, z: w.player.z, yaw: w.player.yaw, clip: w.player.clip } : null,
-        sophie: w ? { x: w.sophie.x, z: w.sophie.z, state: w.sophie.state, activity: w.sophie.activity } : null,
+        sophie: w ? { x: w.sophie.x, z: w.sophie.z, state: w.sophie.mode, activity: w.sophie.activity } : null,
+        girls: w ? w.household.present().map((g) => ({ id: g.id, x: g.x, z: g.z, state: g.mode, activity: g.activity, spot: g.spot?.key ?? null })) : [],
         save: g.save, carrying: g.carrying, fridgeOpen: g.fridgeOpen, error: g.error,
         time: playback.get().time, playing: playback.get().playing,
       };

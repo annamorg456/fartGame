@@ -78,8 +78,8 @@ export function writeFart(doc: Draft<SceneDoc> | SceneDoc, girlId: string, kind:
 }
 
 /** A cloud without a sound or a body move (a fart already heard): it lingers at her hips. */
-export function silentCloud(doc: Draft<SceneDoc> | SceneDoc, girlId: string, t: number, r: Rand): SceneEvent {
-  const event = createFartEvent(createId(), t, { presetId: 'fart-puff', palette: 'green', sizeScale: 0.9, seed: Math.floor(r() * 1e6), linger: true, shape: { duration: 0.6, linger: 3 } });
+export function silentCloud(doc: Draft<SceneDoc> | SceneDoc, girlId: string, t: number, r: Rand, size = 0.9): SceneEvent {
+  const event = createFartEvent(createId(), t, { presetId: 'fart-puff', palette: 'green', sizeScale: size, seed: Math.floor(r() * 1e6), linger: true, shape: { duration: 0.6, linger: 3 } });
   event.performance = { enabled: false };
   addEvents.apply(doc as Draft<SceneDoc>, { entries: [{ id: girlId, event }] });
   return event;

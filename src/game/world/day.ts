@@ -1,19 +1,22 @@
-// Free roam's clock and Sophie (docs/GAME_PLAN.md §4.1, §6): the game clock runs (one game minute a second), food
-// digests and gas comes back, his meter drains, the fridge restocks in the morning, Sophie lives her schedule and,
-// while she has gas, farts now and then during an activity: the cloud and a deep sound at her hips, a smirk, and the
-// Sniff prompt for about 4 seconds.
+// Free roam's clock and the girls (docs/GAME_PLAN.md §4.1, §6): the game clock runs (one game minute a second), food
+// digests and gas comes back, his meter drains, the fridge restocks in the morning, the girls live their schedules and,
+// while one has gas, she farts now and then during an activity: the cloud and a deep sound at her hips, a smirk, and
+// the Sniff prompt for about 4 seconds. The sister never farts.
 import { playback } from '../../app/playback.ts';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
+import { type FartGirlId, isFartGirl } from '../core/contracts.ts';
 import { afterRoamFart, rollFart } from '../core/farts.ts';
 import { advance, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
-import { SOPHIE_ID } from '../data/cast.ts';
+import type { ActivityId } from '../core/contracts.ts';
 import { ROAM_DURATION } from '../data/house.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from './docEdit.ts';
-import type { Sophie, SophieCtx } from './sophie.ts';
+import type { Girl } from './girl.ts';
+import type { Household } from './household.ts';
+import { clearAttachKeys } from './seatKeys.ts';
 import { game } from './store.ts';
 import { addExpression, pruneBefore } from './timelineWrite.ts';
 
@@ -21,11 +24,12 @@ import { addExpression, pruneBefore } from './timelineWrite.ts';
 export const SNIFF_WINDOW = 4.2;
 
 export interface LastFart {
+  girl: FartGirlId;
   /** Real seconds (performance.now / 1000) when it happened. */
   at: number;
   /** Scene time of the event (free roam's timeline). */
   sceneT: number;
-  activity: Sophie['activity'];
+  activity: ActivityId;
   x: number;
   z: number;
   yaw: number;
@@ -36,13 +40,13 @@ export class Day {
   /** Free roam's looping timeline: cleared once before each wrap, pruned now and then. */
   private cleared = false;
   private pruned = 0;
-  private lastFartTime = -999;
+  private readonly lastFartTime = new Map<FartGirlId, number>();
   /** Seconds left on the Sniff prompt, counted in frame time (capped per frame: a long frame never eats it). */
   private sniffLeft = 0;
   private readonly r: Rand;
   lastFart: LastFart | null = null;
 
-  constructor(readonly sophie: Sophie, private readonly ctx: () => SophieCtx, seed: number) {
+  constructor(readonly household: Household, seed: number) {
     this.r = rand(seed ^ 0x5bd1e995);
   }
 
@@ -58,7 +62,7 @@ export class Day {
       this.maybeFart(minutes);
     }
     this.loopCare();
-    this.sophie.update(dt, this.ctx());
+    this.household.tick(dt);
     const prompt = game.get().prompt;
     if (prompt?.kind === 'sniff') {
       this.sniffLeft -= dt;
@@ -73,7 +77,11 @@ export class Day {
     const t = playback.get().time;
     if (t > ROAM_DURATION - 4 && !this.cleared) {
       this.cleared = true;
-      editDoc((d) => pruneBefore(d, Infinity));
+      editDoc((d) => {
+        pruneBefore(d, Infinity);
+        // A sit-down's keys: the entity already holds the seat (world/seatKeys.ts).
+        for (const g of this.household.girls.values()) if (g.mode !== 'standingUp') clearAttachKeys(d, g.entityId);
+      });
     } else if (t < ROAM_DURATION - 30) this.cleared = false;
     if (Math.abs(t - this.pruned) > 30) {
       this.pruned = t;
@@ -83,26 +91,32 @@ export class Day {
 
   private maybeFart(minutes: number): void {
     const save = game.get().save;
-    if (!save || this.sophie.state !== 'doing' || playback.get().time > ROAM_DURATION - 14) return;
-    if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
-    this.fart();
+    if (!save || playback.get().time > ROAM_DURATION - 14 || game.get().prompt?.kind === 'sniff') return;
+    for (const g of this.household.present()) {
+      if (!isFartGirl(g.id) || g.mode !== 'doing' || g.activity === 'sleep') continue;
+      const since = save.time - (this.lastFartTime.get(g.id) ?? -999);
+      if (rollFart(save.girls[g.id].gas, minutes, since, this.r)) {
+        this.fart(g.id);
+        return;
+      }
+    }
   }
 
-  /** She farts now (free roam): the event a moment ahead of the playhead, a smirk, the Sniff prompt. */
-  fart(zone: HitZone = 'normal'): void {
+  /** `girl` farts now (free roam): the event a moment ahead of the playhead, a smirk, the Sniff prompt. */
+  fart(girl: FartGirlId = 'sophie', zone: HitZone = 'normal'): void {
     const save = game.get().save;
-    if (!save) return;
-    this.lastFartTime = save.time;
+    const g: Girl | undefined = this.household.girls.get(girl);
+    if (!save || !g?.present) return;
+    this.lastFartTime.set(girl, save.time);
     const t = playback.get().time + 0.35;
-    const kind = kindFor(zone, save.girls.sophie.flavour, this.r);
+    const kind = kindFor(zone, save.girls[girl].flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
     editDoc((d) => {
-      writeFart(d, SOPHIE_ID, kind, t, this.r, run);
-      addExpression(d, SOPHIE_ID, 'expr_smirk', t + 0.4, 2.6, 0.75);
+      writeFart(d, g.entityId, kind, t, this.r, run);
+      addExpression(d, g.entityId, 'expr_smirk', t + 0.4, 2.6, 0.75);
     });
-    game.patchSave((s) => withGirl(s, 'sophie', afterRoamFart));
-    const s = this.sophie;
-    this.lastFart = { at: performance.now() / 1000, sceneT: t, activity: s.activity, x: s.x, z: s.z, yaw: s.yaw };
+    game.patchSave((s) => withGirl(s, girl, afterRoamFart));
+    this.lastFart = { girl, at: performance.now() / 1000, sceneT: t, activity: g.activity, x: g.x, z: g.z, yaw: g.yaw };
     this.sniffLeft = SNIFF_WINDOW;
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }

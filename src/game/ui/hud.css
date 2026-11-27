@@ -379,3 +379,51 @@
 .fridge-foot, .fridge-empty { font-size: 13px; color: #4b5a63; }
 
 .game-small { margin-top: 18px; font-size: 13px; color: #a9a294; }
+
+/* --- Lane LB: the girls in the house, the time-of-day banner and the sleep fade ------------------------------------ */
+.hud-girl {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(244, 241, 234, 0.18);
+}
+.hud-girl-name { font-size: 13px; font-weight: 700; }
+.hud-girl-food { font-weight: 500; color: #d9d2c3; }
+.hud-mini { height: 6px; border-radius: 3px; overflow: hidden; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(244, 241, 234, 0.7); }
+.hud-mini > div { height: 100%; transition: width 0.25s ease; }
+.hud-mini--gas > div { background: #8fa35a; }
+.hud-mini--mood > div { background: #e88aa6; }
+
+.hud-daycard {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  padding: 14px 34px;
+  border-radius: 14px;
+  background: rgba(10, 10, 14, 0.78);
+  border: 2px solid rgba(244, 241, 234, 0.85);
+  text-align: center;
+  animation: hud-daycard-in 0.4s ease;
+  pointer-events: none;
+}
+.hud-daycard.is-dark {
+  inset: 0;
+  top: 0;
+  left: 0;
+  transform: none;
+  border: none;
+  border-radius: 0;
+  background: #050507;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  animation: hud-daycard-fade 1.2s ease;
+  z-index: 30;
+}
+.hud-daycard-title { font-size: 34px; font-weight: 800; color: #f7d36b; letter-spacing: 0.02em; }
+.hud-daycard-sub { font-size: 16px; color: #d9d2c3; margin-top: 4px; }
+@keyframes hud-daycard-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes hud-daycard-fade { from { opacity: 0; } to { opacity: 1; } }

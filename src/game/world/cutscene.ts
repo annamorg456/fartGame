@@ -1,15 +1,19 @@
-// The Sniff cut scene's flow (docs/GAME_PLAN.md §4.1): F within the prompt's seconds plays it (scene/sniffScene.ts);
-// when it ends his meter has risen a little and her mood more, and when she has the gas and the mood she asks "want
-// more?": yes starts the floor face-sit session, no (or no gas) is back to free roam where the cut scene left him.
+// The Sniff cut scene's flow (docs/GAME_PLAN.md §4.1): F within the prompt's seconds plays it for the girl who farted
+// (scene/sniffScene.ts, staged where she is); when it ends his meter has risen a little and her mood more, and when she
+// has the gas and the mood she asks "want more?": yes starts a session with her, no (or no gas) is back to free roam
+// where the cut scene left him.
+import type { FartGirlId } from '../core/contracts.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
-import { COOK_CLIP } from '../data/activities.ts';
-import { kitReady, resumeRoam } from './flow.ts';
+import { withGirl } from '../core/gas.ts';
+import type { ActivitySpot } from '../data/activities.ts';
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
+import { kitReady, presetNow, resumeRoam } from './flow.ts';
 import { roamWorld } from './roam.ts';
 import { filmEnded, loadScene, playFilm } from './scenes.ts';
 import { startSession } from './sessionFlow.ts';
 import { game } from './store.ts';
 
-let running: { endAt: { x: number; z: number; yaw: number }; started: number } | null = null;
+let running: { endAt: { x: number; z: number; yaw: number }; started: number; girl: FartGirlId } | null = null;
 
 const WANT_MORE = [
   'Mm. You liked that, didn\'t you? Want more?',
@@ -17,24 +21,54 @@ const WANT_MORE = [
   'You keep sniffing like that and I\'ll have to sit on you. Want more?',
 ];
 
+/**
+ * The side of her (+1 her right, −1 her left) where the cameras and he have room: the side whose floor two metres off
+ * (standing) or beside her chair is walkable.
+ */
+function openSide(w: NonNullable<ReturnType<typeof roamWorld>>, spot: ActivitySpot): 1 | -1 {
+  const yaw = (spot.stand.yaw * Math.PI) / 180;
+  const right = { x: -Math.cos(yaw), z: Math.sin(yaw) };
+  const back = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+  const [x, , z] = spot.stand.at;
+  const far = spot.seat ? 0.62 : 2.0;
+  const score = (side: 1 | -1): number => {
+    let n = 0;
+    for (const k of [0.6, 1, 1.4]) {
+      const px = x + right.x * side * far * k + back.x * (spot.seat ? 0 : 0.9);
+      const pz = z + right.z * side * far * k + back.z * (spot.seat ? 0 : 0.9);
+      if (!w.nav || w.nav.walkable(px, pz)) n++;
+    }
+    return n;
+  };
+  return score(-1) > score(1) ? -1 : 1;
+}
+
+/** The cut scene is playing (the director waits). */
+export const sniffRunning = (): boolean => running !== null;
+
 export async function startSniff(): Promise<void> {
   const w = roamWorld();
   const save = game.get().save;
-  if (!w || !save) return;
+  const last = w?.day.lastFart;
+  if (!w || !save || !last) return;
+  const girl = w.household.get(last.girl);
+  if (!girl.present || !girl.spot) return;
   try {
     const { kit, registry } = await kitReady();
     const p = w.player;
-    const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
+    const enjoy = save.meter + sniffGain(save.girls[last.girl], save.tolerance) < 55;
+    const spot = girl.spot;
+    const upper = spot.upper && registry.get(spot.upper) ? spot.upper : spot.upperFallback && registry.get(spot.upperFallback) ? spot.upperFallback : null;
+    const others = w.household.present().filter((g) => g.id !== last.girl && g.spot).map((g) => ({ id: g.id, spot: g.spot! }));
     const scene = kit.buildSniffScene({
-      him: save.him, dress: save.dress, preset: 'day', activity: w.sophie.activity,
+      him: save.him, dress: save.dress, preset: presetNow(), girl: last.girl, spot, upper, side: openSide(w, spot), others,
       himAt: { x: p.x, z: p.z, yaw: (p.yaw * 180) / Math.PI }, enjoy, seed: Math.floor(save.time * 7 + save.stats.sniffs),
-      hasCookClip: !!registry.get(COOK_CLIP),
     });
-    w.sophie.hold();
+    for (const g of w.household.present()) g.hold();
     game.set({ phase: 'cutscene', prompt: null, carrying: game.get().carrying });
     loadScene(scene.doc);
     playFilm(scene.opening.id);
-    running = { endAt: scene.endAt, started: performance.now() };
+    running = { endAt: scene.endAt, started: performance.now(), girl: last.girl };
   } catch (error) {
     console.error(error);
     game.set({ error: error instanceof Error ? error.message : String(error) });
@@ -44,31 +78,30 @@ export async function startSniff(): Promise<void> {
 /** One frame of the cut scene (the world driver): its end. */
 export function cutsceneFrame(): void {
   if (!running || performance.now() - running.started < 1500 || !filmEnded()) return;
-  const endAt = running.endAt;
+  const { endAt, girl } = running;
   running = null;
-  afterSniff(endAt);
+  afterSniff(endAt, girl);
 }
 
-function afterSniff(endAt: { x: number; z: number; yaw: number }): void {
+function afterSniff(endAt: { x: number; z: number; yaw: number }, girl: FartGirlId): void {
   game.patchSave((s) => ({
-    ...s,
-    meter: Math.min(99, s.meter + sniffGain(s.girls.sophie, s.tolerance)),
-    girls: { ...s.girls, sophie: { ...s.girls.sophie, mood: Math.min(100, s.girls.sophie.mood + SNIFF_MOOD) } },
+    ...withGirl(s, girl, (g) => ({ ...g, mood: Math.min(100, g.mood + SNIFF_MOOD) })),
+    meter: Math.min(99, s.meter + sniffGain(s.girls[girl], s.tolerance)),
     stats: { ...s.stats, sniffs: s.stats.sniffs + 1 },
   }));
   const save = game.get().save;
-  if (!save || !wantsMore(save.girls.sophie)) {
+  if (!save || !wantsMore(save.girls[girl])) {
     game.toast('She gives you a smirk.');
     void resumeRoam(endAt);
     return;
   }
   game.set({
     dialog: {
-      speaker: 'Sophie',
+      speaker: GIRL_LOOKS[girl].name,
       text: WANT_MORE[save.stats.sniffs % WANT_MORE.length]!,
       choices: [{ id: 'yes', label: 'Yes. Lie me down.' }, { id: 'no', label: 'Not now.' }],
       onPick: (id) => {
-        if (id === 'yes') void startSession();
+        if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: [girl] });
         else void resumeRoam(endAt);
       },
     },

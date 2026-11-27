@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
 import { affordable, type BarZones, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
+import type { FartGirlId, SessionHooks } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
@@ -41,11 +42,13 @@ export interface SessionUi {
   pov: boolean;
   passedOut: boolean;
   result: SessionResult | null;
+  /** The girl whose turn it is (her name on the gas meter). */
+  girl: FartGirlId;
 }
 
 export const useSessionUi = create<SessionUi>()(() => ({
   phase: 'setup', cursor: 0, zones: zonesFor(50), run: 1, runLeft: 0, ring: 0, lastHit: null, meter: 0, gas: 0, farts: 0, pov: false,
-  passedOut: false, result: null,
+  passedOut: false, result: null, girl: 'sophie',
 }));
 
 /** How long after the setup shot the first bar comes (s), and how long a beat plays before the next bar. */
@@ -74,11 +77,11 @@ export class SessionRun {
   private uiT = 0;
   onDone: ((result: SessionResult) => void) | null = null;
 
-  constructor(private readonly live: Live, seed: number) {
+  constructor(private readonly live: Live, seed: number, private readonly girl: FartGirlId = 'sophie', private readonly hooks: SessionHooks = {}) {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
-    this.gas = save.girls.sophie.gas;
+    this.gas = save.girls[girl].gas;
   }
 
   start(): void {
@@ -170,7 +173,7 @@ export class SessionRun {
       this.finish('survived');
       return;
     }
-    const flavour = save.girls.sophie.flavour;
+    const flavour = save.girls[this.girl].flavour;
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
     const stink = stinkOf(zone, POSITION, food, runIndex - 1);
@@ -201,6 +204,7 @@ export class SessionRun {
       reachAt = at + 1.2;
     }
     this.pending.push({ reachAt, stink, zone });
+    this.hooks.onFart?.({ girl: this.girl, zone, kind, stink, food: flavour });
     if (answer === 'tapout' && !this.faintPredicted) {
       this.faintPredicted = true;
       this.faintAt = reachAt;
@@ -246,7 +250,7 @@ export class SessionRun {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const { save: next, result } = applySession(save, this.rec, outcome, this.meter.meter);
+    const { save: next, result } = applySession(save, this.rec, outcome, this.meter.meter, [{ id: this.girl, gasUsed: this.rec.gasUsed }]);
     game.set({ save: next });
     useSessionUi.setState({ result, passedOut: false });
     this.onDone?.(result);

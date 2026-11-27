@@ -6,6 +6,8 @@ import type { NavGrid } from '../core/nav.ts';
 export const IDLE_CLIP = 'clip.idle_breathing';
 export const WALK_CLIP = 'clip.walk_happy';
 export const SNEAK_CLIP = 'clip.walk_sneak';
+/** He keeps this far (m, centre to centre) from a girl: he never walks through her. */
+export const BODY_GAP = 0.5;
 /** Playback speed of the walk loop (walk_happy at 1 is a brisk 1.7 m/s; indoors a little calmer). */
 export const WALK_RATE = 0.85;
 export const SNEAK_RATE = 1;
@@ -57,7 +59,8 @@ export class Player {
    * One frame. `speedOf(clip)` is the clip's pace in m/s at playback speed 1. Returns true when the clip (or its
    * speed) changed, so the caller writes the pose.
    */
-  update(dt: number, intent: MoveIntent, nav: NavGrid | null, speedOf: (clipId: string) => number, faceCamera: boolean): boolean {
+  update(dt: number, intent: MoveIntent, nav: NavGrid | null, speedOf: (clipId: string) => number, faceCamera: boolean,
+    others: ReadonlyArray<{ x: number; z: number }> = []): boolean {
     const f = forwardOf(intent.camYaw);
     const r = rightOf(intent.camYaw);
     let dx = f.x * intent.forward + r.x * intent.right;
@@ -83,8 +86,15 @@ export class Player {
       const mx = (wants ? dx : forwardOf(this.yaw).x) * speed * dt;
       const mz = (wants ? dz : forwardOf(this.yaw).z) * speed * dt;
       const next = nav ? nav.slide(this.x, this.z, mx, mz) : { x: this.x + mx, z: this.z + mz };
-      this.x = next.x;
-      this.z = next.z;
+      // A girl in the way: no step that brings him closer than BODY_GAP (he can still walk away or round her).
+      const blocked = others.some((o) => {
+        const after = Math.hypot(next.x - o.x, next.z - o.z);
+        return after < BODY_GAP && after < Math.hypot(this.x - o.x, this.z - o.z);
+      });
+      if (!blocked) {
+        this.x = next.x;
+        this.z = next.z;
+      }
     }
     this.stillFor = wants ? 0 : this.stillFor + dt;
     const nextClip = wants ? clip : this.stillFor > 0.12 ? IDLE_CLIP : this.clip;

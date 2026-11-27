@@ -1,15 +1,16 @@
-// The free-roam document (docs/GAME_PLAN.md §4.1): the furnished house with him and Sophie, a long timeline that plays
-// while you walk (idles, fart events, clouds and sounds run on it as in the films), the lighting preset of the time
-// of day. Built with the film kit under the game's one slug, so the room pieces get the same ids in every document
-// the game builds (the viewport keeps them loaded between free roam, cut scenes and sessions).
+// The free-roam document (docs/GAME_PLAN.md §4.1): the furnished house with him and every girl (the ones out of the
+// house hidden by the door), a short looping timeline that plays while you walk (idles, fart events, clouds and sounds
+// run on it as in the films), the lighting preset of the time of day. Built with the film kit under the game's one slug,
+// so the room pieces get the same ids in every document the game builds (the viewport keeps them loaded between free
+// roam, cut scenes and sessions).
 import type { SceneDoc, Vec3 } from '../../document/types.ts';
 import { filmLook } from '../../../tools/filmLook.ts';
 import { LongFilm } from '../../../tools/longFilms/kit.ts';
+import { GIRL_IDS, type GirlId } from '../core/contracts.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
-import { HIM_ID, SOPHIE_ID } from '../data/cast.ts';
 import { ROAM_COFFEE_TABLE } from '../data/activities.ts';
 import { ROAM_DURATION } from '../data/house.ts';
-import { makeHim, makeSophie, rekey } from './cast.ts';
+import { makeGirl, makeHim, OFFSTAGE } from './cast.ts';
 
 /** The game's slug: the seed of every room piece id. */
 export const GAME_SLUG = 'game-pass-out';
@@ -29,7 +30,10 @@ export interface HouseOptions {
   dress: DressLevel;
   preset: LightingPreset;
   himAt: Placement;
-  sophieAt: Placement;
+  /** S1: Sophie's spot (kept for callers that place only her). */
+  sophieAt?: Placement;
+  /** Where each girl in the house stands; the others are out (hidden outside the front door). */
+  girlsAt?: Partial<Record<GirlId, Placement>>;
 }
 
 /** A film-kit builder for one of the game's documents (same slug: same room piece ids). */
@@ -53,11 +57,18 @@ export function buildHouseDoc(o: HouseOptions): SceneDoc {
   const t = gameFilm('Pass Out · the house', o.preset, ROAM_DURATION);
   roamFurniture(t);
   const him = makeHim(t, o.him, o.dress, 'roam');
-  const sophie = makeSophie(t, o.dress, 'roam');
   place(him, o.himAt);
-  place(sophie, o.sophieAt);
-  let doc = rekey(t.doc, him.id, HIM_ID);
-  doc = rekey(doc, sophie.id, SOPHIE_ID);
+  const at: Partial<Record<GirlId, Placement>> = { ...(o.sophieAt ? { sophie: o.sophieAt } : {}), ...o.girlsAt };
+  GIRL_IDS.forEach((id, i) => {
+    const c = makeGirl(t, id, o.dress, 'roam');
+    const p = at[id];
+    if (p) place(c, p);
+    else {
+      place(c, { at: [OFFSTAGE[0] + i * 0.7, 0, OFFSTAGE[2]], yaw: 180, clipId: 'clip.idle_breathing' });
+      c.visible = false;
+    }
+  });
+  const doc = t.doc;
   filmLook(doc);
   doc.activeCameraId = null;
   doc.timeline.loop = true;
