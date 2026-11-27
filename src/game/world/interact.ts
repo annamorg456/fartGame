@@ -79,8 +79,9 @@ export function interactFrame(): void {
   let label: string | null = null;
   if (her && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to ${name}`;
   else if (nearFridge) label = 'Open the fridge';
-  else if (her) label = `Talk to ${name}`;
+  // At night by his side of the bed, sleeping wins over talking (she may be lying in the bed right beside it).
   else if (nearBed) label = 'Sleep (end the day)';
+  else if (her) label = `Talk to ${name}`;
   if (!sniffing) {
     if (label && (g.prompt?.label !== label)) game.set({ prompt: { kind: 'use', label, until: Infinity } });
     else if (!label && g.prompt?.kind === 'use') game.set({ prompt: null });
@@ -88,8 +89,8 @@ export function interactFrame(): void {
   if (!input.take('KeyE') || !label) return;
   if (her && g.carrying) give(her, g.carrying);
   else if (nearFridge) game.set({ fridgeOpen: true, prompt: null });
-  else if (her) talkTo(her.id);
   else if (nearBed) (sleepHook ?? hooks?.sleep)?.();
+  else if (her) talkTo(her.id);
 }
 
 /** He takes a food from the fridge (one at a time). */

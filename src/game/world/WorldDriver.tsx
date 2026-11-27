@@ -10,7 +10,7 @@ import { cutsceneFrame } from './cutscene.ts';
 import { sleep } from './dayEnd.ts';
 import { input, requestPointerLock } from './input.ts';
 import { interactFrame, setSleepHook } from './interact.ts';
-import { roamFrame, roamWorld } from './roam.ts';
+import { releaseLensHides, roamFrame, roamWorld } from './roam.ts';
 import { timeOfDay } from '../core/clock.ts';
 import { currentSceneFocus } from './houseLights.ts';
 import { sessionFrame } from './sessionFlow.ts';
@@ -45,7 +45,8 @@ export function WorldDriver() {
     if (phase === 'roam') {
       roamFrame(cam, dt);
       interactFrame();
-    } else if (phase === 'creator') creatorFrame(cam);
+    } else releaseLensHides();
+    if (phase === 'creator') creatorFrame(cam);
     else if (phase === 'cutscene') cutsceneFrame();
     else if (phase === 'session') sessionFrame(Math.min(dt, 0.1));
     // The house's lights follow the camera's room in cut scenes and sessions too (world/houseLights.ts).

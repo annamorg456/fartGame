@@ -10,6 +10,7 @@ import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
 import { LongFilm } from '../../../../tools/longFilms/kit.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** His face on the pillow (lie_left; the trio film's), her seat height on a bed. */
@@ -59,7 +60,9 @@ export function bedStage(o: StageInput): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider, riderY: BED_RIDER - 0.04,
+    // His eyes: above his brow toward the pillow (behind her, she faces his feet), up her back to her head.
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: FACE, offset: [-0.14, 0.12, 0], bone: 'head' }),
+    posture: 'lying', rider, riderY: BED_RIDER - 0.04,
     focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     bare: [{ at: [-0.98, 0.85, 2.57], facing: [1, 0, 0], shoulderY: 1.28 }],
     settle: (from) => settle(t.doc, rider, man, BED_RIDER - 0.04, from, settled),
@@ -67,6 +70,7 @@ export function bedStage(o: StageInput): Stage {
       if (g === rider) return;
       wait(rider, Math.max(0, girls.indexOf(rider) - 1), at);
       onFace(g, at);
+      aimPov(t, stage.pov, g);
       rider = g;
       stage.rider = g;
     },
@@ -130,7 +134,10 @@ export function dutchOvenStage(o: StageInput): Stage {
     top: cam('From above', [-0.2, 2.3, 2.9], [-0.4, 0.7, 3.1], 24),
   };
   return {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider: null, riderY: 0,
+    // His view: his head lies on its side on her hip (a lens at his eyes saw his own hair), so just over it, along the duvet
+    // to her face on the pillow.
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { eyes: HIP, offset: [-0.04, 0.2, 0], bone: 'head', mm: 24 }),
+    posture: 'lying', rider: null, riderY: 0,
     focus: HIP, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     // Lying on his front with his cheek on her hip (the reactions' lying moves are for a man on his back): his face,
     // a sniff, his voice, as the film writes them. He sniffs first.

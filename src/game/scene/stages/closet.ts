@@ -13,6 +13,7 @@ import {
 import { LongFilm } from '../../../../tools/longFilms/kit.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
+import { povCamera } from './pov.ts';
 import type { Stage, StageInput } from './types.ts';
 
 /** The game's day presets are brighter than the film's night: a little less dark inside than its −2.6 EV. */
@@ -42,11 +43,14 @@ export function closetStage(o: StageInput): Stage {
   }
   pair.recline();
   t.expression(her, 'expr_smirk', 0.4, 2.4, 0.85);
-  const inIds = new Set(cams.inside.map((c) => c.id));
+  // His eyes: just above them and back toward the wall, along her back (as dark as the closet's cameras; the big closet).
+  const pov = povCamera(t, man, her, { eyes: FACE, offset: [0, 0.07, -0.03], bone: 'spine_02', mm: 22 });
+  t.exposure(pov, [[0, CLOSET_EV]]);
+  const inIds = new Set([...cams.inside.map((c) => c.id), pov.id]);
   const frontIds = new Set(cams.atFront.map((c) => c.id));
   const settled = new Set<string>();
   return {
-    man, girls, guys: [], shots: cams.shots, opening: cams.shots.wide, pov: null, posture: 'lying', rider: her, riderY: RIDER_Y,
+    man, girls, guys: [], shots: cams.shots, opening: cams.shots.wide, pov, posture: 'lying', rider: her, riderY: RIDER_Y,
     box: shell, focus: FACE, after: { x: 2.4, z: 2.4, yaw: 90 }, afterActivity: 'phone',
     bare: [{ at: toWorld([-0.65, 0.7, 0.03]), facing: [0, 0, 1], shoulderY: 0.95 }],
     settle: (from) => settle(t.doc, her, man, RIDER_Y, from, settled),

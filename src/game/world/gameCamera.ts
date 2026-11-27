@@ -1,6 +1,7 @@
 // The free-roam camera (docs/GAME_PLAN.md §10): third person behind him (orbited by the mouse, pulled in where a wall
-// or a big piece of furniture is between him and the lens, never left inside a body), or POV at his eyes (V) with a
-// gentle head bob while walking. Writes the R3F default camera every frame.
+// or a big piece of furniture is between him and the lens, never left inside a body: a girl the lens cannot get out
+// of, one passing right behind him, is named in `inside` so the world hides her for that frame), or POV at his eyes
+// (V) with a gentle head bob while walking. Writes the R3F default camera every frame.
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { forwardOf, rightOf } from './player.ts';
 
@@ -12,9 +13,15 @@ const MIN_DIST = 0.45;
 /** Pivot: chest-high, a little to his right (the classic over-the-shoulder framing). */
 const PIVOT_Y = 1.5;
 const SHOULDER = 0.34;
+/** How far the pivot keeps from a wall or a wardrobe beside him (m). */
+const SIDE_GAP = 0.12;
+/** A girl this close to the lens (m, floor distance), below her head, has the lens inside her. */
+const INSIDE = 0.32;
 const SENSITIVITY = 0.0026;
 
 export interface Body {
+  /** Her entity (hidden while the lens is inside her). */
+  id?: string;
   x: number;
   z: number;
   /** Floor radius kept clear of the lens (m) and head height. */
@@ -42,6 +49,9 @@ export class GameCamera {
   povPitch = -0.08;
   private dist = DIST;
   private bobTime = 0;
+  /** The bodies the lens is inside this frame (their ids). */
+  inside: string[] = [];
+  private readonly head = new Vector3();
   private readonly pivot = new Vector3();
   private readonly want = new Vector3();
   private readonly look = new Vector3();
@@ -67,11 +77,18 @@ export class GameCamera {
     if (this.mode === 'pov') this.applyPov(cam, dt, o);
     else this.applyThird(cam, dt, o);
     cam.updateMatrixWorld();
+    const lens = cam.position;
+    this.inside = this.mode === 'pov' ? [] : o.bodies.filter((b) => b.id && lens.y < b.height && Math.hypot(lens.x - b.x, lens.z - b.z) < INSIDE).map((b) => b.id!);
   }
 
   private applyThird(cam: PerspectiveCamera, dt: number, o: CameraInputs): void {
     const r = rightOf(this.yaw);
-    this.pivot.set(o.x + r.x * SHOULDER, PIVOT_Y, o.z + r.z * SHOULDER);
+    // Over his right shoulder, pulled in toward his head where a wall or a wardrobe is right beside him (a pivot inside
+    // it would put the whole lens inside it).
+    this.head.set(o.x, PIVOT_Y, o.z);
+    this.want.set(o.x + r.x * (SHOULDER + SIDE_GAP), PIVOT_Y, o.z + r.z * (SHOULDER + SIDE_GAP));
+    const side = Math.max(0, Math.min(SHOULDER, o.collide(this.head, this.want) - SIDE_GAP));
+    this.pivot.set(o.x + r.x * side, PIVOT_Y, o.z + r.z * side);
     const f = forwardOf(this.yaw);
     const cp = Math.cos(this.pitch);
     const dir = new Vector3(-f.x * cp, Math.sin(this.pitch), -f.z * cp);

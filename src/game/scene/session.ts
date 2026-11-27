@@ -62,6 +62,8 @@ export class LiveSession {
   private lastFart = 0;
   /** The girl whose turn it is (set by a swap), else the stage's rider or first girl. */
   private current: CharacterEntity | null = null;
+  /** Since when his eyes are held (the POV), else null: for a set that follows the camera on air (the closet). */
+  private povFrom: number | null = null;
 
   constructor(o: SessionInput) {
     const t = gameFilm('Pass Out · session', o.preset, SESSION_DURATION);
@@ -138,7 +140,16 @@ export class LiveSession {
       kept.push(c);
     }
     this.t.cuts(kept);
-    this.stage?.afterCuts?.(kept);
+    // While his eyes are held, they are the camera on air from then on (the set follows them, not the track).
+    const from = this.povFrom;
+    const onAir = from !== null && this.pov ? [...kept.filter((c) => c.at < from), { camera: this.pov, at: from }] : kept;
+    this.stage?.afterCuts?.(onAir);
+  }
+
+  /** His eyes held from scene time `at` (the session's POV), or let go (null). */
+  holdPov(at: number | null): void {
+    this.povFrom = at;
+    if (this.stage.afterCuts) this.write(() => undefined);
   }
 
   /**

@@ -13,6 +13,7 @@ import { faceSit } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, type Stage, type StageInput } from './types.ts';
 
 interface Place {
@@ -26,6 +27,8 @@ interface Place {
   aside: Vec3;
   wait: Vec3;
   cameras: (t: StageInput['t']) => ShotSet;
+  /** His eyes: where the lens rides from them (behind her: she faces away from the piece). */
+  pov: Vec3;
   after: { x: number; z: number; yaw: number };
 }
 
@@ -33,7 +36,7 @@ const cam = (t: StageInput['t'], n: string, eye: Vec3, target: Vec3, mm: number)
 
 const COUCH: Place = {
   piece: 'Couch', lie: { at: [0.05, 0.45, 0.2], forward: [1, 0, 0] }, face: [-5.8, 0.6, 1.8], lift: -0.02,
-  aside: [-6.3, 0, 2.7], wait: [-6.95, 0, 2.45], after: { x: -3.6, z: 2.6, yaw: -90 },
+  aside: [-6.3, 0, 2.7], wait: [-6.95, 0, 2.45], after: { x: -3.6, z: 2.6, yaw: -90 }, pov: [0, 0.12, -0.12],
   // She faces +Z (the TV): the lenses east and west of her, behind the couch, above.
   cameras: (t) => ({
     wide: cam(t, 'Movie night · wide, from the east', [-3.2, 1.6, 2.1], [-5.4, 0.7, 1.75], 22),
@@ -51,7 +54,7 @@ const COUCH: Place = {
 
 const BED: Place = {
   piece: 'Bed', lie: { at: [0.5, 0.58, -0.1], forward: [-0.574, 0, 0.819] }, face: [-0.73, 0.72, 2.27], lift: 0.06,
-  aside: [-0.2, 0, 1.45], wait: [1.3, 0, 1.6], after: { x: 1.1, z: 1.5, yaw: -90 },
+  aside: [-0.2, 0, 1.45], wait: [1.3, 0, 1.6], after: { x: 1.1, z: 1.5, yaw: -90 }, pov: [-0.08, 0.12, 0.115],
   // She faces −Z (north, the floor beside the bed): the lenses east and west of her, behind her over the bed, above.
   cameras: (t) => ({
     wide: cam(t, 'The bed · wide, from the east', [1.6, 1.6, 2.0], [-0.6, 0.75, 2.4], 22),
@@ -125,7 +128,8 @@ function realSitStage(o: StageInput, p: Place): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider, riderY: p.lift - 0.04,
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: p.face, offset: p.pov, bone: 'head' }),
+    posture: 'lying', rider, riderY: p.lift - 0.04,
     focus: p.face, after: p.after, afterActivity: p.piece === 'Couch' ? 'tv' : 'bed_phone',
     bare: [p.piece === 'Couch' ? { at: [-5.8, 0.62, 1.85], facing: [0, 0, 1], shoulderY: 1.28 } : { at: [-0.73, 0.75, 2.2], facing: [0, 0, -1], shoulderY: 1.3 }],
     settle: (from) => settle(t.doc, rider, man, p.lift - 0.04, from, settled),
@@ -133,6 +137,7 @@ function realSitStage(o: StageInput, p: Place): Stage {
       if (g === rider) return;
       wait(rider, Math.max(0, girls.indexOf(rider) - 1), at);
       onFace(g, at);
+      aimPov(t, stage.pov, g);
       rider = g;
       stage.rider = g;
     },

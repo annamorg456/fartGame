@@ -12,17 +12,40 @@ function build(position: PositionId, dress: 'underwear' | 'bare', guys: GuyId[] 
 }
 
 describe('the session stages', () => {
-  it.each(POSITIONS)('%s builds, plays three beats and a turn', (position) => {
+  it.each(POSITIONS)('%s builds, plays three beats and a turn, with his eyes on the girl on him', (position) => {
     const live = build(position, 'underwear');
     expect(live.doc.timeline.cameraTrack.length).toBeGreaterThan(0);
     expect(live.shots.wide).toBeDefined();
+    // Every position has a POV: a lens riding his eyes, aimed at the girl whose turn it is.
+    expect(live.pov?.follow?.targetId).toBe(live.man.id);
+    expect(live.pov?.lookAt?.targetId).toBe(live.stage.girls[0]!.id);
     docs.load(live.doc);
     live.beat(5, 'puff', 'sniff');
     live.beat(12, 'long', 'gag');
-    if (live.canSwap) live.swap('kiki', 18);
+    if (live.canSwap) {
+      live.swap('kiki', 18);
+      const pov = docs.store.getState().doc.entities[live.pov!.id];
+      expect(pov?.kind === 'camera' ? pov.lookAt?.targetId : null).toBe(live.stage.girls[1]!.id);
+    }
     live.beat(20, 'deadly', 'protest');
     const events = Object.values(docs.store.getState().doc.timeline.tracks).flatMap((t) => t.events ?? []);
     expect(events.length).toBeGreaterThanOrEqual(3);
+  }, 30_000);
+
+  it('shows the closet from inside while his eyes are held there', () => {
+    const live = build('all_fours', 'underwear');
+    docs.load(live.doc);
+    const closet = Object.values(live.doc.entities).find((e) => e.kind === 'prop' && e.name === 'Walk-in closet')!;
+    const shell = Object.values(live.doc.entities).find((e) => e.kind === 'prop' && e.name === 'Walk-in closet (outside)')!;
+    const visibleAt = (id: string, at: number): number | undefined =>
+      docs.store.getState().doc.timeline.tracks[id]?.params?.['prop.visible']?.filter((k) => k.t <= at).at(-1)?.value;
+    live.cutTo(live.shots.wide, 9);
+    expect(visibleAt(shell.id, 10)).toBe(1);
+    live.holdPov(9.5);
+    expect(visibleAt(closet.id, 10)).toBe(1);
+    expect(visibleAt(shell.id, 10)).toBe(0);
+    live.holdPov(null);
+    expect(visibleAt(shell.id, 10)).toBe(1);
   }, 30_000);
 
   it('keeps the wide and his face with Bare and never warns on a front view', () => {

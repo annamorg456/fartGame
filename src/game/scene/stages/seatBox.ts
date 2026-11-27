@@ -10,6 +10,7 @@ import { DEFAULT_FIT } from '../../../interaction/fit/layer.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** The film's chair spot (the bedroom), and the game's (the game room, facing the TV on the south wall). */
@@ -72,7 +73,11 @@ export function seatBoxStage(o: StageInput): Stage {
   const shots = cameras(t);
   let current = girls[0]!;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'headbox', rider: null, riderY: 0,
+    // His eyes under her: the chair's back is behind her, so from under her thighs (toward his chest) up at her face; rolled
+    // so his crown is the top of the frame (the look-at's world up put her face at the bottom).
+    man, girls, guys: [], shots, opening: shots.wide,
+    pov: povCamera(t, man, girls[0]!, { eyes: g([3.0, 0.42, 2.38]), offset: [0, 0, 0.16], bone: 'head', roll: 180 }),
+    posture: 'headbox', rider: null, riderY: 0,
     focus: g([3.0, 0.42, 2.38]), after: { x: 5.2, z: -2.2, yaw: 180 }, afterActivity: 'game_desk',
     bare: [{ at: [CHAIR[0], 0.45, CHAIR[2]], facing: [0, 0, 1], shoulderY: 1.0 }],
     // No arm moves for a man whose wrists are cuffed: every Upper and Additive block but the cuffs' goes.
@@ -86,6 +91,7 @@ export function seatBoxStage(o: StageInput): Stage {
       if (her === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
       sitOn(her, at);
+      aimPov(t, stage.pov, her);
       current = her;
     },
   };

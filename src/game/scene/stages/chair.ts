@@ -9,6 +9,7 @@ import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { EAT_CLIP } from '../../data/activities.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /**
@@ -70,7 +71,7 @@ export function chairStage(o: StageInput): Stage {
   const shots = cameras(t, 0);
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, 0), posture: 'sitting', rider: null, riderY: 0,
+    man, girls, guys: [], shots, opening: shots.wide, pov: hisEyes(t, man, girls[0]!), posture: 'sitting', rider: null, riderY: 0,
     focus: add(STOOLS[0]!.at, facing(STOOLS[0]!.yaw), -0.2), after: { x: -3.4, z: -2.2, yaw: 90 }, afterActivity: 'eat',
     bare: girls.map((_, i) => ({ at: add(STOOLS[i % STOOLS.length]!.at, [0, 0.5, 0]), facing: facing(STOOLS[i % STOOLS.length]!.yaw), shoulderY: 1.0 })),
     swap: (g, at) => {
@@ -78,8 +79,7 @@ export function chairStage(o: StageInput): Stage {
       if (i < 0 || g === rider) return;
       kneelBehind(i, at);
       rider = g;
-      const pov = stage.pov ? t.doc.entities[stage.pov.id] : undefined;
-      if (pov?.kind === 'camera') pov.lookAt = { targetId: g.id, bone: 'spine_02' };
+      aimPov(t, stage.pov, g);
       // The coverage keeps the same names; the lenses move to her stool.
       const next = cameras(t, i);
       for (const role of Object.keys(next) as Array<keyof ShotSet>) {
@@ -119,14 +119,11 @@ function cameras(t: StageInput['t'], i: number): ShotSet {
   };
 }
 
-/** His eyes on all fours, at her seat (off with Bare). */
-function povCamera(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity, i: number): CameraEntity {
-  const s = STOOLS[i % STOOLS.length]!;
-  const f = facing(s.yaw);
-  const eye = add(add(s.at, f, -0.32), [0, 0.6, 0]);
-  const c = cam16(t, 'His eyes', eye, add(s.at, [0, 0.62, 0]), 22);
-  c.near = 0.03;
-  c.follow = { targetId: man.id, offset: [f[0] * 0.56, 0.6, f[2] * 0.56], space: 'world', smoothing: 0 };
-  c.lookAt = { targetId: her.id, bone: 'spine_02' };
-  return c;
+/**
+ * His view on all fours at her seat (off with Bare): his face is a hand from her back (a lens there saw only her waistband),
+ * so just over and behind his head (his own axes: he crawls round), up her back to her head.
+ */
+function hisEyes(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity): CameraEntity {
+  const s = STOOLS[0]!;
+  return povCamera(t, man, her, { eyes: add(add(s.at, facing(s.yaw), -0.22), [0, 0.55, 0]), offset: [0, 0.2, -0.15], space: 'target', bone: 'head', mm: 22 });
 }

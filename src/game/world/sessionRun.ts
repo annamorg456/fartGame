@@ -353,6 +353,7 @@ export class SessionRun implements SessionTalkHost {
     }
     this.pov = !this.pov;
     holdCamera(this.pov && pov ? pov.id : null, this.live.opening.id);
+    this.live.holdPov(this.pov ? this.now : null);
     useSessionUi.setState({ pov: this.pov });
   }
 

@@ -10,7 +10,7 @@ import type { ActivityId, GirlId } from '../core/contracts.ts';
 import { advance, restock } from '../core/gas.ts';
 import type { SaveState } from '../core/types.ts';
 import { HIM_START } from '../data/house.ts';
-import { HIM_ID } from '../data/cast.ts';
+import { GIRL_ENTITY, HIM_ID } from '../data/cast.ts';
 import { rand } from '../core/random.ts';
 import { silentCloud } from '../session/fartWriter.ts';
 import { type GameKit, loadKit } from '../kit/loadKit.ts';
@@ -100,7 +100,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
     setRoamWorld({
       player, camera: new GameCamera(rad(HIM_START.yaw)), nav, registry, household, sophie: household.get('sophie'), day, lights,
       ctx: () => household.world(), tick: [(dt) => day.tick(dt)],
-      bodies: () => household.present().map((g) => ({ x: g.x, z: g.z, radius: 0.42, height: 1.8 })),
+      bodies: () => household.present().map((g) => ({ id: GIRL_ENTITY[g.id], x: g.x, z: g.z, radius: 0.42, height: 1.8 })),
     });
     playback.play();
     game.set({ phase: 'roam', camMode: 'third' });

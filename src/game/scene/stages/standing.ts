@@ -7,6 +7,7 @@ import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** Her spot (facing +Z, the south window), his knees behind her. */
@@ -63,14 +64,17 @@ export function standingStage(o: StageInput): Stage {
     feet: cam('From behind, low', [-3.1, 0.45, 1.75], [-3.3, 0.8, 3.4], 26),
   };
   let current: CharacterEntity = girls[0]!;
+  // His eyes are at her hips (a lens there would be in her shorts): just over his head, looking up her back to her head.
+  const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, HIS_KNEES[2] + 0.2], offset: [0, 0.17, -0.03], bone: 'head', mm: 22 });
   return {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'sitting', rider: null, riderY: 0,
+    man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'sitting', rider: null, riderY: 0,
     focus: [HER[0], 0.95, HIS_KNEES[2] + 0.2], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',
     bare: [{ at: [HER[0], 0.9, HER[2]], facing: [0, 0, 1], shoulderY: 1.3 }],
     swap: (g, at) => {
       if (g === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
       standThere(g, at);
+      aimPov(t, pov, g);
       current = g;
     },
   };

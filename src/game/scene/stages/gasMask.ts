@@ -9,6 +9,7 @@ import { hipsTarget } from '../../../interaction/pranks/gasMask/model.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** His face on the bed edge, the free spot in front of the edge, where she stands bent (facing south), where one waits. */
@@ -67,8 +68,10 @@ export function gasMaskStage(o: StageInput): Stage {
     top: cam('From above, behind her', [0.3, 2.2, 3.7], [-0.05, 1.0, 4.15], 24),
   };
   let current: CharacterEntity = girls[0]!;
+  // His view over the mask (a lens at his eyes is inside it): just over his head, down at her bent back and the hose.
+  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0, 0.17, 0.04], bone: 'spine_02', mm: 22 });
   return {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'sitting', rider: null, riderY: 0,
+    man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'sitting', rider: null, riderY: 0,
     focus: FACE, after: { x: 0.9, z: 4.0, yaw: -90 }, afterActivity: 'bed_phone',
     bare: [{ at: [SPOT[0], 0.9, SPOT[2]], facing: [0, 0, 1], shoulderY: 1.2 }],
     // No arm moves while his wrists are tied.
@@ -82,6 +85,7 @@ export function gasMaskStage(o: StageInput): Stage {
       if (g === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
       bendThere(g, at);
+      aimPov(t, pov, g);
       current = g;
     },
   };

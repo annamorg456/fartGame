@@ -31,7 +31,8 @@ export const GIRL_LOOKS: Readonly<Record<GirlId, GirlLook>> = {
     under: { top: 'bralette', bottom: 'cheeky', color: '#e9a3b3' }, offset: 0.7,
   },
   chiara: {
-    name: 'Chiara', preset: 'preset.ava', hair: 'hair.braid', hairColor: '#5a3a22', skin: '#efd2bd',
+    // Loose long hair: she is seen from the front the most (the talk scenes), where the braid read as a short cut.
+    name: 'Chiara', preset: 'preset.ava', hair: 'hair.long', hairColor: '#5a3a22', skin: '#efd2bd',
     dressed: [{ assetId: 'garment.tshirt', color: '#7d9a7e' }, { assetId: 'garment.sweatpants', color: '#8a8f99' }],
     under: { top: 'sports', bottom: 'classic', color: '#9fb4c7' }, alwaysDressed: true, offset: 0.5,
   },

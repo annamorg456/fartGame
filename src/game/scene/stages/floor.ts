@@ -8,6 +8,7 @@ import { FACE_DEEPER } from '../../../../tools/filmLook.ts';
 import { faceSit, floorLayBack } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, type Stage, type StageInput } from './types.ts';
 
 /** His face on the rug (the coffee table is pushed aside for the session), his feet toward +X. */
@@ -52,7 +53,7 @@ export function floorStage(o: StageInput): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = her;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her), posture: 'lying', rider, riderY,
+    man, girls, guys: [], shots, opening: shots.wide, pov: hisEyes(t, man, her), posture: 'lying', rider, riderY,
     focus: FACE, after: { x: -4.3, z: 2.55, yaw: 180 }, afterActivity: 'tv',
     bare: [{ at: [FACE[0] + 0.07, 0.35, FACE[2]], facing: [-1, 0, 0], shoulderY: 0.85 }],
     settle: (from) => settle(t.doc, rider, man, riderY, from, settled),
@@ -61,6 +62,7 @@ export function floorStage(o: StageInput): Stage {
       const i = girls.indexOf(rider);
       waitBeside(t, rider, Math.max(0, i - 1), at);
       seatOnFace(t, g, man, at);
+      aimPov(t, stage.pov, g);
       rider = g;
       stage.rider = g;
     },
@@ -118,12 +120,8 @@ function cameras(t: StageInput['t']): ShotSet {
  * His eyes (POV, off with Bare): her seat covers his face, so the lens rides just above his chin (a little toward his
  * feet and up, clear of his own head) and looks up along her back to her head.
  */
-function povCamera(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity): CameraEntity {
-  const c = cam16(t, 'His eyes', [FACE[0] + 0.14, FACE[1] + 0.12, FACE[2]], [FACE[0] - 0.1, 1.05, FACE[2]], 20);
-  c.near = 0.03;
-  c.follow = { targetId: man.id, offset: [FEET[0] * 0.14, 0.12, FEET[2] * 0.14], space: 'world', smoothing: 0 };
-  c.lookAt = { targetId: her.id, bone: 'head' };
-  return c;
+function hisEyes(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity): CameraEntity {
+  return povCamera(t, man, her, { eyes: FACE, offset: [FEET[0] * 0.14, 0.12, FEET[2] * 0.14], bone: 'head' });
 }
 
 /**

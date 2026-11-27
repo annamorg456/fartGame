@@ -7,6 +7,7 @@ import type { CameraEntity, CharacterEntity, PropEntity, Vec3 } from '../../../d
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
+import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 const BOX_AT: Vec3 = [3.3, 0, 2.9];
@@ -54,14 +55,18 @@ export function boxStage(o: StageInput): Stage {
   t.expression(man, 'expr_hold_breath', 0.6, 2.4, 0.9);
   const shots = cameras(t);
   let current: CharacterEntity = girls[0]!;
+  // His eyes in the box: from his brow (toward his crown: the top of the frame, clear of the vertical) up at her seat on
+  // the hole, the glass walls and the room round it.
+  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.1, 0.05, 0], bone: 'pelvis', mm: 18 });
   return {
-    man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'headbox', rider: null, riderY: 0, box,
+    man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'headbox', rider: null, riderY: 0, box,
     focus: FACE, after: { x: 2.4, z: 4.3, yaw: 90 }, afterActivity: 'phone',
     bare: [{ at: [HOLE[0], 0.47, HOLE[2]], facing: [0, 0, 1], shoulderY: 0.95 }],
     swap: (g, at) => {
       if (g === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
       onLid(g, at);
+      aimPov(t, pov, g);
       current = g;
     },
   };
