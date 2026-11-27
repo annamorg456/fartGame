@@ -54,8 +54,11 @@ describe('the small games', () => {
     expect(new Set(g.options).size).toBe(4);
     expect(g.options).toContain('curry');
     expect(g.clue.length).toBeGreaterThan(5);
-    const secret = guessSetup('sophie', null, rand(2));
-    expect(FOOD_IDS).toContain(secret.truth);
+    for (let i = 0; i < 40; i++) {
+      const secret = guessSetup('sophie', null, rand(i));
+      expect(FOOD_IDS).toContain(secret.truth);
+      expect(secret.truth).not.toBe('eggs');
+    }
   });
   it('sniff challenge: rounds among the girls, scored', () => {
     const rounds = sniffRounds(['kiki', 'maya'], 3, rand(3));

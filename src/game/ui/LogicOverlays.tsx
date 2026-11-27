@@ -7,12 +7,15 @@ import { PhoneApp } from './menus/PhoneApp.tsx';
 import { castName } from './talk.ts';
 import { Portrait } from './Portrait.tsx';
 import { RequestScreen } from './requests/RequestScreen.tsx';
+import { useRequest } from './requests/requestStore.ts';
 import { useLogic } from './logic/store.ts';
 
 function HintBar() {
   const hint = useLogic((s) => s.hint);
   const dialog = useGame((s) => s.dialog);
-  if (!hint || dialog) return null;
+  const covered = useLogic((s) => s.overlay !== null || s.paused !== null);
+  const request = useRequest((s) => s.screen !== null);
+  if (!hint || dialog || covered || request) return null;
   return (
     <div className="la-hint" data-testid="hint" key={hint.id}>
       <span className="la-hint-tag">TIP</span> {hint.text}

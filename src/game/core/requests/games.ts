@@ -6,6 +6,7 @@ import type { Rand } from '../random.ts';
 import { meterGain } from '../stink.ts';
 import type { FoodId, ToleranceId } from '../types.ts';
 import { FOOD_IDS } from '../../data/foods.ts';
+import { GIRLS } from '../../data/girls.ts';
 import { DARES, type Dare, HIDING_SPOTS, SMELL_CLUES, TRUTHS, type Truth } from '../../data/requests/texts.ts';
 
 const shuffle = <T>(list: readonly T[], r: Rand): T[] => {
@@ -26,9 +27,13 @@ export interface GuessSetup {
   clue: string;
 }
 
-/** Her food (her gas's flavour, or one she secretly ate) among 3 other foods, in a random order, with a smell clue. */
+/**
+ * Her food (her gas's flavour, or one she secretly ate: never the one she refuses) among 3 other foods, in a random
+ * order, with a smell clue.
+ */
 export function guessSetup(girl: FartGirlId, flavour: FoodId | null, r: Rand, count = 4): GuessSetup {
-  const truth = flavour ?? FOOD_IDS[Math.floor(r() * FOOD_IDS.length)]!;
+  const eats = FOOD_IDS.filter((f) => f !== GIRLS[girl].taste.refuses);
+  const truth = flavour ?? eats[Math.floor(r() * eats.length)]!;
   const others = shuffle(FOOD_IDS.filter((f) => f !== truth), r).slice(0, count - 1);
   const clues = SMELL_CLUES[truth];
   return { girl, truth, options: shuffle([truth, ...others], r), clue: clues[Math.floor(r() * clues.length)]! };
