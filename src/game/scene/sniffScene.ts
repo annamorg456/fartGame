@@ -99,7 +99,8 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
   const kneel = Math.round((walkEnd + 0.45) * 100) / 100;
   t.attachAt(man, kneel, floorKneel(kneelAt, f, 'clip.kneel'), pose(approach, s.stand.yaw), 'clip.kneel');
   const sniff = kneel + 1.2;
-  const react = sniff + 1.7;
+  // Her look back gets its own beat (about 1.3 s on screen) before his reaction.
+  const react = sniff + 2.4;
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, s.stand.yaw), 'clip.idle_breathing');
   t.lookAt(man, up(herAt, 0.95));
@@ -108,7 +109,7 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
   // cameras' side) and the look-at for her head, then back to what she was doing.
   t.lookAt(her, man);
   const turned = s.stand.yaw - 50;
-  t.turn(her, sniff + 0.6, sniff + 1.3, s.stand.yaw, turned);
+  t.turn(her, sniff + 0.5, sniff + 1.1, s.stand.yaw, turned);
   t.turn(her, react + 1.2, react + 1.9, turned, s.stand.yaw);
   t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.8);
   // The cameras: the room side is her right.
@@ -122,8 +123,8 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
     { camera: opening, at: 0 },
     { camera: hips, at: kneel - 0.05 },
     { camera: face, at: sniff - 0.25 },
-    { camera: look, at: sniff + 1.3 },
-    { camera: face, at: react - 0.1 },
+    { camera: look, at: sniff + 1.0 },
+    { camera: face, at: react - 0.15 },
     { camera: wide, at: getUp - 0.05 },
   ]);
   t.move(hips, 'pushIn', kneel, { duration: 1.1, intensity: 0.5 });
@@ -147,7 +148,7 @@ function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sniff
   const sit = Math.round((walkEnd + 0.45) * 100) / 100;
   t.attachAt(man, sit, t.seatOn('Couch', next, 'clip.sit_couch'), pose(approach, 0), 'clip.sit_couch');
   const sniff = sit + 1.6;
-  const react = sniff + 1.7;
+  const react = sniff + 2.4;
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, 0), 'clip.idle_breathing');
   const herHip: Vec3 = [herX, 0.55, 1.62];
@@ -168,8 +169,8 @@ function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sniff
     { camera: opening, at: 0 },
     { camera: two, at: sit - 0.05 },
     { camera: face, at: sniff - 0.25 },
-    { camera: herFace, at: sniff + 1.3 },
-    { camera: face, at: react - 0.1 },
+    { camera: herFace, at: sniff + 1.0 },
+    { camera: face, at: react - 0.15 },
     { camera: wide, at: getUp - 0.05 },
   ]);
   return { duration: getUp + 1.6, opening, endAt: { x: approach[0], z: approach[2], yaw: 0 } };

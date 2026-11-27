@@ -143,20 +143,23 @@ export class LiveSession {
       profileTight: cam('His side profile, tight', [sx + 0.05, 0.33, z + 0.95], [sx - 0.03, 0.24, z], 50),
       face: cam('His face, from behind her', [sx + 0.5, 0.62, z + 0.62], [sx, 0.3, z], 28),
       front: cam('Her, from the side', [sx + 0.1, 1.0, z + 1.35], [sx - 0.15, 0.62, z], 28),
-      // Head and shoulders only (she faces this way; Bare is below): a long lens up at her face.
-      herFace: cam('Her face', [sx - 0.85, 0.92, z + 0.42], [sx - 0.1, 1.0, z], 55),
+      // Head and shoulders only (she faces this way; Bare is below): a long lens on her face, from a metre.
+      herFace: cam('Her face', [sx - 0.95, 0.98, z + 0.45], [sx - 0.08, 0.95, z], 45),
       feet: cam('His legs', [sx + 1.85, 0.6, z + 1.15], [sx + 0.85, 0.2, z], 40),
       overShoulder: cam('Over her shoulder', [sx + 0.5, 1.28, z + 0.28], [sx - 0.08, 0.3, z], 26),
     };
   }
 
-  /** His eyes: a lens on his face, looking up at her (POV off with Bare). */
+  /**
+   * His eyes (POV, off with Bare): her seat covers his face, so the lens rides just above his chin (a little toward his
+   * feet and up, clear of his own head) and looks up along her back to her head.
+   */
   private povCamera(): CameraEntity {
-    const c = this.t.shotCamera('His eyes', [FACE[0], FACE[1] + 0.05, FACE[2]], [FACE[0] - 0.05, 1.2, FACE[2]], 18);
+    const c = this.t.shotCamera('His eyes', [FACE[0] + 0.14, FACE[1] + 0.12, FACE[2]], [FACE[0] - 0.1, 1.05, FACE[2]], 20);
     c.aspect = '16:9';
-    c.near = 0.02;
-    c.follow = { targetId: this.man.id, offset: [0, 0.03, 0], space: 'world', smoothing: 0 };
-    c.lookAt = { targetId: this.her.id, bone: 'spine_03' };
+    c.near = 0.03;
+    c.follow = { targetId: this.man.id, offset: [FEET[0] * 0.14, 0.12, FEET[2] * 0.14], space: 'world', smoothing: 0 };
+    c.lookAt = { targetId: this.her.id, bone: 'head' };
     return c;
   }
 

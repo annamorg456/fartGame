@@ -155,6 +155,11 @@ try {
           await snap('s16-beat-fart');
           await sleep(1700);
           await snap('s17-beat-sniff');
+          // His eyes (POV: on with Dressed), then back to the film cameras.
+          await page.evaluate(() => window.passOut.input.press('KeyV'));
+          await sleep(700);
+          await snap('s17b-session-pov');
+          await page.evaluate(() => window.passOut.input.press('KeyV'));
           shotBeat = true;
         }
         await sleep(300);
