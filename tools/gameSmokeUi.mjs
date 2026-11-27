@@ -76,7 +76,17 @@ try {
         await page.keyboard.press('Space');
         await sleep(400);
       }
-      await page.waitForFunction(() => !!window.passOutLogic?.logic.get().hint, undefined, { timeout: 30_000 });
+      try {
+        await page.waitForFunction(() => !!window.passOutLogic?.logic.get().hint, undefined, { timeout: 30_000 });
+      } catch (e) {
+        const why = await page.evaluate(() => {
+          const l = window.passOutLogic.logic.get();
+          const s = window.passOut.state();
+          return { phase: s.phase, dialog: s.dialog, hint: l.hint, hints: l.settings.hints, paused: l.paused, overlay: l.overlay, progress: !!l.progress,
+            seen: l.progress?.hints.seen, chapter: l.progress?.chapter, beats: l.progress?.beats };
+        });
+        throw new Error(`no hint after the intro: ${JSON.stringify(why)}`, { cause: e });
+      }
       await snap('r02-hint');
       await page.keyboard.press('Escape');
       await need('[data-testid="pause"]', 'the pause menu');
