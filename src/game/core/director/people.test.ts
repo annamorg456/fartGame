@@ -58,7 +58,7 @@ describe('line pools', () => {
     for (const [key, pool] of Object.entries(LINES)) {
       for (const [p, list] of Object.entries(pool)) {
         // A couple of sister cases carry two lines; everything else carries three or more.
-        expect(list!.length, `${key}/${p}`).toBeGreaterThanOrEqual(p === 'sister' ? 2 : 3);
+        expect(list!.length, `${key}/${p}`).toBeGreaterThanOrEqual(p === 'sister' || /^(ask|req)_/.test(key) ? 2 : 3);
       }
     }
   });

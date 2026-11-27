@@ -1,7 +1,7 @@
 // The girls' days as data (docs/GAME_PLAN.md §4.1, §9.1; GAME_LANES LA 1): what each activity takes and where, the
 // base weights of each period on weekdays and weekends, each girl's own leanings, when she is out, when she sleeps,
 // and when the friends drop by. core/day.ts turns it into a day's plan; LB animates the activities. Pure data.
-import type { ActivityId, GirlId, RoomId, TimeOfDay } from '../core/contracts.ts';
+import type { ActivityId, GirlId, RoomId, SniffStaging, TimeOfDay } from '../core/contracts.ts';
 
 /** How long an activity lasts (game minutes, a range). */
 export const ACTIVITY_MINUTES: Readonly<Record<ActivityId, readonly [number, number]>> = {
@@ -65,15 +65,15 @@ export const GIRL_DAYS: Readonly<Record<GirlId, GirlDay>> = {
   },
   kiki: {
     likes: { game_desk: 2, tv: 1.5, call: 1.4, fridge: 1.5, window: 0.6, read: 0.4 }, lives: false, out: {},
-    wake: [480, 600], bed: [1410, 1439], visit: { weekday: 0.3, weekend: 0.5 },
+    wake: [480, 600], bed: [1410, 1439], visit: { weekday: 0.38, weekend: 0.6 },
   },
   elena: {
     likes: { stretch: 2.4, game_desk: 1.6, cook: 1.2, read: 0.7, bed_phone: 0.6 }, lives: false, out: {},
-    wake: [360, 420], bed: [1350, 1410], visit: { weekday: 0.28, weekend: 0.45 },
+    wake: [360, 420], bed: [1350, 1410], visit: { weekday: 0.35, weekend: 0.55 },
   },
   maya: {
     likes: { read: 2.2, window: 1.8, bed_phone: 1.4, phone: 1.2, game_desk: 0.6, call: 0.5 }, lives: false, out: {},
-    wake: [420, 500], bed: [1380, 1430], visit: { weekday: 0.25, weekend: 0.42 },
+    wake: [420, 500], bed: [1380, 1430], visit: { weekday: 0.32, weekend: 0.52 },
   },
 };
 
@@ -85,3 +85,9 @@ export const VISIT_WINDOWS: Readonly<Record<'weekday' | 'weekend', { arrive: rea
 
 /** Meal times (minute of day): cook and eat weigh more. */
 export const MEALS: ReadonlyArray<readonly [number, number]> = [[420, 570], [720, 840], [1080, 1230]];
+
+/** The Sniff staging an activity's fart uses (the director's card per staging; LB stages them). */
+export const ACTIVITY_STAGING: Readonly<Partial<Record<ActivityId, SniffStaging>>> = {
+  cook: 'stove', fridge: 'fridge', tv: 'couch', phone: 'couch', read: 'couch', call: 'couch', stretch: 'window', window: 'window',
+  game_desk: 'desk', bed_phone: 'bed', eat: 'table', wash_up: 'sink', mirror: 'mirror', laundry: 'laundry',
+};
