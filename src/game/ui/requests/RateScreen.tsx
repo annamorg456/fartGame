@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import type { FartGirlId, GuyId } from '../../core/contracts.ts';
 import { agreement, judgeStars } from '../../core/duel.ts';
-import { contestResult, type Rating, truthOf } from '../../core/requests/contest.ts';
+import { contestResult, type Rating, reactionFor, truthOf } from '../../core/requests/contest.ts';
 import type { RequestFart } from '../../core/requests/farts.ts';
 import { rand } from '../../core/random.ts';
 import { GIRLS } from '../../data/girls.ts';
@@ -21,6 +21,7 @@ export function RateScreen({ title, farts, girls, judge, onDone }: { title: stri
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [verdict, setVerdict] = useState<FartGirlId | null>(null);
   const judged = useMemo(() => (judge ? farts.map((f, k) => judgeStars(judge, f, rand(k + 1))) : []), [farts, judge]);
+  const reactions = useMemo(() => farts.map((f, k) => reactionFor(f, rand(k * 7 + 3))), [farts]);
   const f = farts[i];
   const rate = (word: RatingWord): void => {
     if (stars === null) return;
@@ -38,6 +39,7 @@ export function RateScreen({ title, farts, girls, judge, onDone }: { title: stri
           <div>
             <div className="la-rate-name">{GIRLS[f.girl].name}</div>
             <div className="la-rate-sound">{KIND_SOUND[f.kind]}</div>
+            <div className="la-rate-react">{reactions[i]}</div>
           </div>
         </div>
         <div className="la-sub">The stars (how bad it smelled)</div>

@@ -11,7 +11,7 @@
   left: 50%;
   top: 64px;
   transform: translateX(-50%);
-  max-width: min(760px, 80vw);
+  max-width: min(620px, 56vw);
   z-index: 22;
   background: rgba(12, 12, 16, 0.86);
   border: 2px solid #f7d36b;
@@ -27,17 +27,20 @@
 .la-banner {
   position: absolute;
   left: 50%;
-  top: 34%;
+  top: 42%;
+  width: max-content;
+  max-width: 90vw;
   transform: translate(-50%, -50%);
   z-index: 23;
   text-align: center;
   pointer-events: none;
-  animation: la-in 0.5s ease-out;
+  animation: la-fade 0.5s ease-out;
 }
-.la-banner-title { font-size: 56px; font-weight: 900; color: #f7e9b0; text-shadow: 0 5px 0 #6b4f12, 0 10px 30px rgba(0, 0, 0, 0.7); }
+.la-banner-title { font-size: 52px; font-weight: 900; color: #f7e9b0; text-shadow: 0 5px 0 #6b4f12, 0 10px 30px rgba(0, 0, 0, 0.7); }
 .la-banner-blurb { margin-top: 8px; font-size: 20px; color: #f4f1ea; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); }
 
 @keyframes la-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes la-fade { from { opacity: 0; } }
 
 /* --- Escalation question ----------------------------------------------------------------------------------------- */
 .la-question {
@@ -148,6 +151,7 @@
 .la-rate-who { display: flex; gap: 14px; align-items: center; }
 .la-rate-name { font-size: 20px; font-weight: 800; color: #f7d36b; }
 .la-rate-sound { font-size: 18px; line-height: 1.4; }
+.la-rate-react { font-size: 15px; color: #9bd36b; font-style: italic; margin-top: 2px; }
 .la-table { border-collapse: collapse; font-size: 15px; }
 .la-table th, .la-table td { text-align: left; padding: 4px 10px; border-bottom: 1px solid #33313a; }
 .la-table td:nth-child(n+2) { color: #f7d36b; }
@@ -188,7 +192,7 @@
 /* --- Phone ------------------------------------------------------------------------------------------------------- */
 .la-phone {
   position: absolute;
-  right: 6vw;
+  left: 6vw;
   top: 50%;
   transform: translateY(-50%);
   z-index: 27;

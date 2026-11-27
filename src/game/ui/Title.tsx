@@ -35,7 +35,7 @@ export function Title({ onNew, onContinue }: { onNew: () => void; onContinue: (s
             <div className="la-row">
               <button type="button" className={`game-button la-tab${panel === 'settings' ? ' is-on' : ''}`} onClick={() => setPanel('settings')}>Settings</button>
               <button type="button" className={`game-button la-tab${panel === 'keys' ? ' is-on' : ''}`} data-testid="title-keys" onClick={() => setPanel('keys')}>Keys</button>
-              <button type="button" className="game-button game-button--primary" data-testid="title-panel-close" onClick={() => setPanel(null)}>Back</button>
+              <button type="button" className="game-button game-button--primary la-tab" data-testid="title-panel-close" onClick={() => setPanel(null)}>Back</button>
             </div>
             {panel === 'settings' ? <SettingsPanel /> : <KeyList />}
           </div>

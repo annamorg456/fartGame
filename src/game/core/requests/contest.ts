@@ -3,6 +3,7 @@
 // the stinkiest). Ratings close to the truth earn more. The contest itself (chapter 4) scores the same way, with the
 // judge's own rating next to his (core/duel.ts). Pure.
 import type { FartGirlId } from '../contracts.ts';
+import type { Rand } from '../random.ts';
 import { KIND_WORD, type RatingWord } from '../../data/requests/texts.ts';
 import type { RequestFart } from './farts.ts';
 
@@ -23,6 +24,26 @@ export function starsFor(stink: number): number {
 }
 
 export const truthOf = (f: RequestFart): Truth => ({ stars: starsFor(f.stink), word: KIND_WORD[f.kind].word });
+
+const REACTIONS: readonly (readonly string[])[] = [
+  ['He shrugs. Was that it?', 'He sniffs twice. Barely there.'],
+  ['He sniffs. Mild. Not bad at all.', 'A little wrinkle of the nose.'],
+  ['His eyes water a little. He nods slowly.', 'He sniffs, then coughs once.'],
+  ['He gags. Then gags again.', 'He waves a hand in front of his face, eyes closed.'],
+  ['His soul leaves his body for a moment.', 'He drums the floor with his fist.'],
+];
+
+/**
+ * How he takes it (his meter and his face measure the smell, §8): the truth's stars, one off now and then (a nose is
+ * not a meter), as a line.
+ */
+export function reactionFor(f: RequestFart, r: Rand): string {
+  const t = starsFor(f.stink);
+  const x = r();
+  const shown = Math.max(1, Math.min(5, t + (x < 0.15 ? -1 : x > 0.85 ? 1 : 0)));
+  const list = REACTIONS[shown - 1]!;
+  return list[Math.floor(r() * list.length)]!;
+}
 
 /** One rating's score, 0–100: stars (70: exact, 45: one off, 15: two off) and the word (30, or 15 for a near one). */
 export function scoreRating(f: RequestFart, r: Rating): number {

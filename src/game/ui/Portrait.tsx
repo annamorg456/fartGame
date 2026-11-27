@@ -60,7 +60,8 @@ export function Portrait({ id, expression = 'smirk', size = 96 }: { id: CastId; 
       )}
       {/* Neck and shoulders. */}
       <rect x="41" y="70" width="14" height="14" fill={SKIN_SHADE} />
-      <path d="M14 96 Q18 80 48 80 Q78 80 82 96 Z" fill={l.female ? '#e8a3b4' : '#46607e'} />
+      <path d="M14 96 Q18 80 48 80 Q78 80 82 96 Z" fill={l.color} />
+      <path d="M14 96 Q18 80 48 80 Q78 80 82 96 Z" fill="#000" opacity="0.18" />
       {/* Face. */}
       <ellipse cx="48" cy="48" rx={l.female ? 19 : 20} ry="24" fill={SKIN} />
       <ellipse cx="29" cy="50" rx="3" ry="5" fill={SKIN_SHADE} />
