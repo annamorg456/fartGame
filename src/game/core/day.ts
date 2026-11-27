@@ -210,3 +210,19 @@ export function calendar(time: number): { day: number; weekday: number; weekend:
   const day = dayOf(time);
   return { day, weekday: weekdayOf(day), weekend: isWeekend(day), period: periodOf(time) };
 }
+
+// ---- The phone's delivery app (chapter 2 on, §15.3: no money) ----
+
+/** Minutes until an order lands in the fridge, and how many orders a day. */
+export const DELIVERY_MINUTES = 45;
+export const ORDERS_PER_DAY = 2;
+
+/** The app's menu for a day: the pick of the day (featured) and three more. */
+export function phoneMenu(day: number, seed: number): { pick: FoodId; more: FoodId[] } {
+  const r = rand(seedOf('phone', day, seed));
+  const all: FoodId[] = ['beans', 'eggs', 'broccoli', 'fizzy', 'cheese', 'garlic', 'shake', 'curry'];
+  const pool = [...all];
+  const take = (): FoodId => pool.splice(Math.floor(r() * pool.length), 1)[0]!;
+  const pick = take();
+  return { pick, more: [take(), take(), take()] };
+}

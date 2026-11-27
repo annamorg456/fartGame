@@ -3,7 +3,7 @@
 // host is merged): a fart (the Sniff prompt follows), a situation (she asks first: yes starts the session with the
 // escalation hooks), a request (its own screens), a visit (the front door and a line), a talk scene, a story beat, a
 // rare event (its opening scene, then what follows). It never interrupts: it waits while the host is busy.
-import type { FartGirlId, GameEvent, RequestId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
+import type { FartGirlId, GameEvent, GirlId, RequestId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
 import { directorHour, type DirectorState, hourIndex, newDirector } from '../core/director/director.ts';
 import { pickLine } from '../core/director/lines.ts';
 import { rareById, rareCast } from '../core/director/rares.ts';
@@ -23,6 +23,8 @@ export interface DirectorLinks {
   hooksFor?: (req: SessionRequest, view: WorldView) => SessionHooks | undefined;
   /** Runs a request with its screens. */
   runRequest?: (request: RequestId, girl: FartGirlId, view: WorldView) => Promise<void>;
+  /** Runs a session its own way (a rated contest, a duel); default: SceneHost.startSession with hooksFor. */
+  runSession?: (req: SessionRequest, view: WorldView) => Promise<SessionOutcome | null>;
   /** A session ended (progress, moods). */
   onOutcome?: (req: SessionRequest, outcome: SessionOutcome) => void;
   /** A rare's world effect (the fridge raid feeds everyone home). */
@@ -45,6 +47,8 @@ export class WorldDirector {
   /** The last events, newest last (dev hooks, the smoke check). */
   readonly log: Array<{ time: number; event: GameEvent }> = [];
   enabled = true;
+  /** The first tick draws at once (a story beat due at the start of a game plays without waiting an hour). */
+  drawOnStart = true;
 
   constructor(private readonly links: DirectorLinks) {
     this.state = links.state ?? newDirector();
@@ -68,7 +72,7 @@ export class WorldDirector {
     if (host.busy()) return;
     const view = host.view();
     const hour = hourIndex(view.time);
-    if (this.lastHour < 0) this.lastHour = hour;
+    if (this.lastHour < 0) this.lastHour = this.drawOnStart ? hour - 1 : hour;
     if (hour !== this.lastHour && !this.queue.length) {
       this.lastHour = hour;
       this.drawNow(view);
@@ -92,6 +96,12 @@ export class WorldDirector {
     this.links.onState?.(this.state);
     this.queue.push(...step.events);
     return step.events;
+  }
+
+  /** A friend the story brought in: the director sends her home after `leaveAt` (game time). */
+  addGuest(girl: GirlId, leaveAt: number): void {
+    this.state = { ...this.state, guests: { ...this.state.guests, [girl]: leaveAt } };
+    this.links.onState?.(this.state);
   }
 
   /** Plays one event to its end. */
@@ -142,8 +152,12 @@ export class WorldDirector {
       if (pick !== 'yes') return;
     }
     await this.sisterLeaves(view, r);
-    const outcome = await host.startSession(req, this.links.hooksFor?.(req, view));
-    this.links.onOutcome?.(req, outcome);
+    await this.session(req, view);
+  }
+
+  private async session(req: SessionRequest, view: WorldView): Promise<void> {
+    const outcome = this.links.runSession ? await this.links.runSession(req, view) : await this.links.host.startSession(req, this.links.hooksFor?.(req, view));
+    if (outcome) this.links.onOutcome?.(req, outcome);
   }
 
   /** "Ugh, I'm out": the sister in the same room says it and leaves before anything starts. */
@@ -178,8 +192,7 @@ export class WorldDirector {
     const girls = fart.slice(0, then.girls).map((g) => g.id);
     const req: SessionRequest = { situation: then.situation, position: then.position, girls, ...(then.mode ? { mode: then.mode } : {}) };
     await this.sisterLeaves(view, r);
-    const outcome = await this.links.host.startSession(req, this.links.hooksFor?.(req, view));
-    this.links.onOutcome?.(req, outcome);
+    await this.session(req, view);
   }
 }
 
