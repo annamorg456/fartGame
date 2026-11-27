@@ -4,3 +4,4 @@ export { buildHouseDoc, gameFilm, GAME_SLUG, ROAM_DURATION, type HouseOptions, t
 export { rekey } from './cast.ts';
 export { FACE, LEAD, LiveSession, SESSION_DURATION, type SessionInput } from './session.ts';
 export { buildSniffScene, type SniffInput, type SniffScene } from './sniffScene.ts';
+export { buildTalkScene, type TalkInput, type TalkSet } from './talkScene.ts';

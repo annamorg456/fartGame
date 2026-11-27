@@ -11,6 +11,7 @@ import { enterRoam, registryReady, skipMinutes } from '../world/flow.ts';
 import { input } from '../world/input.ts';
 import { roamWorld } from '../world/roam.ts';
 import { abortSession, changeSession, startSession } from '../world/sessionFlow.ts';
+import { sceneHost } from '../world/sceneHost.ts';
 import { useSessionUi } from '../world/sessionRun.ts';
 import { game } from '../world/store.ts';
 import { captureFrame } from './capture.tsx';
@@ -83,6 +84,8 @@ export function installGameDevHooks(): void {
     sessionNow(req: Parameters<typeof startSession>[0]): void {
       void startSession(req);
     },
+    /** The scene host (lane LA's director's view of the scenes): view, busy, roamFart, startSession, playTalk, visit. */
+    host: sceneHost,
     /** Ends the running session at once (back to the house). */
     endSessionNow: abortSession,
     /** Applies a live change to the running session (position, join, turns, break, room). */
