@@ -58,6 +58,16 @@ export function installGameDevHooks(): void {
       const w = roamWorld();
       if (w) w.household.get(girl).goTo(activity, w.ctx(), minutes);
     },
+    /** Puts a girl straight into an activity (no walk): her spot, pose and props at once. Returns her stand spot. */
+    girlPlace(girl: GirlId, activity: ActivityId): { x: number; z: number } | null {
+      const w = roamWorld();
+      if (!w) return null;
+      const g = w.household.get(girl);
+      if (!g.present) return null;
+      const save = game.get().save;
+      const ok = g.settle(w.ctx(), activity, (save?.time ?? 0) + 60);
+      return ok ? { x: g.x, z: g.z } : null;
+    },
     /** A girl comes in through the front door (or leaves). */
     visit(girl: GirlId, arrive = true): Promise<void> | undefined {
       return roamWorld()?.household.visit(girl, arrive);
