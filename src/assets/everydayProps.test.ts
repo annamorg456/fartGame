@@ -17,7 +17,9 @@ const CLOSED = ['shoebox', 'pizza_box', 'microwave', 'washing_machine'];
 
 describe('Everyday & Absurd props (ATT3)', () => {
   it('has all 18 props with thumbnails, self-made or CC0', () => {
-    expect(everyday.filter((a) => !a.id.startsWith('prop.hollow_box'))).toHaveLength(18);
+    // Plus the films' cuff bench and seat boxes (the F45 snapshot), in the same category.
+    const FILM_PROPS = new Set(['prop.cuff_bench', 'prop.seat_box', 'prop.seat_box_chair']);
+    expect(everyday.filter((a) => !a.id.startsWith('prop.hollow_box') && !FILM_PROPS.has(a.id))).toHaveLength(18);
     for (const name of [...HOLLOW, ...SEATS, ...CLOSED]) {
       const asset = byId.get(`prop.${name}`);
       expect(asset, name).toBeDefined();
