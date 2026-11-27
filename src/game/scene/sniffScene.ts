@@ -104,11 +104,13 @@ function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sn
   t.attachAt(man, getUp, null, pose(approach, s.stand.yaw), 'clip.idle_breathing');
   t.lookAt(man, up(herAt, 0.95));
   sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
-  // She looks back over her right shoulder with a smirk.
-  t.keys(her.id, 'character.headTilt', [[sniff + 0.6, 0], [sniff + 1.1, 8], [react + 1.4, 8], [react + 1.9, 0]], 'smooth');
+  // She looks back over her right shoulder at him with a smirk: a half turn of her body toward the room (the
+  // cameras' side) and the look-at for her head, then back to what she was doing.
+  t.lookAt(her, man);
+  const turned = s.stand.yaw - 50;
+  t.turn(her, sniff + 0.6, sniff + 1.3, s.stand.yaw, turned);
+  t.turn(her, react + 1.2, react + 1.9, turned, s.stand.yaw);
   t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.8);
-  her.pose.torsoTwist = 0;
-  t.keys(her.id, 'character.torsoTwist', [[sniff + 0.6, 0], [sniff + 1.2, -24], [react + 1.4, -24], [react + 2.0, 0]], 'smooth');
   // The cameras: the room side is her right.
   const mid: Vec3 = [(herAt[0] + approach[0]) / 2, 0, (herAt[2] + approach[2]) / 2];
   const opening = cam('Sniff · the two of them', up(add(add(mid, right, 2.3), back, 0.9), 1.55), up(add(mid, back, 0.4), 0.95), 24);
@@ -150,16 +152,17 @@ function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: Sniff
   t.attachAt(man, getUp, null, pose(approach, 0), 'clip.idle_breathing');
   const herHip: Vec3 = [herX, 0.55, 1.62];
   t.lookAt(man, herHip);
-  // He leans in toward her (the sniff body), she looks at him.
-  const lean = hisX < herX ? -1 : 1;
+  // He leans in toward her (the sniff body), she looks at him. `dir`: the way from him to her along the couch.
+  const dir = herX > hisX ? 1 : -1;
   sniffAndReact(t, man, sniff, react, o.enjoy, 'sit');
   t.lookAt(her, man);
   t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.8);
   const mid: Vec3 = [(herX + hisX) / 2, 0, 1.75];
   const opening = cam('Sniff · the couch', [mid[0] + 0.4, 1.5, 4.3], [mid[0], 0.8, 1.9], 24);
   const two = cam('Sniff · side by side', [mid[0], 0.95, 3.0], [mid[0], 0.75, 1.65], 30);
-  const face = cam('Sniff · his face', [hisX - lean * 0.3, 1.0, 2.65], [hisX + lean * 0.05, 0.95, 1.7], 40);
-  const herFace = cam('Sniff · her smirk', [herX + lean * 0.35, 1.0, 2.7], [herX, 0.95, 1.72], 45);
+  // His face as he leans over to her: from beyond her, low, looking back at him.
+  const face = cam('Sniff · his face', [herX + dir * 0.5, 0.9, 2.5], [hisX + dir * 0.2, 0.82, 1.75], 38);
+  const herFace = cam('Sniff · her smirk', [hisX - dir * 0.2, 1.05, 2.7], [herX, 0.98, 1.72], 45);
   const wide = cam('Sniff · after', [mid[0] - 0.6, 1.6, 4.4], [mid[0], 0.9, 2.0], 22);
   t.cuts([
     { camera: opening, at: 0 },

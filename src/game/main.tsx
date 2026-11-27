@@ -17,8 +17,11 @@ import { editor } from '../app/editorStore.ts';
 import { GameApp } from './ui/GameApp.tsx';
 import { installInput } from './world/input.ts';
 import { installGameQuality } from './world/quality.ts';
+import { setCardCoverage } from '../character/materials/cutout.ts';
 
 installGameQuality();
+// Hair, brows and lashes as a plain cut-out: the real-time frame is single-sampled (no dithered card edges).
+setCardCoverage(false);
 void loadAssets();
 installAudioPlayback();
 installPresetLightSync();

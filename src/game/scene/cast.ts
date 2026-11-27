@@ -44,7 +44,8 @@ export function makeSophie(t: LongFilm, dress: DressLevel, stage: Stage): Charac
   c.underlayer = { top: 'bralette', bottom: 'cheeky', look: { color: '#e9a3b3' } };
   const worn = effectiveDress(dress, stage);
   if (worn === 'dressed') {
-    c.outfit = { items: [{ assetId: 'garment.tank', look: { color: '#f4f1ea' } }, { assetId: 'garment.shorts', look: { color: '#7d95b8' } }] };
+    // A rose tank (a white one rimmed with the fabric's grazing sheen read as a glowing outline) and denim shorts.
+    c.outfit = { items: [{ assetId: 'garment.tank', look: { color: '#d4687f' } }, { assetId: 'garment.shorts', look: { color: '#5f7fa6' } }] };
   } else if (worn === 'underwear') c.outfit = { items: [] };
   else c.outfit = { items: [], bare: ['under_lower'] };
   quiet(c);
