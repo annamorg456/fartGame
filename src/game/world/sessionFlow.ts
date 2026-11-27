@@ -65,6 +65,12 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
   }
 }
 
+/** Ends the running session now (dev hooks, the smoke check): the card, then back to the house. */
+export function abortSession(): void {
+  run?.finish('survived');
+  endSession();
+}
+
 /** One frame of the session (the world driver). */
 export function sessionFrame(dt: number): void {
   run?.frame(dt);
