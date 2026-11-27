@@ -124,10 +124,9 @@ function feed(w: World, view: WorldView, seed: number): void {
 /** Plays `days` days hour by hour from day 1, 00:00. */
 export function simulateDays(o: SimOptions): SimHour[] {
   const flags = [...unlocksUpTo(o.chapter), ...(o.flags ?? [])];
-  const w: World = {
-    time: 0, meter: 0, visits: {}, home: new Set(),
-    girls: Object.fromEntries(GIRL_IDS.map((id) => [id, { gas: 30, mood: GIRLS[id].mood.baseline, digesting: [], flavour: null }])) as Record<GirlId, GirlState>,
-  };
+  const girls = {} as Record<GirlId, GirlState>;
+  for (const id of GIRL_IDS) girls[id] = { gas: 30, mood: GIRLS[id].mood.baseline, digesting: [], flavour: null };
+  const w: World = { time: 0, meter: 0, visits: {}, home: new Set(), girls };
   let director: DirectorState = newDirector();
   const plans = new Map<string, DaySlot[]>();
   const out: SimHour[] = [];
