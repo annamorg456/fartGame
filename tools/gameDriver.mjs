@@ -1,6 +1,8 @@
 // Drives the game in one headless Chrome on the GPU with an in-process dev server (no HMR, no file watching), as
 // tools/filmStills.mjs does for the studio. Shared by the smoke check (tools/gameSmoke.mjs) and scripted visual
-// checks. Port 5190 (the game's); the server and the browser are closed by `close()`.
+// checks. The port and the Chrome profile come from the lane's environment (GAME_PORT, default 5190;
+// GAME_CHROME_PROFILE, default pass-out-chrome: docs/GAME_LANES.md). Every run holds the heavy-job lock
+// (tools/heavyLock.mjs) from the start until `close()`, so two lanes never run a browser at once.
 /* global window, document, requestAnimationFrame */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,26 +11,41 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { createServer } from 'vite';
+import { acquireHeavy } from './heavyLock.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Starts the server and the browser and opens game.html; resolves once `window.passOut` is there. */
-export async function startGame({ port = 5190, width = 1280, height = 720, log = true } = {}) {
-  const vite = await createServer({
-    root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error',
-    server: { port, strictPort: true, hmr: false, watch: null },
-  });
-  await vite.listen();
+export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, width = 1280, height = 720, log = true } = {}) {
+  const release = await acquireHeavy('the game in headless Chrome');
+  let vite;
+  try {
+    vite = await createServer({
+      root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error',
+      server: { port, strictPort: true, hmr: false, watch: null },
+    });
+    await vite.listen();
+  } catch (error) {
+    await vite?.close().catch(() => undefined);
+    release();
+    throw error;
+  }
   // A persistent profile in the temp folder keeps Chrome's GPU shader cache between runs (a fresh profile compiles
   // every shader of the house again, which takes minutes on an integrated GPU).
-  const browser = await chromium.launchPersistentContext(join(tmpdir(), 'pass-out-chrome'), {
+  const profile = join(tmpdir(), process.env.GAME_CHROME_PROFILE || 'pass-out-chrome');
+  const browser = await chromium.launchPersistentContext(profile, {
     channel: 'chrome', headless: true, viewport: { width, height },
     args: [`--use-angle=${process.env.PASS_OUT_ANGLE ?? 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
+  }).catch(async (error) => {
+    await vite.close().catch(() => undefined);
+    release();
+    throw error;
   });
   const close = async () => {
     await browser.close().catch(() => undefined);
     await vite.close().catch(() => undefined);
+    release();
   };
   try {
     const page = browser.pages()[0] ?? await browser.newPage();

@@ -35,8 +35,9 @@ export default defineConfig({
     },
   },
   server: {
-    // The game fork: 5190 (the studio uses 5180, its exports 5182 and 5183; 5173 is another local project).
-    port: 5190,
+    // The game fork: 5190 (the studio uses 5180, its exports 5182 and 5183; 5173 is another local project). A
+    // parallel lane sets its own port through GAME_PORT (docs/GAME_LANES.md).
+    port: Number(process.env.GAME_PORT) || 5190,
     strictPort: true,
     fs: { allow: [root, ...(workDir ? [workDir] : [])] },
   },
