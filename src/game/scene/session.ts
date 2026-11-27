@@ -14,12 +14,13 @@ import type { ShotSet } from '../../../tools/longFilms/shots.ts';
 import type { FartGirlId, GuyId, PositionId } from '../core/contracts.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
+import { bareSafe } from '../session/bareSafe.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from '../world/docEdit.ts';
 import { parkOthers } from './cast.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
 import { stageFor } from './stages/index.ts';
-import type { Stage } from './stages/types.ts';
+import { LENSES, type Stage } from './stages/types.ts';
 
 /**
  * The session timeline's length (s): longer than most sessions (1 to 3 minutes), short enough for the studio's
@@ -59,6 +60,8 @@ export class LiveSession {
   private readonly business: Business;
   private readonly r: Rand;
   private lastFart = 0;
+  /** The girl whose turn it is (set by a swap), else the stage's rider or first girl. */
+  private current: CharacterEntity | null = null;
 
   constructor(o: SessionInput) {
     const t = gameFilm('Pass Out · session', o.preset, SESSION_DURATION);
@@ -66,10 +69,10 @@ export class LiveSession {
     this.r = rand(o.seed);
     this.position = o.position ?? 'floor_facesit';
     const girls = o.girls?.length ? o.girls : [o.girl ?? 'sophie'];
-    this.stage = stageFor(this.position)({ t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION });
+    this.stage = stageFor(this.position, o.guys ?? [])({ t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION });
     parkOthers(t, girls, o.dress);
     this.man = this.stage.man;
-    this.shots = this.stage.shots;
+    this.shots = o.dress === 'bare' ? bareShots(this.stage) : this.stage.shots;
     this.opening = this.stage.opening;
     this.pov = this.stage.pov;
     t.cut(this.opening, 0, { force: true });
@@ -91,9 +94,20 @@ export class LiveSession {
     return this.stage.girls[0]!;
   }
 
-  /** The girl on him now (face-sits), or the first girl. */
+  /** The girl whose turn it is: the last swap's, else the girl on him (face-sits), else the first girl. */
   get active(): CharacterEntity {
-    return this.stage.rider ?? this.stage.girls[0]!;
+    return this.current ?? this.stage.rider ?? this.stage.girls[0]!;
+  }
+
+  /** His share of a girl's fart: all of it when she is on him, some when she sits on the other guy beside him. */
+  stinkShare(girl: CharacterEntity): number {
+    const v = this.stage.victimOf?.(girl);
+    return !v || v.man === this.man ? 1 : 0.35;
+  }
+
+  /** The stage can change who is on him (turns). */
+  get canSwap(): boolean {
+    return !!this.stage.swap;
   }
 
   /** Runs kit writes against the live document (the builder points at the edit's draft while `fn` runs). */
@@ -138,15 +152,18 @@ export class LiveSession {
       const look = this.business.look(girl, b);
       if (look.before) t.expression(girl, look.before[0], b.t - 0.1 - look.before[2], look.before[2], look.before[1]);
       if (look.after) t.expression(girl, look.after[0], b.t + look.after[3], look.after[2], look.after[1]);
-      const ctx = { posture: st.posture, rider: st.rider, riderY: st.riderY };
-      t.noteAnswer(this.man, b, st.rider);
-      if (answer === 'gag' || answer === 'protest' || answer === 'tapout') {
+      // The man under her (the board game has two), else him.
+      const v = st.victimOf?.(girl) ?? { man: this.man, rider: st.rider, riderY: st.riderY };
+      const ctx = { posture: st.posture, rider: v.rider, riderY: v.riderY };
+      t.noteAnswer(v.man, b, v.rider);
+      if (st.react) st.react(b, event, answer);
+      else if (answer === 'gag' || answer === 'protest' || answer === 'tapout') {
         // The user's rule: he sniffs first, then the reaction.
         const sniff = b.t + LongFilm.reach(b) - 0.9;
-        t.expression(this.man, 'expr_sniff', sniff, 1.0, 0.85);
-        t.voice(this.man, 'sniff', sniff + 0.3, 0.6);
-        this.reactions.react(this.man, { ...b, t: Math.round((b.t + 1.1) * 1000) / 1000 }, event, ctx, answer);
-      } else this.reactions.react(this.man, b, event, ctx, answer);
+        t.expression(v.man, 'expr_sniff', sniff, 1.0, 0.85);
+        t.voice(v.man, 'sniff', sniff + 0.3, 0.6);
+        this.reactions.react(v.man, { ...b, t: Math.round((b.t + 1.1) * 1000) / 1000 }, event, ctx, answer);
+      } else this.reactions.react(v.man, b, event, ctx, answer);
       st.settle?.(b.t - 1);
       try {
         this.coverage.coverBeat(b, this.shots, { prev: this.lastFart, next });
@@ -166,6 +183,7 @@ export class LiveSession {
     const st = this.stage;
     const g = typeof girl === 'string' ? st.girls.find((c) => c.name.toLowerCase() === girl) : girl;
     if (!g || !st.swap) return;
+    this.current = g;
     this.write(() => {
       st.swap!(g, at);
       this.t.cut(this.shots.wide, at - 0.3, { force: true });
@@ -199,6 +217,24 @@ export class LiveSession {
   cutTo(camera: CameraEntity, at: number): void {
     this.write(() => this.t.cut(camera, at, { force: true }));
   }
+}
+
+/**
+ * The film camera rule with Bare: the stage's lenses that would see a girl's front below the shoulders are dropped (the
+ * wide and his face are always kept: every stage places them beside or behind her; a warning if one is not).
+ */
+function bareShots(stage: Stage): ShotSet {
+  const hers = stage.bare ?? [];
+  if (!hers.length) return stage.shots;
+  const out: ShotSet = { ...stage.shots };
+  for (const [role, c] of Object.entries(stage.shots) as Array<[keyof ShotSet, CameraEntity | CameraEntity[] | undefined]>) {
+    if (!c || Array.isArray(c)) continue;
+    const lens = LENSES.get(c);
+    if (!lens || hers.every((h) => bareSafe(lens, h))) continue;
+    if (role === 'wide' || role === 'face') console.warn(`session camera ${c.name} sees her front (kept: a must-have role)`);
+    else delete out[role];
+  }
+  return out;
 }
 
 export type { Vec3 };

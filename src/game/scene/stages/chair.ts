@@ -9,13 +9,16 @@ import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { EAT_CLIP } from '../../data/activities.ts';
 import { makeGirl, makeHim } from '../cast.ts';
-import { cam16, type Stage, type StageInput } from './types.ts';
+import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
-/** The stools (where the west and east chairs stood, the table between them): position and the way she faces. */
+/**
+ * The stools (where the chairs stood): the west side first, so two girls sit side by side facing east (the cameras on
+ * the west side see both from behind or beside), a third and fourth across the table.
+ */
 const STOOLS: ReadonlyArray<{ chair: string; at: Vec3; yaw: number }> = [
   { chair: 'Dining chair (west 1)', at: [-2.42, 0, -3.95], yaw: 90 },
-  { chair: 'Dining chair (east 1)', at: [-0.88, 0, -3.95], yaw: -90 },
   { chair: 'Dining chair (west 2)', at: [-2.42, 0, -3.05], yaw: 90 },
+  { chair: 'Dining chair (east 1)', at: [-0.88, 0, -3.95], yaw: -90 },
   { chair: 'Dining chair (east 2)', at: [-0.88, 0, -3.05], yaw: -90 },
 ];
 /** She sits this far back on her stool (m): her bottom over its back edge, against his face. */
@@ -61,7 +64,7 @@ export function chairStage(o: StageInput): Stage {
       man.transform.position = [...knees];
     }
     t.attachAt(man, at, a, pose(knees, s.yaw), 'clip.all_fours');
-    t.lookAt(man, add(s.at, [0, 0.5, 0]));
+    t.lookAt(cur(t, man), add(s.at, [0, 0.5, 0]));
   };
   kneelBehind(0, 0);
   const shots = cameras(t, 0);
@@ -69,6 +72,7 @@ export function chairStage(o: StageInput): Stage {
   const stage: Stage = {
     man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, 0), posture: 'sitting', rider: null, riderY: 0,
     focus: add(STOOLS[0]!.at, facing(STOOLS[0]!.yaw), -0.2), after: { x: -3.4, z: -2.2, yaw: 90 }, afterActivity: 'eat',
+    bare: girls.map((_, i) => ({ at: add(STOOLS[i % STOOLS.length]!.at, [0, 0.5, 0]), facing: facing(STOOLS[i % STOOLS.length]!.yaw), shoulderY: 1.0 })),
     swap: (g, at) => {
       const i = girls.indexOf(g);
       if (i < 0 || g === rider) return;

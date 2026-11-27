@@ -72,7 +72,7 @@ export class SessionRun implements SessionTalkHost {
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
     this.girls = req.girls.map((id) => ({ id, gas: save.girls[id].gas, used: 0 }));
-    this.turns = this.girls.length > 1;
+    this.turns = this.girls.length > 1 && live.canSwap;
   }
 
   get rng(): Rand {
@@ -181,6 +181,7 @@ export class SessionRun implements SessionTalkHost {
 
   /** The next girl with gas (turns, or the current one ran out): true when there is one (her turn now). */
   private nextWithGas(): boolean {
+    if (!this.live.canSwap) return false;
     for (let k = 1; k <= this.girls.length; k++) {
       const i = (this.turn + k) % this.girls.length;
       if (i === this.turn || outOfGas(this.girls[i]!.gas)) continue;
@@ -230,10 +231,10 @@ export class SessionRun implements SessionTalkHost {
     this.pending = [];
     for (const id of req.girls) if (!this.girls.some((g) => g.id === id)) this.girls.push({ id, gas: save.girls[id].gas, used: 0 });
     this.req = req;
-    this.turns = this.girls.length > 1;
     const order = [this.current.id, ...this.girls.map((g) => g.id).filter((id) => id !== this.current.id)];
     this.live = this.rebuild({ ...req, girls: order });
     this.turn = this.girls.findIndex((g) => g.id === order[0]);
+    this.turns = this.girls.length > 1 && this.live.canSwap;
     if (this.pov) this.togglePov();
     this.start();
   }
@@ -255,7 +256,7 @@ export class SessionRun implements SessionTalkHost {
     const flavour = save.girls[girl.id].flavour;
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
-    const stink = stinkOf(zone, this.position, food, runIndex - 1);
+    const stink = stinkOf(zone, this.position, food, runIndex - 1) * this.live.stinkShare(this.live.active);
     const queued = this.pending.reduce((s, p) => s + meterGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + meterGain(stink, save.tolerance);
     const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);

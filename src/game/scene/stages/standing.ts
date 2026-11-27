@@ -7,7 +7,7 @@ import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
-import { cam16, type Stage, type StageInput } from './types.ts';
+import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** Her spot (facing +Z, the south window), his knees behind her. */
 const HER: Vec3 = [-3.3, 0, 3.6];
@@ -34,7 +34,7 @@ export function standingStage(o: StageInput): Stage {
     }
     t.attachAt(her, at, null, pose(HER, 0), 'clip.stand_hips_back');
     t.place(her, at, HER, 0);
-    t.lookAt(her, [-3.3, 1.5, 6.5]);
+    t.lookAt(cur(t, her), [-3.3, 1.5, 6.5]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
     const spot: Vec3 = [WAIT[0] + slot * 0.6, 0, WAIT[2] - slot * 0.3];
@@ -66,6 +66,7 @@ export function standingStage(o: StageInput): Stage {
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'sitting', rider: null, riderY: 0,
     focus: [HER[0], 0.95, HIS_KNEES[2] + 0.2], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',
+    bare: [{ at: [HER[0], 0.9, HER[2]], facing: [0, 0, 1], shoulderY: 1.3 }],
     swap: (g, at) => {
       if (g === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);

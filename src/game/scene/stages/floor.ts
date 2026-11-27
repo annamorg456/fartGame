@@ -54,6 +54,7 @@ export function floorStage(o: StageInput): Stage {
   const stage: Stage = {
     man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her), posture: 'lying', rider, riderY,
     focus: FACE, after: { x: -4.3, z: 2.55, yaw: 180 }, afterActivity: 'tv',
+    bare: [{ at: [FACE[0] + 0.07, 0.35, FACE[2]], facing: [-1, 0, 0], shoulderY: 0.85 }],
     settle: (from) => settle(t.doc, rider, man, riderY, from, settled),
     swap: (g, at) => {
       if (g === rider) return;

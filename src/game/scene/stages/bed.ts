@@ -9,7 +9,8 @@ import { faceSit } from '../../../../tools/partyFilm/attach.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
-import { cam16, type Stage, type StageInput } from './types.ts';
+import { LongFilm } from '../../../../tools/longFilms/kit.ts';
+import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** His face on the pillow (lie_left; the trio film's), her seat height on a bed. */
 const FACE: Vec3 = [-1.05, 0.78, 2.57];
@@ -37,7 +38,7 @@ export function bedStage(o: StageInput): Stage {
     }
     t.attachAt(her, at, seat, pose([0.35, 0, 1.7], 180), 'clip.sit_couch');
     t.keys(her.id, 'attachment.offset.y', [[at, BED_RIDER]]);
-    t.lookAt(her, [0.6, 0.7, 2.57]);
+    t.lookAt(cur(t, her), [0.6, 0.7, 2.57]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
     const spot: Vec3 = [WAIT[0] + slot * 0.7, 0, WAIT[2]];
@@ -60,6 +61,7 @@ export function bedStage(o: StageInput): Stage {
   const stage: Stage = {
     man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider, riderY: BED_RIDER - 0.04,
     focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
+    bare: [{ at: [-0.98, 0.85, 2.57], facing: [1, 0, 0], shoulderY: 1.28 }],
     settle: (from) => settle(t.doc, rider, man, BED_RIDER - 0.04, from, settled),
     swap: (g, at) => {
       if (g === rider) return;
@@ -129,5 +131,22 @@ export function dutchOvenStage(o: StageInput): Stage {
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'lying', rider: null, riderY: 0,
     focus: HIP, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
+    // Lying on his front with his cheek on her hip (the reactions' lying moves are for a man on his back): his face,
+    // a sniff, his voice, as the film writes them. He sniffs first.
+    react: (b, event, answer) => {
+      const at = b.t + LongFilm.reach(b) - 0.6;
+      t.expression(man, 'expr_sniff', at, 1.1, 0.9);
+      t.smellBody(man, 'sniff', at, event, { family: 'lie_front', scale: 0.8, length: 2.2 });
+      t.voice(man, 'sniff', at + 0.3, 0.6);
+      const after = at + 1.2;
+      if (answer === 'enjoy') {
+        t.expression(man, 'expr_relief', after, 2.0, 0.8);
+        t.voice(man, 'mmm', after + 0.3, 0.6);
+      } else if (answer === 'gag' || answer === 'protest' || answer === 'tapout') {
+        t.expression(man, 'expr_stink_shut', after, answer === 'tapout' ? 3.4 : 2.6, 0.95);
+        t.smellBody(man, 'notice', after, event, { family: 'lie_front', scale: 1.0, length: 2.2 });
+        t.voice(man, answer === 'protest' ? 'disgust' : 'cough', after + 0.5, 0.6);
+      } else if (answer === 'none') t.expression(man, 'expr_eyes_closed', after, 1.6, 0.6);
+    },
   };
 }

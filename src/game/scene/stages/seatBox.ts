@@ -10,7 +10,7 @@ import { DEFAULT_FIT } from '../../../interaction/fit/layer.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
-import { cam16, type Stage, type StageInput } from './types.ts';
+import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** The film's chair spot (the bedroom), and the game's (the game room, facing the TV on the south wall). */
 const FILM_CHAIR: Vec3 = [3.0, 0, 2.3];
@@ -45,13 +45,14 @@ export function seatBoxStage(o: StageInput): Stage {
   const seat = createAttachment({ type: 'object', id: chair.id }, 'sit', { position: HER_SEAT, normal: [0, 1, 0], forward: [-1, 0, 0] });
   const sitOn = (her: CharacterEntity, at: number): void => {
     // Her legs as the clip has them (knees apart, feet flat outside the bench).
-    her.fit = { ...DEFAULT_FIT, ...her.fit, enabled: false, arms: 'off' };
+    const h = cur(t, her);
+    h.fit = { ...DEFAULT_FIT, ...h.fit, enabled: false, arms: 'off' };
     if (at < 0.05) {
       her.attachment = structuredClone(seat);
       her.pose.clipId = 'clip.sit_knees_apart';
     }
     t.attachAt(her, at, { ...seat, clipId: 'clip.sit_knees_apart' }, pose(STAND, 0), 'clip.sit_knees_apart');
-    t.lookAt(her, [6.3, 0.9, -1.06]);
+    t.lookAt(h, [6.3, 0.9, -1.06]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
     const spot: Vec3 = [WAIT[0] - slot * 0.7, 0, WAIT[2]];
@@ -73,6 +74,7 @@ export function seatBoxStage(o: StageInput): Stage {
   const stage: Stage = {
     man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'headbox', rider: null, riderY: 0,
     focus: g([3.0, 0.42, 2.38]), after: { x: 5.2, z: -2.2, yaw: 180 }, afterActivity: 'game_desk',
+    bare: [{ at: [CHAIR[0], 0.45, CHAIR[2]], facing: [0, 0, 1], shoulderY: 1.0 }],
     // No arm moves for a man whose wrists are cuffed: every Upper and Additive block but the cuffs' goes.
     settle: () => {
       const layers = t.doc.timeline.tracks[man.id]?.layers;

@@ -6,10 +6,11 @@ import { DEFAULT_LIFE } from '../../animation/life/settings.ts';
 import { BROWN_EYES } from '../../character/head/params.ts';
 import type { CharacterEntity, SceneDoc, Vec3 } from '../../document/types.ts';
 import type { LongFilm } from '../../../tools/longFilms/kit.ts';
-import { GIRL_IDS, type GirlId } from '../core/contracts.ts';
+import { GIRL_IDS, type GirlId, type GuyId } from '../core/contracts.ts';
 import { effectiveDress, type Stage } from '../core/dress.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
-import { FACE_PRESETS, GIRL_ENTITY, HIM_ID } from '../data/cast.ts';
+import { FACE_PRESETS, GIRL_ENTITY, GUY_ENTITY, HIM_ID } from '../data/cast.ts';
+import { GUY_LOOKS } from '../data/guyLooks.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { FRONT_DOOR } from '../data/house.ts';
 import { hisFields } from '../data/hisLook.ts';
@@ -64,6 +65,22 @@ export function makeGirl(t: LongFilm, id: GirlId, dress: DressLevel, stage: Stag
   else c.outfit = { items: [], bare: ['under_lower'] };
   quiet(c);
   fixId(t.doc, c, GIRL_ENTITY[id]);
+  return c;
+}
+
+/** Another guy (Luca, Marco): his cast preset, light skin, brown eyes, a short cut; his underwear in sessions. */
+export function makeGuy(t: LongFilm, id: GuyId, dress: DressLevel, stage: Stage): CharacterEntity {
+  const look = GUY_LOOKS[id];
+  const c = t.character(look.preset, { name: look.name, offset: look.offset });
+  c.body = { ...c.body, age: Math.min(c.body.age, 0.15) };
+  c.head = { ...c.head, eyes: BROWN_EYES, skin: look.skin };
+  c.hair = { ...c.hair, styleId: look.hair, color: look.hairColor };
+  c.underlayer = { bottom: 'boxer_briefs', look: { color: look.underwearColor } };
+  c.outfit = effectiveDress(dress, stage) === 'dressed'
+    ? { items: [{ assetId: 'garment.tshirt', look: { color: look.shirt } }, { assetId: 'garment.jeans' }] }
+    : { items: [] };
+  quiet(c);
+  fixId(t.doc, c, GUY_ENTITY[id]);
   return c;
 }
 

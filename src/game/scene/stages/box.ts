@@ -7,7 +7,7 @@ import type { CameraEntity, CharacterEntity, PropEntity, Vec3 } from '../../../d
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
-import { cam16, type Stage, type StageInput } from './types.ts';
+import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 const BOX_AT: Vec3 = [3.3, 0, 2.9];
 /** The hole in the lid (8 cm toward his neck, −X) and his face under it. */
@@ -35,7 +35,7 @@ export function boxStage(o: StageInput): Stage {
     }
     t.attachAt(her, at, seat, pose(STAND, 0), 'clip.sit_couch');
     t.keys(her.id, 'attachment.offset.y', [[at, 0]]);
-    t.lookAt(her, [3.2, 1.0, 4.8]);
+    t.lookAt(cur(t, her), [3.2, 1.0, 4.8]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
     const spot: Vec3 = [WAIT[0] + slot * 0.65, 0, WAIT[2]];
@@ -57,6 +57,7 @@ export function boxStage(o: StageInput): Stage {
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov: null, posture: 'headbox', rider: null, riderY: 0, box,
     focus: FACE, after: { x: 2.4, z: 4.3, yaw: 90 }, afterActivity: 'phone',
+    bare: [{ at: [HOLE[0], 0.47, HOLE[2]], facing: [0, 0, 1], shoulderY: 0.95 }],
     swap: (g, at) => {
       if (g === current) return;
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
