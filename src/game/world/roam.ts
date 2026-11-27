@@ -43,7 +43,8 @@ export interface RoamWorld {
 
 let world: RoamWorld | null = null;
 const eye = new Vector3();
-/** The girls hidden because the lens is inside them (shown again as soon as it is not, or when free roam stops). */
+/** The girls hidden because the lens is inside them or they block the view of him (shown again as soon as they do not, or
+ * when free roam stops). */
 const hiddenAtLens = new Set<string>();
 
 function hideAtLens(ids: readonly string[]): void {
@@ -115,7 +116,7 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
     collide: (from, to) => clearDistance(doc, w.registry, from, to),
     bodies: w.bodies(),
   });
-  hideAtLens(w.camera.inside);
+  hideAtLens(w.camera.blocking);
   if (save) {
     w.lights.frame(dt, timeOfDay(save.time), { x: cam.position.x, z: cam.position.z });
     periodFrame(save.time);

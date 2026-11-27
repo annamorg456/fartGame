@@ -1,7 +1,7 @@
 // The free-roam camera (docs/GAME_PLAN.md §10): third person behind him (orbited by the mouse, pulled in where a wall
-// or a big piece of furniture is between him and the lens, never left inside a body: a girl the lens cannot get out
-// of, one passing right behind him, is named in `inside` so the world hides her for that frame), or POV at his eyes
-// (V) with a gentle head bob while walking. Writes the R3F default camera every frame.
+// or a big piece of furniture is between him and the lens, and in front of a girl walking between them; a girl the
+// lens still cannot get clear of, one passing right behind him, is named in `blocking` so the world hides her for those
+// frames), or POV at his eyes (V) with a gentle head bob while walking. Writes the R3F default camera every frame.
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { forwardOf, rightOf } from './player.ts';
 
@@ -17,10 +17,13 @@ const SHOULDER = 0.34;
 const SIDE_GAP = 0.12;
 /** A girl this close to the lens (m, floor distance), below her head, has the lens inside her. */
 const INSIDE = 0.32;
+/** A girl this close to the line from the lens to his chest (m, from her centre), below her head there, is in the way. */
+const SIGHT = 0.28;
+const CHEST_Y = 1.2;
 const SENSITIVITY = 0.0026;
 
 export interface Body {
-  /** Her entity (hidden while the lens is inside her). */
+  /** Her entity (hidden while the lens is inside her or she blocks the view of him). */
   id?: string;
   x: number;
   z: number;
@@ -41,6 +44,15 @@ export interface CameraInputs {
   bodies: readonly Body[];
 }
 
+/** Whether a body stands in the line from `a` (his chest) to `b` (the lens): within `radius` of it, below her head there. */
+function inLine(body: Body, a: Vector3, b: Vector3, radius: number): boolean {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const len2 = dx * dx + dz * dz;
+  const t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((body.x - a.x) * dx + (body.z - a.z) * dz) / len2));
+  return a.y + (b.y - a.y) * t < body.height && Math.hypot(a.x + dx * t - body.x, a.z + dz * t - body.z) < radius;
+}
+
 export class GameCamera {
   mode: CamMode = 'third';
   /** Facing (rad, 0 = +Z) and pitch (rad; third person: up is the lens higher, looking down). */
@@ -49,9 +61,10 @@ export class GameCamera {
   povPitch = -0.08;
   private dist = DIST;
   private bobTime = 0;
-  /** The bodies the lens is inside this frame (their ids). */
-  inside: string[] = [];
+  /** The bodies the lens is inside of or that stand between it and him this frame (their ids): hidden by the world. */
+  blocking: string[] = [];
   private readonly head = new Vector3();
+  private readonly chest = new Vector3();
   private readonly pivot = new Vector3();
   private readonly want = new Vector3();
   private readonly look = new Vector3();
@@ -78,7 +91,9 @@ export class GameCamera {
     else this.applyThird(cam, dt, o);
     cam.updateMatrixWorld();
     const lens = cam.position;
-    this.inside = this.mode === 'pov' ? [] : o.bodies.filter((b) => b.id && lens.y < b.height && Math.hypot(lens.x - b.x, lens.z - b.z) < INSIDE).map((b) => b.id!);
+    this.blocking = this.mode === 'pov' ? [] : o.bodies
+      .filter((b) => b.id && ((lens.y < b.height && Math.hypot(lens.x - b.x, lens.z - b.z) < INSIDE) || inLine(b, this.chest, lens, SIGHT)))
+      .map((b) => b.id!);
   }
 
   private applyThird(cam: PerspectiveCamera, dt: number, o: CameraInputs): void {
@@ -89,15 +104,16 @@ export class GameCamera {
     this.want.set(o.x + r.x * (SHOULDER + SIDE_GAP), PIVOT_Y, o.z + r.z * (SHOULDER + SIDE_GAP));
     const side = Math.max(0, Math.min(SHOULDER, o.collide(this.head, this.want) - SIDE_GAP));
     this.pivot.set(o.x + r.x * side, PIVOT_Y, o.z + r.z * side);
+    this.chest.set(this.pivot.x, CHEST_Y, this.pivot.z);
     const f = forwardOf(this.yaw);
     const cp = Math.cos(this.pitch);
     const dir = new Vector3(-f.x * cp, Math.sin(this.pitch), -f.z * cp);
     this.want.copy(this.pivot).addScaledVector(dir, DIST);
     let clear = Math.min(DIST, o.collide(this.pivot, this.want) - 0.2);
-    // Out of every body: pull in along the ray until the lens is clear of them.
+    // Out of every body and in front of any girl between the lens and him: pull in along the ray until clear.
     for (let d = clear; d > MIN_DIST; d -= 0.1) {
       const p = this.want.copy(this.pivot).addScaledVector(dir, d);
-      if (!o.bodies.some((b) => p.y < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius)) break;
+      if (!o.bodies.some((b) => (p.y < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius) || inLine(b, this.chest, p, SIGHT))) break;
       clear = d - 0.1;
     }
     clear = Math.max(MIN_DIST, clear);
