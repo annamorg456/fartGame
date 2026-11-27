@@ -126,6 +126,7 @@ function diffStats(prev: SaveState, next: SaveState): void {
   const b = next.stats;
   if (b.sniffs > a.sniffs) noteForStory({ kind: 'sniff' });
   if (b.fed > a.fed) noteForStory({ kind: 'fed', girl: 'sophie' });
+  if (Math.floor(next.time / 1440) > Math.floor(prev.time / 1440)) noteForStory({ kind: 'day' });
   if (b.sessions > a.sessions) {
     noteForStory({ kind: 'session', outcome: b.faints > a.faints ? 'fainted' : 'survived', situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] });
   }
