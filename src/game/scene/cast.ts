@@ -7,7 +7,8 @@ import type { CharacterEntity, SceneDoc } from '../../document/types.ts';
 import type { LongFilm } from '../../../tools/longFilms/kit.ts';
 import { effectiveDress, type Stage } from '../core/dress.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
-import { BODY_PRESETS, FACE_PRESETS, HIS_SKIN } from '../data/cast.ts';
+import { FACE_PRESETS } from '../data/cast.ts';
+import { hisFields } from '../data/hisLook.ts';
 
 /** Renames an entity id everywhere in a document (fresh builds only: ids are 12-character hashes, unique in it). */
 export function rekey(doc: SceneDoc, from: string, to: string): SceneDoc {
@@ -26,19 +27,10 @@ function quiet(c: CharacterEntity): void {
   c.life = { ...DEFAULT_LIFE, fidgets: false, speakers: true };
 }
 
-/** Him: a library man's face, the picked body, light skin, brown eyes, a short cut, his underwear. */
+/** Him: a library man's face, the picked body, light skin, brown eyes, a short cut, his underwear (data/hisLook.ts). */
 export function makeHim(t: LongFilm, look: HisLook, dress: DressLevel, stage: Stage): CharacterEntity {
-  const face = FACE_PRESETS[Math.max(0, Math.min(FACE_PRESETS.length - 1, Math.round(look.face)))]!;
-  const c = t.character(face, { name: look.name || 'You', offset: 0.3 });
-  const bodySource = t.character(BODY_PRESETS[look.body], { name: 'body', offset: 0 });
-  c.body = { ...bodySource.body, age: Math.min(bodySource.body.age, 0.15) };
-  removeEntity(t.doc, bodySource.id);
-  c.head = { ...c.head, skin: HIS_SKIN, eyes: BROWN_EYES };
-  c.hair = { ...c.hair, styleId: look.hair === 'side_part' ? 'hair.side_part' : 'hair.short', color: look.hairColor };
-  c.underlayer = { bottom: look.underwear, look: { color: look.underwearColor } };
-  c.outfit = effectiveDress(dress, stage) === 'dressed'
-    ? { items: [{ assetId: 'garment.tshirt', look: { color: '#5b6b7d' } }, { assetId: 'garment.sweatpants', look: { color: '#3b3f46' } }] }
-    : { items: [] };
+  const c = t.character(FACE_PRESETS[Math.max(0, Math.min(FACE_PRESETS.length - 1, Math.round(look.face)))]!, { name: look.name || 'You', offset: 0.3 });
+  Object.assign(c, hisFields(look, dress, stage));
   quiet(c);
   return c;
 }

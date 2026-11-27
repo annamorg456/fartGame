@@ -1,0 +1,187 @@
+// The game's smoke check (GAME_BATCHES.md S1 step 9): `npm run game:smoke`. Plays the core loop in headless Chrome on
+// the GPU (tools/gameDriver.mjs): the title, the creator, free roam (walking, POV), the fridge and feeding her, a forced
+// fart and the Sniff cut scene, "want more?", a floor face-sit session with the bar pressed until he faints, the
+// faint and the result card, and back to the house. Screenshots go to game-runner/shots/S1/ (look at them); a page
+// error or a step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every
+// shader (several minutes); later runs reuse Chrome's shader cache.
+import { join } from 'node:path';
+import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
+
+const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'S1');
+const t0 = Date.now();
+const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
+const steps = [];
+let failed = null;
+
+const g = await startGame({ log: false });
+const { page } = g;
+page.on('pageerror', (e) => log('PAGE ERROR', String(e).slice(0, 400)));
+const state = () => page.evaluate(() => window.passOut.state());
+const waitFor = async (what, fn, arg, timeout = 120_000) => {
+  try {
+    await page.waitForFunction(fn, arg, { timeout, polling: 250 });
+  } catch (e) {
+    throw new Error(`never happened: ${what} (${String(e).split('\n')[0]})`);
+  }
+};
+const step = async (name, run) => {
+  log('step:', name);
+  await run();
+  steps.push(name);
+};
+const snap = async (name) => log('shot', await shot(page, OUT, name));
+
+try {
+  await step('title', async () => {
+    await waitFor('the title', () => window.passOut.state().phase === 'title', undefined, 600_000);
+    await sleep(800);
+    await snap('s01-title');
+  });
+
+  await step('creator', async () => {
+    await page.click('[data-testid="new-game"]');
+    await waitFor('the creator', () => window.passOut.state().phase === 'creator');
+    await page.fill('[data-testid="creator-name"]', 'Theo');
+    await page.click('text=Face 2');
+    await page.click('text=Side part');
+    await page.click('text=Built');
+    await page.click('[data-testid="tol-average"]');
+    await page.click('[data-testid="dress-dressed"]');
+    await waitLoaded(page, { quietMs: 3000 });
+    await sleep(1500);
+    await snap('s02-creator');
+  });
+
+  await step('free roam', async () => {
+    await page.click('[data-testid="creator-start"]');
+    await waitFor('free roam', () => window.passOut.state().phase === 'roam', undefined, 900_000);
+    await waitLoaded(page);
+    log('fps (free roam, idle):', await measureFps(page, 3000));
+    await snap('s03-roam');
+  });
+
+  await step('walk and POV', async () => {
+    await page.evaluate(() => window.passOut.input.hold('KeyW', true));
+    await sleep(1800);
+    await snap('s04-walk');
+    await page.evaluate(() => window.passOut.input.hold('KeyW', false));
+    log('fps (walking):', await measureFps(page, 1500));
+    await page.evaluate(() => window.passOut.input.press('KeyV'));
+    await sleep(900);
+    await snap('s05-pov');
+    await page.evaluate(() => window.passOut.input.press('KeyV'));
+    await sleep(400);
+    const s = await state();
+    if (s.camMode !== 'third') throw new Error('V did not switch back to third person');
+  });
+
+  await step('fridge and feeding', async () => {
+    await page.evaluate(() => { window.passOut.stock('beans'); window.passOut.teleport(-7.0, -3.6, 200); });
+    await sleep(600);
+    await waitFor('the fridge prompt', () => window.passOut.state().prompt?.label === 'Open the fridge');
+    await page.evaluate(() => window.passOut.input.press('KeyE'));
+    await waitFor('the fridge menu', () => window.passOut.state().fridgeOpen);
+    await sleep(300);
+    await snap('s06-fridge');
+    await page.click('[data-testid="food-beans"]');
+    await waitFor('carrying the beans', () => window.passOut.state().carrying === 'beans');
+    const her = (await state()).sophie;
+    await page.evaluate((h) => window.passOut.teleport(h.x + 0.9, h.z + 0.7, 230), her);
+    await waitFor('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give'));
+    await page.evaluate(() => window.passOut.input.press('KeyE'));
+    await waitFor('the beans eaten', () => window.passOut.state().carrying === null && window.passOut.state().save.sophie.digesting.length > 0);
+    await sleep(1800);
+    await snap('s07-eating');
+    // Three hours pass: the beans' gas arrives.
+    await page.evaluate(() => window.passOut.skip(185));
+    const gas = (await state()).save.sophie.gas;
+    log('her gas after digesting:', gas.toFixed(1));
+    if (gas < 50) throw new Error(`the beans did not digest (gas ${gas})`);
+  });
+
+  await step('a fart and the Sniff cut scene', async () => {
+    // Wait for her to be busy with an activity, then stand a few metres from her.
+    await waitFor('her activity', () => window.passOut.state().sophie.state === 'doing', undefined, 120_000);
+    const her = (await state()).sophie;
+    await page.evaluate((h) => window.passOut.teleport(h.x + 1.6, h.z + 1.4, 225), her);
+    await sleep(500);
+    await page.evaluate(() => window.passOut.forceFart());
+    await waitFor('the Sniff prompt', () => window.passOut.state().prompt?.kind === 'sniff');
+    await sleep(700);
+    await snap('s08-sniff-prompt');
+    await page.click('[data-testid="sniff-button"]');
+    await waitFor('the cut scene', () => window.passOut.state().phase === 'cutscene', undefined, 60_000);
+    await waitLoaded(page, { quietMs: 1500 });
+    const marks = [[1.0, 's09-cut-walk'], [3.6, 's10-cut-kneel'], [5.3, 's11-cut-sniff'], [6.6, 's12-cut-smirk']];
+    for (const [t, name] of marks) {
+      await waitFor(`cut scene at ${t} s`, (x) => window.passOut.playback.get().time >= x || window.passOut.state().phase !== 'cutscene', t, 60_000);
+      await snap(name);
+    }
+    await waitFor('want more?', () => !!window.passOut.state().dialog, undefined, 60_000);
+    await sleep(1500);
+    await snap('s13-want-more');
+  });
+
+  await step('the session', async () => {
+    await page.click('[data-testid="choice-yes"]');
+    await waitFor('the session', () => window.passOut.state().phase === 'session', undefined, 60_000);
+    await waitLoaded(page, { quietMs: 1500 });
+    await snap('s14-session-start');
+    let presses = 0;
+    let shotBeat = false;
+    const deadline = Date.now() + 240_000;
+    while (Date.now() < deadline) {
+      const ui = await page.evaluate(() => window.passOut.session());
+      const phase = await page.evaluate(() => window.passOut.state().phase);
+      if (phase !== 'session' || ui.phase === 'faint' || ui.phase === 'done') break;
+      if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.035) {
+        await page.evaluate(() => window.passOut.input.press('Space'));
+        presses++;
+        log('bar press', presses, 'meter', ui.meter.toFixed(1), 'gas', ui.gas.toFixed(1));
+        if (!shotBeat) {
+          await sleep(200);
+          await snap('s15-bar-hit');
+          await sleep(2600);
+          await snap('s16-beat-fart');
+          await sleep(1700);
+          await snap('s17-beat-sniff');
+          shotBeat = true;
+        }
+        await sleep(300);
+      } else await sleep(20);
+    }
+    await waitFor('PASSED OUT', () => window.passOut.session().passedOut || window.passOut.state().phase === 'result', undefined, 60_000);
+    if (await page.evaluate(() => window.passOut.session().passedOut)) {
+      await sleep(500);
+      await snap('s18-passed-out');
+    }
+    await waitFor('the result card', () => window.passOut.state().phase === 'result', undefined, 60_000);
+    await sleep(800);
+    await snap('s19-result');
+    const result = await page.evaluate(() => window.passOut.session().result);
+    log('result:', JSON.stringify({ outcome: result.outcome, farts: result.record.farts, deadly: result.record.deadly, run: result.record.longestRun }));
+    if (result.outcome !== 'fainted') throw new Error(`he did not faint (${result.outcome})`);
+  });
+
+  await step('back to the house', async () => {
+    await page.click('[data-testid="result-continue"]');
+    await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+    await waitLoaded(page, { quietMs: 2000 });
+    await snap('s20-roam-after');
+  });
+
+  if (g.errors.length) throw new Error(`page errors: ${g.errors.length} (${g.errors[0].slice(0, 200)})`);
+} catch (error) {
+  failed = error;
+  log('FAILED:', String(error).slice(0, 500));
+  try {
+    await snap('s99-failure');
+  } catch {
+    // The page is gone.
+  }
+} finally {
+  await g.close();
+}
+
+log(failed ? 'SMOKE FAILED' : 'SMOKE PASSED', `(${steps.length} steps: ${steps.join(', ')})`);
+process.exit(failed ? 1 : 0);

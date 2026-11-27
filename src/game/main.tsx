@@ -4,6 +4,8 @@
 import '@fontsource-variable/inter';
 import '../ui/tokens.css';
 import './ui/game.css';
+import './ui/hud.css';
+import './ui/session.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { loadAssets } from '../app/assets.ts';

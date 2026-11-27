@@ -1,0 +1,199 @@
+/* The session's overlays: the fart bar, the stats, the faint's freeze-frame, the result card. Own art (inspired by the
+   feel of an attack meter, nothing copied). */
+.session {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.8);
+}
+
+.session-stats {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(10, 10, 14, 0.6);
+  border: 2px solid rgba(244, 241, 234, 0.7);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.fartbar {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  width: min(900px, 80vw);
+  display: grid;
+  grid-template-columns: 1fr 56px;
+  grid-template-rows: auto 64px;
+  gap: 6px 12px;
+  cursor: pointer;
+}
+
+.fartbar.is-idle { opacity: 0.55; }
+
+.fartbar-label {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.fartbar.is-run .fartbar-label { color: #f7d36b; }
+
+.fartbar-track {
+  position: relative;
+  border: 4px solid #f4f1ea;
+  background: #0b0b0e;
+  overflow: hidden;
+}
+
+.fartbar-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #0b0b0e;
+  text-shadow: none;
+  letter-spacing: 0.05em;
+  overflow: hidden;
+}
+
+.fartbar-seg--dud { background: #2a2b30; }
+.fartbar-seg--weak { background: #4f6b3a; }
+.fartbar-seg--normal { background: #8fa35a; }
+.fartbar-seg--strong { background: #d9b13b; }
+.fartbar-seg--deadly { background: #e4572e; color: #fff4e0; }
+
+.fartbar-cursor {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 8px;
+  margin-left: -4px;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #0b0b0e, 0 0 12px rgba(255, 255, 255, 0.8);
+}
+
+.fartbar-window {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  background: #f7d36b;
+}
+
+.fartbar-ring svg { width: 56px; height: 56px; transform: rotate(-90deg); }
+.fartbar-ring { grid-row: 2; grid-column: 2; display: flex; align-items: center; }
+.ring-bg { fill: none; stroke: rgba(244, 241, 234, 0.25); stroke-width: 4; }
+.ring-fg { fill: none; stroke: #8fa35a; stroke-width: 4; transition: stroke-dasharray 0.1s linear; }
+.ring-fg.is-late { stroke: #e4572e; }
+
+.fartbar-hit {
+  position: absolute;
+  left: 50%;
+  top: -64px;
+  transform: translateX(-50%);
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  animation: hit-pop 1.2s ease-out forwards;
+}
+
+.fartbar-hit--deadly { color: #ff7a4d; }
+.fartbar-hit--strong { color: #f7d36b; }
+.fartbar-hit--normal { color: #c9dd8a; }
+.fartbar-hit--weak, .fartbar-hit--dud { color: #c9c3b6; }
+
+@keyframes hit-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  15% { opacity: 1; transform: translateX(-50%) scale(1.15); }
+  70% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(1); }
+}
+
+/* The faint: the frozen frame zooms in fast, the title slams in. */
+.game-viewport.crash-zoom {
+  animation: crash-zoom 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+  transform-origin: 50% 46%;
+}
+
+@keyframes crash-zoom {
+  from { transform: scale(1); filter: none; }
+  to { transform: scale(1.55); filter: saturate(1.25) contrast(1.08); }
+}
+
+.passed-out {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+}
+
+.passed-out-title {
+  font-size: min(12vw, 150px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff3c4;
+  -webkit-text-stroke: 5px #1b1405;
+  text-shadow: 0 10px 0 #6b4f12, 0 20px 40px rgba(0, 0, 0, 0.7);
+  transform: rotate(-4deg);
+  animation: slam 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes slam {
+  from { opacity: 0; transform: rotate(-4deg) scale(2.4); }
+  to { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+
+.result {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  width: min(520px, 86vw);
+  background: #0b0b0e;
+  border: 4px solid #f4f1ea;
+  border-radius: 8px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.result-title {
+  font-size: 44px;
+  font-weight: 900;
+  color: #f7d36b;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.result-sub { font-size: 16px; color: #d9d2c3; }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 22px;
+  font-size: 18px;
+  width: 100%;
+}
+
+.result-grid span { color: #c9c3b6; }
+.result-grid strong { text-align: right; }

@@ -14,7 +14,7 @@ import { type Body, GameCamera } from './gameCamera.ts';
 import { input } from './input.ts';
 import { Player } from './player.ts';
 import type { Day } from './day.ts';
-import type { Sophie } from './sophie.ts';
+import type { Sophie, SophieCtx } from './sophie.ts';
 import { game } from './store.ts';
 
 export interface RoamWorld {
@@ -24,6 +24,8 @@ export interface RoamWorld {
   registry: AssetRegistry;
   sophie: Sophie;
   day: Day;
+  /** Sophie's context (the clock, the nav grid, the registry). */
+  ctx: () => SophieCtx;
   /** Extra per-frame work (Sophie, prompts), after him and before the camera. */
   tick: Array<(dt: number) => void>;
   /** Other bodies the camera keeps out of. */
@@ -50,10 +52,7 @@ function paceOf(registry: AssetRegistry, clipId: string, sex: 'male' | 'female')
 
 export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
   const w = world;
-  if (!w || game.get().phase !== 'roam' || game.get().dialog) {
-    input.endFrame();
-    return;
-  }
+  if (!w || game.get().phase !== 'roam' || game.get().dialog || game.get().fridgeOpen) return;
   const dt = Math.min(rawDt, 0.1);
   const mouse = input.mouse();
   w.camera.turn(mouse.dx, mouse.dy);
@@ -84,5 +83,4 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
     collide: (from, to) => clearDistance(doc, w.registry, from, to),
     bodies: w.bodies(),
   });
-  input.endFrame();
 }

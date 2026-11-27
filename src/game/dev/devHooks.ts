@@ -1,12 +1,16 @@
-// Dev/test hook (window.passOut) for the smoke check and console poking: start a game, press keys, read the state.
-// Not shipped (main.tsx imports it only in dev).
+// Dev/test hook (window.passOut) for the smoke check and console poking: start a game, press keys, read the state,
+// force what is random (a fart), skip game time. Not shipped (main.tsx imports it only in dev).
+import { editor } from '../../app/editorStore.ts';
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
-import type { DressLevel, ToleranceId } from '../core/types.ts';
-import { enterRoam } from '../world/flow.ts';
+import type { DressLevel, FoodId, ToleranceId } from '../core/types.ts';
+import { loadKit } from '../kit/loadKit.ts';
+import { enterRoam, registryReady, skipMinutes } from '../world/flow.ts';
 import { input } from '../world/input.ts';
 import { roamWorld } from '../world/roam.ts';
+import { startSession } from '../world/sessionFlow.ts';
+import { useSessionUi } from '../world/sessionRun.ts';
 import { game } from '../world/store.ts';
 import { captureFrame } from './capture.tsx';
 
@@ -17,11 +21,44 @@ export function installGameDevHooks(): void {
     playback,
     docs,
     roam: roamWorld,
-    /** The next drawn frame (canvas only, no HUD) as a PNG data URL. */
     capture: captureFrame,
+    session: () => useSessionUi.getState(),
     /** A new game with the default look, straight into free roam. */
     quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
       return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));
+    },
+    /** Puts him somewhere (free roam), facing `yaw` degrees. */
+    teleport(x: number, z: number, yaw = 0): void {
+      const w = roamWorld();
+      if (!w) return;
+      w.player.x = x;
+      w.player.z = z;
+      w.player.yaw = (yaw * Math.PI) / 180;
+      w.camera.yaw = w.player.yaw;
+    },
+    /** She farts now (free roam), with the Sniff prompt. */
+    forceFart(): void {
+      roamWorld()?.day.fart('strong');
+    },
+    /** Makes sure today's fridge holds `food`. */
+    stock(food: FoodId): void {
+      game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));
+    },
+    skip: skipMinutes,
+    startSession,
+    /** The 12.3 spike: a session document that keeps growing while it plays (beats written ahead of the playhead). */
+    async spike() {
+      const registry = await registryReady();
+      const kit = await loadKit(registry);
+      const live = new kit.LiveSession({ him: DEFAULT_LOOK, dress: 'underwear', preset: 'day', seed: 99 });
+      playback.pause();
+      docs.load(live.doc);
+      playback.seek(0);
+      editor.set({ sceneView: true, lookThrough: live.opening.id });
+      game.set({ phase: 'session' });
+      playback.play();
+      (window as unknown as { passOutLive: unknown }).passOutLive = live;
+      return { audio: docs.store.getState().doc.timeline.audio.length, cuts: docs.store.getState().doc.timeline.cameraTrack.length };
     },
     state() {
       const w = roamWorld();
@@ -29,7 +66,9 @@ export function installGameDevHooks(): void {
       return {
         phase: g.phase, camMode: g.camMode, prompt: g.prompt, dialog: g.dialog ? { speaker: g.dialog.speaker, text: g.dialog.text } : null,
         player: w ? { x: w.player.x, z: w.player.z, yaw: w.player.yaw, clip: w.player.clip } : null,
-        save: g.save, time: playback.get().time, playing: playback.get().playing,
+        sophie: w ? { x: w.sophie.x, z: w.sophie.z, state: w.sophie.state, activity: w.sophie.activity } : null,
+        save: g.save, carrying: g.carrying, fridgeOpen: g.fridgeOpen, error: g.error,
+        time: playback.get().time, playing: playback.get().playing,
       };
     },
   };

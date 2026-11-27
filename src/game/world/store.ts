@@ -2,7 +2,7 @@
 // session, result), the save being played, the camera mode, the on-screen prompt and dialog. Not the scene: that is
 // the studio's document store, which the game fills with the house, a cut scene or a session.
 import { create } from 'zustand';
-import type { SaveState } from '../core/types.ts';
+import type { FoodId, SaveState } from '../core/types.ts';
 
 export type Phase = 'boot' | 'title' | 'creator' | 'loading' | 'roam' | 'cutscene' | 'session' | 'result';
 
@@ -35,6 +35,10 @@ export interface GameStore {
   dialog: Dialog | null;
   /** A short line at the top of the screen (a hint, what just happened). */
   toast: { text: string; until: number } | null;
+  /** The food he took from the fridge, until he gives it to her. */
+  carrying: FoodId | null;
+  /** The fridge menu is open. */
+  fridgeOpen: boolean;
   error: string | null;
 }
 
@@ -45,6 +49,8 @@ export const useGame = create<GameStore>()(() => ({
   prompt: null,
   dialog: null,
   toast: null,
+  carrying: null,
+  fridgeOpen: false,
   error: null,
 }));
 

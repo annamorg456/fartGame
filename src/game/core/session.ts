@@ -1,0 +1,81 @@
+// A session's rules (docs/GAME_PLAN.md §7.2, §7.3): his answer follows his meter (low: he enjoys it or just sniffs;
+// high: a gag, a protest; the fart that finishes him: a tap-out), the record of what happened, the result card's
+// numbers, and what a faint or a fail does to the save. Pure.
+import type { FartKind } from '../data/foods.ts';
+import type { Rand } from './random.ts';
+import { FAINT_AT, type HitZone } from './stink.ts';
+import type { SaveState } from './types.ts';
+
+export type Answer = 'none' | 'sniff' | 'enjoy' | 'gag' | 'protest' | 'tapout';
+
+/** His answer to a fart that will bring his meter to `meterAfter`. */
+export function answerFor(meterAfter: number, r: Rand): Answer {
+  if (meterAfter >= FAINT_AT - 1e-6) return 'tapout';
+  const x = r();
+  if (meterAfter >= 70) return x < 0.6 ? 'gag' : 'protest';
+  if (meterAfter >= 40) return x < 0.4 ? 'sniff' : x < 0.75 ? 'gag' : 'protest';
+  return x < 0.4 ? 'enjoy' : x < 0.8 ? 'sniff' : 'none';
+}
+
+export interface SessionRecord {
+  farts: number;
+  deadly: number;
+  strong: number;
+  longestRun: number;
+  bestStink: number;
+  bestZone: HitZone | null;
+  bestKind: FartKind | null;
+  /** Session seconds when he fainted (null: he did not). */
+  faintAt: number | null;
+  gasUsed: number;
+}
+
+export const emptyRecord = (): SessionRecord => ({
+  farts: 0, deadly: 0, strong: 0, longestRun: 0, bestStink: 0, bestZone: null, bestKind: null, faintAt: null, gasUsed: 0,
+});
+
+/** Adds one fart to the record (`run`: its place in its run, 1-based). */
+export function recordFart(rec: SessionRecord, zone: HitZone, kind: FartKind, stink: number, run: number, gas: number): SessionRecord {
+  const best = stink > rec.bestStink;
+  return {
+    ...rec,
+    farts: rec.farts + 1,
+    deadly: rec.deadly + (zone === 'deadly' ? 1 : 0),
+    strong: rec.strong + (zone === 'strong' ? 1 : 0),
+    longestRun: Math.max(rec.longestRun, run),
+    bestStink: best ? stink : rec.bestStink,
+    bestZone: best ? zone : rec.bestZone,
+    bestKind: best ? kind : rec.bestKind,
+    gasUsed: rec.gasUsed + gas,
+  };
+}
+
+export type Outcome = 'fainted' | 'survived';
+
+export interface SessionResult {
+  outcome: Outcome;
+  record: SessionRecord;
+  moodBefore: number;
+  moodAfter: number;
+  /** A new record of farts before a faint at this tolerance. */
+  newRecord: boolean;
+}
+
+/**
+ * The save after a session: her gas spent, her mood up (a faint pleases her most), his meter after he wakes up (a
+ * faint leaves him at 20; a session he survived keeps what he took), the stats and the tolerance record.
+ */
+export function applySession(save: SaveState, rec: SessionRecord, outcome: Outcome, meterNow: number): { save: SaveState; result: SessionResult } {
+  const moodBefore = save.sophie.mood;
+  const moodAfter = Math.min(100, moodBefore + (outcome === 'fainted' ? 12 : 4));
+  const best = save.records[save.tolerance] ?? 0;
+  const newRecord = outcome === 'fainted' && rec.farts > best;
+  const next: SaveState = {
+    ...save,
+    meter: outcome === 'fainted' ? 20 : Math.min(99, meterNow),
+    sophie: { ...save.sophie, gas: Math.max(0, save.sophie.gas - rec.gasUsed), mood: moodAfter },
+    records: newRecord ? { ...save.records, [save.tolerance]: rec.farts } : save.records,
+    stats: { ...save.stats, sessions: save.stats.sessions + 1, faints: save.stats.faints + (outcome === 'fainted' ? 1 : 0) },
+  };
+  return { save: next, result: { outcome, record: rec, moodBefore, moodAfter, newRecord } };
+}
