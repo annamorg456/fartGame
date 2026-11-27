@@ -9,7 +9,13 @@ import { rootOf } from '../../viewport/objects.ts';
 
 const raycaster = new Raycaster();
 const dir = new Vector3();
-let cache: { key: string; meshes: Mesh[] } | null = null;
+let cache: { key: string; meshes: Mesh[]; at: number } | null = null;
+/**
+ * The cache is rebuilt at least this often (ms), and at once when one of its meshes has left the scene: the key misses
+ * meshes rebuilt or shown with the same counts (seen: after the sessions and the night's light set, the game room's
+ * south wall was not in it and the lens went through the wall).
+ */
+const REFRESH_MS = 1500;
 
 function isMesh(o: Object3D): o is Mesh {
   return (o as Mesh).isMesh === true;
@@ -46,11 +52,13 @@ function gather(doc: SceneDoc, registry: AssetRegistry): Mesh[] {
   return out;
 }
 
-/** The meshes for the current document (rebuilt when the document's room or props change, or after a load). */
+/** The meshes for the current document (rebuilt when the document's room or props change, after a load, and often). */
 function meshes(doc: SceneDoc, registry: AssetRegistry): Mesh[] {
   const key = `${doc.room?.assetId ?? ''}:${doc.order.length}:${rootOf(ROOM_SELECTION)?.children.length ?? 0}`;
-  if (!cache || cache.key !== key || cache.meshes.length === 0) cache = { key, meshes: gather(doc, registry) };
-  return cache.meshes;
+  const now = performance.now();
+  const stale = !cache || cache.key !== key || cache.meshes.length === 0 || now - cache.at > REFRESH_MS || cache.meshes.some((m) => !m.parent);
+  if (stale) cache = { key, meshes: gather(doc, registry), at: now };
+  return cache!.meshes;
 }
 
 /** Drops the cached meshes (a new document or a room that finished streaming in). */
