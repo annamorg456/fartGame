@@ -5,7 +5,7 @@
 // real game (the story's first beat with portraits, a hint, the pause menu, the phone, a request from its ask to its
 // screen, the director's events). Screenshots go to game-runner/shots/LA/ (look at them). A page error or a missing
 // screen fails the check (exit code 1).
-/* global window, document */
+/* global window */
 import { join } from 'node:path';
 import { ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
@@ -38,6 +38,18 @@ const need = async (sel, what = sel) => {
   }
 };
 const click = (sel) => page.click(sel);
+/** Steps through the open dialogs (Space finishes the text, then the first choice is clicked), slow frames or not. */
+const throughDialogs = async (max = 40) => {
+  for (let i = 0; i < max; i++) {
+    if (!(await page.evaluate(() => !!window.passOut.state().dialog))) return;
+    await page.keyboard.press('Space');
+    await sleep(300);
+    const btn = await page.$('[data-testid^="choice-"]:not([disabled])');
+    if (btn) await btn.click().catch(() => undefined);
+    await sleep(500);
+  }
+  throw new Error('a dialog never closed');
+};
 
 try {
   await step('game title', async () => {
@@ -68,14 +80,7 @@ try {
       await page.waitForFunction(() => !!window.passOut.state().dialog, undefined, { timeout: 60_000 });
       await sleep(2500);
       await snap('r01-intro-beat');
-      for (let i = 0; i < 8; i++) {
-        const open = await page.evaluate(() => !!window.passOut.state().dialog);
-        if (!open) break;
-        await page.keyboard.press('Space');
-        await sleep(250);
-        await page.keyboard.press('Space');
-        await sleep(400);
-      }
+      await throughDialogs();
       try {
         await page.waitForFunction(() => !!window.passOutLogic?.logic.get().hint, undefined, { timeout: 30_000 });
       } catch (e) {
@@ -101,13 +106,15 @@ try {
       await page.keyboard.press('KeyP');
       await need('[data-testid="phone"]', 'the phone');
       await snap('r05-phone');
-      await click('[data-testid="order-' + (await page.evaluate(() => document.querySelector('[data-testid^="order-"]')?.getAttribute('data-testid')?.slice(6))) + '"]');
+      await click('[data-testid^="order-"]');
       await page.keyboard.press('KeyP');
       void page.evaluate(() => window.passOutLogic.runRequest('guess_food', 'sophie'));
       await page.waitForFunction(() => !!window.passOut.state().dialog, undefined, { timeout: 30_000 });
       await sleep(2000);
       await snap('r06-request-ask');
-      await page.keyboard.press('Digit1');
+      await page.keyboard.press('Space');
+      await page.waitForSelector('[data-testid="choice-yes"]:not([disabled])', { timeout: 30_000 });
+      await click('[data-testid="choice-yes"]');
       await need('[data-testid="guess"]', 'the guess screen');
       await snap('r07-request-guess');
       await click('[data-testid^="guess-"]');
