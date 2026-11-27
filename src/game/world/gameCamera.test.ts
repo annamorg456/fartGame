@@ -49,6 +49,16 @@ describe('the free-roam camera', () => {
     expect(c.blocking).toEqual([]);
   });
 
+  it('keeps the lens inside his room where the collision meshes miss a wall', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // Nothing hit by the rays; his room's back wall (south of him here: −Z) 1.2 m behind him.
+    const rooms = [[-2, -1.2, 2, 2], [-2, -4, 2, -1.32]];
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], rooms });
+    expect(cam.position.z).toBeGreaterThanOrEqual(-1.2 + 0.15 - 1e-6);
+    expect(cam.position.z).toBeLessThan(-0.9);
+  });
+
   it('hides a girl right at his shoulder (no room in front of her)', () => {
     const cam = new PerspectiveCamera();
     const c = new GameCamera(0);

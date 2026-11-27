@@ -43,6 +43,14 @@ export interface RoamWorld {
 
 let world: RoamWorld | null = null;
 const eye = new Vector3();
+/** The house's room floors for the camera, by room asset. */
+let rooms: { assetId: string; rects: Array<readonly number[]> } | null = null;
+
+function roomRects(w: RoamWorld, assetId: string | undefined): Array<readonly number[]> | null {
+  if (!assetId) return null;
+  if (rooms?.assetId !== assetId) rooms = { assetId, rects: (w.registry.get(assetId)?.room?.cells ?? []).map((c) => c.rect) };
+  return rooms.rects.length ? rooms.rects : null;
+}
 /** The girls hidden because the lens is inside them or they block the view of him (shown again as soon as they do not, or
  * when free roam stops). */
 const hiddenAtLens = new Set<string>();
@@ -115,6 +123,7 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
     eye: runtime ? runtime.eyePosition(eye) : null,
     collide: (from, to) => clearDistance(doc, w.registry, from, to),
     bodies: w.bodies(),
+    rooms: roomRects(w, doc.room?.assetId),
   });
   hideAtLens(w.camera.blocking);
   if (save) {

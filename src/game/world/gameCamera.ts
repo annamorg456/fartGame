@@ -20,6 +20,8 @@ const INSIDE = 0.32;
 /** A girl this close to the line from the lens to his chest (m, from her centre), below her head there, is in the way. */
 const SIGHT = 0.28;
 const CHEST_Y = 1.2;
+/** How far inside his room's floor rect the lens keeps (m). */
+const ROOM_MARGIN = 0.15;
 const SENSITIVITY = 0.0026;
 
 export interface Body {
@@ -42,6 +44,8 @@ export interface CameraInputs {
   collide: (from: Vector3, to: Vector3) => number;
   /** Bodies the lens must stay out of (the other characters). */
   bodies: readonly Body[];
+  /** The house's room floors ([x0, z0, x1, z1] each): the lens stays inside the one the pivot is in. */
+  rooms?: ReadonlyArray<readonly number[]> | null;
 }
 
 /** Whether a body stands in the line from `a` (his chest) to `b` (the lens): within `radius` of it, below her head there. */
@@ -51,6 +55,23 @@ function inLine(body: Body, a: Vector3, b: Vector3, radius: number): boolean {
   const len2 = dx * dx + dz * dz;
   const t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((body.x - a.x) * dx + (body.z - a.z) * dz) / len2));
   return a.y + (b.y - a.y) * t < body.height && Math.hypot(a.x + dx * t - body.x, a.z + dz * t - body.z) < radius;
+}
+
+/**
+ * How far along `dir` from `p` the lens stays inside the rect (by ROOM_MARGIN), or null when `p` is in no room. The
+ * walls whatever the collision meshes say (seen: after the sessions and the night's light set the game room's south wall
+ * was not hit and the lens went through it).
+ */
+function insideRoom(p: Vector3, dir: Vector3, rooms: ReadonlyArray<readonly number[]>): number | null {
+  const rect = rooms.find((r) => p.x >= r[0]! && p.x <= r[2]! && p.z >= r[1]! && p.z <= r[3]!);
+  if (!rect) return null;
+  const [x0, z0, x1, z1] = rect as [number, number, number, number];
+  let d = Infinity;
+  if (dir.x > 1e-6) d = Math.min(d, (x1 - ROOM_MARGIN - p.x) / dir.x);
+  else if (dir.x < -1e-6) d = Math.min(d, (x0 + ROOM_MARGIN - p.x) / dir.x);
+  if (dir.z > 1e-6) d = Math.min(d, (z1 - ROOM_MARGIN - p.z) / dir.z);
+  else if (dir.z < -1e-6) d = Math.min(d, (z0 + ROOM_MARGIN - p.z) / dir.z);
+  return Math.max(0, d);
 }
 
 export class GameCamera {
@@ -118,6 +139,8 @@ export class GameCamera {
     const dir = new Vector3(-f.x * cp, Math.sin(this.pitch), -f.z * cp);
     this.want.copy(this.pivot).addScaledVector(dir, DIST);
     let clear = Math.min(DIST, o.collide(this.pivot, this.want) - 0.2);
+    const room = o.rooms ? insideRoom(this.pivot, dir, o.rooms) : null;
+    if (room !== null) clear = Math.min(clear, room);
     // Out of every body and in front of any girl between the lens and him: pull in along the ray until clear.
     for (let d = clear; d > MIN_DIST; d -= 0.1) {
       const p = this.want.copy(this.pivot).addScaledVector(dir, d);
