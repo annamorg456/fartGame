@@ -38,25 +38,28 @@ export const isStanding = (s: SniffStaging): boolean => STANDING.includes(s);
 export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: SniffInput, cam: Cam): StageResult {
   const s = o.spot;
   const herAt = s.stand.at;
-  const { f, right: herRight, back } = frame(s.stand.yaw);
-  // The cameras stand on the room's side of her (the world tells which is open).
+  // His side of her: straight behind, or turned round her where furniture is behind her (the world's angle); the
+  // shots are laid out in that frame (his facing f, the way back from her, the room side right).
+  const { f, right: herRight, back } = frame(s.stand.yaw - (o.angle ?? 0));
+  // The cameras stand on the room's side of the two of them (the world tells which is open).
   const side = o.side ?? 1;
   const right: Vec3 = [herRight[0] * side, 0, herRight[2] * side];
+  const hisYaw = s.stand.yaw - (o.angle ?? 0);
   her.transform.position = [...herAt];
   her.transform.rotationDeg = [0, s.stand.yaw, 0];
   her.pose.clipId = s.seat ? 'clip.stand_relaxed' : s.clip;
   dressActivity(her, o);
-  const kneelAt = add(herAt, back, 0.6);
+  const kneelAt = add(herAt, back, o.angle ? 0.55 : 0.6);
   const approach = add(herAt, back, 0.95);
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
-  const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: s.stand.yaw });
+  const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: hisYaw });
   const kneel = Math.round((walkEnd + 0.45) * 100) / 100;
-  t.attachAt(man, kneel, floorKneel(kneelAt, f, 'clip.kneel'), pose(approach, s.stand.yaw), 'clip.kneel');
+  t.attachAt(man, kneel, floorKneel(kneelAt, f, 'clip.kneel'), pose(approach, hisYaw), 'clip.kneel');
   const sniff = kneel + 1.2;
   // Her look back gets its own beat (about 1.3 s on screen) before his reaction.
   const react = sniff + 2.4;
   const getUp = react + 2.0;
-  t.attachAt(man, getUp, null, pose(approach, s.stand.yaw), 'clip.idle_breathing');
+  t.attachAt(man, getUp, null, pose(approach, hisYaw), 'clip.idle_breathing');
   t.lookAt(man, up(herAt, 0.95));
   sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
   // She looks back over her shoulder on the cameras' side: a body turn and the head's look-at, then back to it.
@@ -87,5 +90,5 @@ export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity
   for (const m of MOVES[s.sniff] ?? MOVES.stove!) {
     t.move(shots[m.on], m.kind, starts[m.on], { duration: m.duration, intensity: m.intensity, ...(m.direction ? { direction: m.direction } : {}) });
   }
-  return { duration: getUp + 1.6, opening: shots.opening, endAt: { x: approach[0], z: approach[2], yaw: s.stand.yaw } };
+  return { duration: getUp + 1.6, opening: shots.opening, endAt: { x: approach[0], z: approach[2], yaw: hisYaw } };
 }

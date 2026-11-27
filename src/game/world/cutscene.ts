@@ -26,8 +26,8 @@ const WANT_MORE = [
  * The side of her (+1 her right, −1 her left) where the cameras and he have room: the side whose floor two metres off
  * (standing) or beside her chair is walkable.
  */
-function openSide(w: NonNullable<ReturnType<typeof roamWorld>>, spot: ActivitySpot): 1 | -1 {
-  const yaw = (spot.stand.yaw * Math.PI) / 180;
+function openSide(w: NonNullable<ReturnType<typeof roamWorld>>, spot: ActivitySpot, angle = 0): 1 | -1 {
+  const yaw = ((spot.stand.yaw - angle) * Math.PI) / 180;
   const right = { x: -Math.cos(yaw), z: Math.sin(yaw) };
   const back = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
   const [x, , z] = spot.stand.at;
@@ -42,6 +42,21 @@ function openSide(w: NonNullable<ReturnType<typeof roamWorld>>, spot: ActivitySp
     return n;
   };
   return score(-1) > score(1) ? -1 : 1;
+}
+
+/**
+ * Standing stagings: how far round her (degrees) he kneels so that his knees, his feet behind them and his way in are
+ * all on open floor (straight behind her when there is room). The nav grid keeps a body's radius from furniture.
+ */
+function kneelAngle(w: NonNullable<ReturnType<typeof roamWorld>>, spot: ActivitySpot): number {
+  if (spot.seat || !w.nav) return 0;
+  const [x, , z] = spot.stand.at;
+  for (const a of [0, 30, -30, 55, -55, 80, -80, 105, -105]) {
+    const yaw = ((spot.stand.yaw - a) * Math.PI) / 180;
+    const back = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+    if ([0.55, 0.9, 1.0].every((d) => w.nav!.walkable(x + back.x * d, z + back.z * d))) return a;
+  }
+  return 0;
 }
 
 /** The cut scene is playing (the director waits). */
@@ -61,8 +76,9 @@ export async function startSniff(): Promise<void> {
     const spot = girl.spot;
     const upper = spot.upper && registry.get(spot.upper) ? spot.upper : spot.upperFallback && registry.get(spot.upperFallback) ? spot.upperFallback : null;
     const others = w.household.present().filter((g) => g.id !== last.girl && g.spot).map((g) => ({ id: g.id, spot: g.spot! }));
+    const angle = kneelAngle(w, spot);
     const scene = kit.buildSniffScene({
-      him: save.him, dress: save.dress, preset: presetNow(), girl: last.girl, spot, upper, side: openSide(w, spot), others,
+      him: save.him, dress: save.dress, preset: presetNow(), girl: last.girl, spot, upper, side: openSide(w, spot, angle), angle, others,
       himAt: { x: p.x, z: p.z, yaw: (p.yaw * 180) / Math.PI }, enjoy, seed: Math.floor(save.time * 7 + save.stats.sniffs),
     });
     for (const g of w.household.present()) g.hold();

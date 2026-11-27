@@ -23,6 +23,11 @@ export interface SniffInput {
   seed: number;
   /** The room side of her (+1 her right, −1 her left): where the cameras stand (the world picks the open one). */
   side?: 1 | -1;
+  /**
+   * Standing stagings: how far round her (degrees, + toward her right) he kneels: 0 is straight behind her; the world
+   * turns it where furniture is behind her (the kitchen island behind the sink, the counter behind a lean).
+   */
+  angle?: number;
   /** The other girls in the house, standing by in their spots (static), unless they are where he goes. */
   others?: ReadonlyArray<{ id: GirlId; spot: ActivitySpot }>;
 }
