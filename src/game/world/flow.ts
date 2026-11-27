@@ -10,7 +10,7 @@ import type { ActivityId, GirlId } from '../core/contracts.ts';
 import { advance, restock } from '../core/gas.ts';
 import type { SaveState } from '../core/types.ts';
 import { HIM_START } from '../data/house.ts';
-import { GIRL_ENTITY, HIM_ID } from '../data/cast.ts';
+import { GIRL_ENTITY } from '../data/cast.ts';
 import { rand } from '../core/random.ts';
 import { silentCloud } from '../session/fartWriter.ts';
 import { type GameKit, loadKit } from '../kit/loadKit.ts';
@@ -88,9 +88,11 @@ export async function enterRoam(start: SaveState): Promise<void> {
     const doc = kit.buildHouseDoc({
       him: save.him, dress: save.dress, preset: presetNow(), himAt: { ...HIM_START, clipId: IDLE_CLIP }, girlsAt: girlPlacements(household.girls.values()),
     });
-    // Lane LB: a tiny cloud at his hips while the loading screen is up, so the particle shader compiles now (the first
-    // fart of a page used to stall the frames for seconds).
-    silentCloud(doc, HIM_ID, 0.25, rand(save.seed), 0.05);
+    // Lane LB: a tiny cloud early on, so the particle shader compiles at the start (the first fart of a page used to stall
+    // the frames for seconds). From a girl who is out (hidden outside the front door, never the sister): on him it played
+    // right after the loading screen and read as his fart (only the girls fart).
+    const away = [...household.girls.values()].find((g) => !g.present && g.id !== 'chiara');
+    if (away) silentCloud(doc, GIRL_ENTITY[away.id], 0.25, rand(save.seed), 0.05);
     await withSceneLoading('Getting the house ready', () => loadScene(doc));
     stopFilm();
     // Their activity poses (seats, layers) go into the loaded document.

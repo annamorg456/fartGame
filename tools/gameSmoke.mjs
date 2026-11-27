@@ -99,10 +99,14 @@ try {
     await snap('s06-fridge');
     await page.click('[data-testid="food-beans"]');
     await waitFor('carrying the beans', () => window.passOut.state().carrying === 'beans');
+    // Her mornings vary (lane LB's schedules): Sophie in the kitchen for this step (the stove, else the sink), the others
+    // wherever they are.
+    await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
+    await waitFor('Sophie cooking', () => window.passOut.state().sophie.state === 'doing');
     const her = (await state()).sophie;
     // Beside her, north of the island (the strip between the island and the counter), facing her.
     await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
-    await waitFor('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give'));
+    await waitFor('the give prompt for Sophie', () => window.passOut.state().prompt?.label?.startsWith('Give the beans to Sophie'));
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await waitFor('the beans eaten', () => window.passOut.state().carrying === null && window.passOut.state().save.girls.sophie.digesting.length > 0);
     await sleep(1800);
