@@ -182,7 +182,8 @@ function PostStack() {
       <primitive object={grading} dispose={null} />
       <CameraLook />
       {edgePass ? <primitive object={edges} dispose={null} /> : null}
-      <SMAA />
+      {/* The game fork's low quality drops SMAA (profile.smaa; every studio profile with a post stack keeps it). */}
+      {quality.smaa ? <SMAA /> : null}
     </EffectComposer>
   );
 }

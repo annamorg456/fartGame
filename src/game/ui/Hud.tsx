@@ -24,7 +24,7 @@ export function Hud() {
   const carrying = useGame((s) => s.carrying);
   const camMode = useGame((s) => s.camMode);
   if (!save) return null;
-  const digesting = pending(save.sophie);
+  const digesting = pending(save.girls.sophie);
   return (
     <div className="hud" data-testid="hud">
       <div className="hud-clock" data-testid="hud-clock">
@@ -33,10 +33,10 @@ export function Hud() {
       </div>
       <div className="hud-stats">
         <Meter label={`${save.him.name || 'You'} · stink`} value={save.meter} kind="stink" testId="hud-meter" />
-        <Meter label="Sophie · gas" value={save.sophie.gas} kind="gas" testId="hud-gas" />
-        <Meter label="Sophie · mood" value={save.sophie.mood} kind="mood" testId="hud-mood" />
+        <Meter label="Sophie · gas" value={save.girls.sophie.gas} kind="gas" testId="hud-gas" />
+        <Meter label="Sophie · mood" value={save.girls.sophie.mood} kind="mood" testId="hud-mood" />
         {digesting.gas > 0 && <div className="hud-note">Digesting: +{Math.round(digesting.gas)} gas on the way</div>}
-        {save.sophie.flavour && <div className="hud-note">Her gas: {FOODS[save.sophie.flavour].name.toLowerCase()}</div>}
+        {save.girls.sophie.flavour && <div className="hud-note">Her gas: {FOODS[save.girls.sophie.flavour].name.toLowerCase()}</div>}
       </div>
       {carrying && <div className="hud-carry">Carrying: {FOODS[carrying].icon} {FOODS[carrying].name}</div>}
       {prompt?.kind === 'sniff' && (

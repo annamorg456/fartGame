@@ -93,12 +93,12 @@ try {
     await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
     await waitFor('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give'));
     await page.evaluate(() => window.passOut.input.press('KeyE'));
-    await waitFor('the beans eaten', () => window.passOut.state().carrying === null && window.passOut.state().save.sophie.digesting.length > 0);
+    await waitFor('the beans eaten', () => window.passOut.state().carrying === null && window.passOut.state().save.girls.sophie.digesting.length > 0);
     await sleep(1800);
     await snap('s07-eating');
     // Three hours pass: the beans' gas arrives.
     await page.evaluate(() => window.passOut.skip(185));
-    const gas = (await state()).save.sophie.gas;
+    const gas = (await state()).save.girls.sophie.gas;
     log('her gas after digesting:', gas.toFixed(1));
     if (gas < 50) throw new Error(`the beans did not digest (gas ${gas})`);
   });

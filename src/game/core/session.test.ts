@@ -34,10 +34,10 @@ describe('the session record and the result (GAME_PLAN 7.3)', () => {
   it('a faint spends her gas, lifts her mood, resets his meter and keeps the record', () => {
     let rec = emptyRecord();
     for (let i = 0; i < 4; i++) rec = recordFart(rec, 'strong', 'long', 24, 1, 12);
-    const s = { ...save(), sophie: { ...save().sophie, gas: 70, mood: 60 } };
+    const s = { ...save(), girls: { ...save().girls, sophie: { ...save().girls.sophie, gas: 70, mood: 60 } } };
     const { save: next, result } = applySession(s, rec, 'fainted', 100);
-    expect(next.sophie.gas).toBe(22);
-    expect(next.sophie.mood).toBe(72);
+    expect(next.girls.sophie.gas).toBe(22);
+    expect(next.girls.sophie.mood).toBe(72);
     expect(next.meter).toBe(20);
     expect(next.records.average).toBe(4);
     expect(result.newRecord).toBe(true);

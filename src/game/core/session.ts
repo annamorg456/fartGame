@@ -4,6 +4,7 @@
 import type { FartKind } from '../data/foods.ts';
 import type { Rand } from './random.ts';
 import { FAINT_AT, type HitZone } from './stink.ts';
+import type { FartGirlId } from './contracts.ts';
 import type { SaveState } from './types.ts';
 
 export type Answer = 'none' | 'sniff' | 'enjoy' | 'gag' | 'protest' | 'tapout';
@@ -55,27 +56,46 @@ export type Outcome = 'fainted' | 'survived';
 export interface SessionResult {
   outcome: Outcome;
   record: SessionRecord;
+  /** The first girl's mood before and after (the card's line; `moods` has everyone's). */
   moodBefore: number;
   moodAfter: number;
+  /** Every girl of the session: her mood before and after. */
+  moods?: Array<{ id: FartGirlId; before: number; after: number }>;
   /** A new record of farts before a faint at this tolerance. */
   newRecord: boolean;
 }
 
+/** What one girl of a session spent. */
+export interface GirlSpend {
+  id: FartGirlId;
+  gasUsed: number;
+}
+
 /**
- * The save after a session: her gas spent, her mood up (a faint pleases her most), his meter after he wakes up (a
- * faint leaves him at 20; a session he survived keeps what he took), the stats and the tolerance record.
+ * The save after a session: each girl's gas spent, her mood up (a faint pleases her most), his meter after he wakes up
+ * (a faint leaves him at 20; a session he survived keeps what he took), the stats and the tolerance record. `girls`
+ * defaults to Sophie having spent the whole record's gas (S1's one-girl session).
  */
-export function applySession(save: SaveState, rec: SessionRecord, outcome: Outcome, meterNow: number): { save: SaveState; result: SessionResult } {
-  const moodBefore = save.sophie.mood;
-  const moodAfter = Math.min(100, moodBefore + (outcome === 'fainted' ? 12 : 4));
+export function applySession(save: SaveState, rec: SessionRecord, outcome: Outcome, meterNow: number,
+  girls: readonly GirlSpend[] = [{ id: 'sophie', gasUsed: rec.gasUsed }]): { save: SaveState; result: SessionResult } {
+  const lift = outcome === 'fainted' ? 12 : 4;
+  const moods: NonNullable<SessionResult['moods']> = [];
+  const nextGirls = { ...save.girls };
+  for (const g of girls) {
+    const before = save.girls[g.id].mood;
+    const after = Math.min(100, before + lift);
+    moods.push({ id: g.id, before, after });
+    nextGirls[g.id] = { ...save.girls[g.id], gas: Math.max(0, save.girls[g.id].gas - g.gasUsed), mood: after };
+  }
   const best = save.records[save.tolerance] ?? 0;
   const newRecord = outcome === 'fainted' && rec.farts > best;
   const next: SaveState = {
     ...save,
     meter: outcome === 'fainted' ? 20 : Math.min(99, meterNow),
-    sophie: { ...save.sophie, gas: Math.max(0, save.sophie.gas - rec.gasUsed), mood: moodAfter },
+    girls: nextGirls,
     records: newRecord ? { ...save.records, [save.tolerance]: rec.farts } : save.records,
     stats: { ...save.stats, sessions: save.stats.sessions + 1, faints: save.stats.faints + (outcome === 'fainted' ? 1 : 0) },
   };
-  return { save: next, result: { outcome, record: rec, moodBefore, moodAfter, newRecord } };
+  const first = moods[0] ?? { before: 0, after: 0 };
+  return { save: next, result: { outcome, record: rec, moodBefore: first.before, moodAfter: first.after, moods, newRecord } };
 }

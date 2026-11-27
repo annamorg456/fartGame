@@ -78,7 +78,7 @@ export class SessionRun {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
-    this.gas = save.sophie.gas;
+    this.gas = save.girls.sophie.gas;
   }
 
   start(): void {
@@ -170,7 +170,7 @@ export class SessionRun {
       this.finish('survived');
       return;
     }
-    const flavour = save.sophie.flavour;
+    const flavour = save.girls.sophie.flavour;
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
     const stink = stinkOf(zone, POSITION, food, runIndex - 1);

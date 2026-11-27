@@ -1,4 +1,5 @@
 // The game's shared types (docs/GAME_PLAN.md §3, §4, §6): his look and settings, the girls' state, the save. Pure data.
+import type { GirlId } from './contracts.ts';
 
 export type ToleranceId = 'glass' | 'light' | 'average' | 'tough' | 'iron';
 export type DressLevel = 'dressed' | 'underwear' | 'bare';
@@ -45,7 +46,8 @@ export interface Stats {
 }
 
 export interface SaveState {
-  version: 1;
+  /** 2: every girl's state (lane LB). A version-1 save (S1: Sophie only) is migrated on load (core/save.ts). */
+  version: 2;
   him: HisLook;
   tolerance: ToleranceId;
   dress: DressLevel;
@@ -53,7 +55,8 @@ export interface SaveState {
   time: number;
   /** His stink meter 0–100 (drains slowly between sessions). */
   meter: number;
-  sophie: GirlState;
+  /** Every girl's tank, mood and digestion (the sister's gas is never used: she never farts). */
+  girls: Record<GirlId, GirlState>;
   /** Today's fridge (restocked each morning). */
   fridge: FoodId[];
   /** The day the fridge was last stocked. */
@@ -62,4 +65,10 @@ export interface SaveState {
   records: Partial<Record<ToleranceId, number>>;
   stats: Stats;
   seed: number;
+}
+
+/** S1's save (version 1: one girl, Sophie). `parseSave` migrates it to the current version. */
+export interface SaveStateV1 extends Omit<SaveState, 'version' | 'girls'> {
+  version: 1;
+  sophie: GirlState;
 }

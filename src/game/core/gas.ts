@@ -3,6 +3,7 @@
 // meter drains between sessions. Pure functions over the save.
 import { FOOD_IDS, FOODS, type Taste } from '../data/foods.ts';
 import { DAY, dayOf, minuteOfDay } from './clock.ts';
+import { GIRL_IDS, type GirlId } from './contracts.ts';
 import { rand, seedOf } from './random.ts';
 import type { FoodId, GirlState, SaveState } from './types.ts';
 
@@ -45,6 +46,18 @@ export function digest(girl: GirlState, from: number, to: number): GirlState {
   return { ...girl, gas: clamp(gas), digesting, flavour };
 }
 
+/** Every girl digested from `from` to `to` (the same object when nothing changed). */
+export function digestAll(girls: Record<GirlId, GirlState>, from: number, to: number): Record<GirlId, GirlState> {
+  let out: Record<GirlId, GirlState> | null = null;
+  for (const id of GIRL_IDS) {
+    const g = girls[id];
+    // The sister never farts: her tank stays empty (food only lifts her mood).
+    const next = id === 'chiara' ? g : digest(g, from, to);
+    if (next !== g) (out ??= { ...girls })[id] = next;
+  }
+  return out ?? girls;
+}
+
 /** Moves the save's clock forward `minutes`: digestion, regen, his meter's drain, the morning restock. */
 export function advance(save: SaveState, minutes: number): SaveState {
   if (minutes <= 0) return save;
@@ -52,10 +65,15 @@ export function advance(save: SaveState, minutes: number): SaveState {
   const next: SaveState = {
     ...save,
     time: to,
-    sophie: digest(save.sophie, save.time, to),
+    girls: digestAll(save.girls, save.time, to),
     meter: clamp(save.meter - (METER_DRAIN_PER_HOUR * minutes) / 60),
   };
   return restock(next);
+}
+
+/** One girl's state changed (a new save object). */
+export function withGirl(save: SaveState, id: GirlId, patch: (g: GirlState) => GirlState): SaveState {
+  return { ...save, girls: { ...save.girls, [id]: patch(save.girls[id]) } };
 }
 
 /** Restocks the fridge when the save is past this day's 07:00 and the fridge is older. */
@@ -68,25 +86,27 @@ export function restock(save: SaveState): SaveState {
 export type FeedResult = { ok: true; save: SaveState; favourite: boolean } | { ok: false; save: SaveState; reason: 'refused' | 'missing' };
 
 /**
- * She eats `food` from the fridge at the save's time: it leaves the fridge and digests (its gas arrives after the
- * food's delay); a favourite lifts her mood more. The food she refuses stays in the fridge (a small mood dip).
+ * `girl` (Sophie by default) eats `food` from the fridge at the save's time: it leaves the fridge and digests (its gas
+ * arrives after the food's delay); a favourite lifts her mood more. The food she refuses stays in the fridge (a small
+ * mood dip). The sister eats too, but her food only lifts her mood (she never farts: no gas, no flavour).
  */
-export function feed(save: SaveState, food: FoodId, taste: Taste): FeedResult {
+export function feed(save: SaveState, food: FoodId, taste: Taste, girl: GirlId = 'sophie'): FeedResult {
   const i = save.fridge.indexOf(food);
   if (i < 0) return { ok: false, save, reason: 'missing' };
+  const her = save.girls[girl];
   if (taste.refuses === food) {
-    return { ok: false, save: { ...save, sophie: { ...save.sophie, mood: clamp(save.sophie.mood - 3) } }, reason: 'refused' };
+    return { ok: false, save: withGirl(save, girl, (g) => ({ ...g, mood: clamp(g.mood - 3) })), reason: 'refused' };
   }
   const f = FOODS[food];
   const favourite = taste.favourites.includes(food);
   const fridge = [...save.fridge];
   fridge.splice(i, 1);
-  const sophie: GirlState = {
-    ...save.sophie,
-    mood: clamp(save.sophie.mood + (favourite ? 10 : 4)),
-    digesting: [...save.sophie.digesting, { food, readyAt: save.time + f.readyMinutes, gas: f.gas }],
+  const next: GirlState = {
+    ...her,
+    mood: clamp(her.mood + (favourite ? 10 : 4)),
+    digesting: girl === 'chiara' ? her.digesting : [...her.digesting, { food, readyAt: save.time + f.readyMinutes, gas: f.gas }],
   };
-  return { ok: true, save: { ...save, fridge, sophie, stats: { ...save.stats, fed: save.stats.fed + 1 } }, favourite };
+  return { ok: true, save: { ...withGirl(save, girl, () => next), fridge, stats: { ...save.stats, fed: save.stats.fed + 1 } }, favourite };
 }
 
 /** Gas still on its way (for the HUD's "digesting" mark) and when the next lot arrives. */

@@ -117,11 +117,11 @@ describe('food, gas and time (GAME_PLAN 6)', () => {
     expect(beans.ok).toBe(true);
     if (!beans.ok) return;
     expect(beans.save.fridge).toEqual(['curry', 'eggs']);
-    expect(pending(beans.save.sophie).gas).toBe(35);
-    const before = beans.save.sophie.gas;
-    const early = digest(beans.save.sophie, beans.save.time, beans.save.time + 60);
+    expect(pending(beans.save.girls.sophie).gas).toBe(35);
+    const before = beans.save.girls.sophie.gas;
+    const early = digest(beans.save.girls.sophie, beans.save.time, beans.save.time + 60);
     expect(early.gas).toBeCloseTo(before + 2);
-    const late = digest(beans.save.sophie, beans.save.time, beans.save.time + 181);
+    const late = digest(beans.save.girls.sophie, beans.save.time, beans.save.time + 181);
     expect(late.gas).toBeGreaterThan(before + 35);
     expect(late.flavour).toBe('beans');
     const curry = feed(beans.save, 'curry', SOPHIE_TASTE);
@@ -175,7 +175,7 @@ describe('clock, randomness and saves', () => {
   it('round-trips a save and refuses a broken one', () => {
     const s = save();
     expect(parseSave(JSON.parse(JSON.stringify(s)))).toEqual(s);
-    expect(parseSave({ ...s, version: 2 })).toBeNull();
+    expect(parseSave({ ...s, version: 3 })).toBeNull();
     expect(parseSave({ ...s, tolerance: 'huge' })).toBeNull();
     expect(parseSave(null)).toBeNull();
   });

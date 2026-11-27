@@ -24,7 +24,7 @@ export async function startSniff(): Promise<void> {
   try {
     const { kit, registry } = await kitReady();
     const p = w.player;
-    const enjoy = save.meter + sniffGain(save.sophie, save.tolerance) < 55;
+    const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
     const scene = kit.buildSniffScene({
       him: save.him, dress: save.dress, preset: 'day', activity: w.sophie.activity,
       himAt: { x: p.x, z: p.z, yaw: (p.yaw * 180) / Math.PI }, enjoy, seed: Math.floor(save.time * 7 + save.stats.sniffs),
@@ -52,12 +52,12 @@ export function cutsceneFrame(): void {
 function afterSniff(endAt: { x: number; z: number; yaw: number }): void {
   game.patchSave((s) => ({
     ...s,
-    meter: Math.min(99, s.meter + sniffGain(s.sophie, s.tolerance)),
-    sophie: { ...s.sophie, mood: Math.min(100, s.sophie.mood + SNIFF_MOOD) },
+    meter: Math.min(99, s.meter + sniffGain(s.girls.sophie, s.tolerance)),
+    girls: { ...s.girls, sophie: { ...s.girls.sophie, mood: Math.min(100, s.girls.sophie.mood + SNIFF_MOOD) } },
     stats: { ...s.stats, sniffs: s.stats.sniffs + 1 },
   }));
   const save = game.get().save;
-  if (!save || !wantsMore(save.sophie)) {
+  if (!save || !wantsMore(save.girls.sophie)) {
     game.toast('She gives you a smirk.');
     void resumeRoam(endAt);
     return;

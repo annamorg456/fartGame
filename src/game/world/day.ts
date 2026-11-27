@@ -5,7 +5,7 @@
 import { playback } from '../../app/playback.ts';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import { afterRoamFart, rollFart } from '../core/farts.ts';
-import { advance } from '../core/gas.ts';
+import { advance, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
@@ -84,7 +84,7 @@ export class Day {
   private maybeFart(minutes: number): void {
     const save = game.get().save;
     if (!save || this.sophie.state !== 'doing' || playback.get().time > ROAM_DURATION - 14) return;
-    if (!rollFart(save.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
+    if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
     this.fart();
   }
 
@@ -94,13 +94,13 @@ export class Day {
     if (!save) return;
     this.lastFartTime = save.time;
     const t = playback.get().time + 0.35;
-    const kind = kindFor(zone, save.sophie.flavour, this.r);
+    const kind = kindFor(zone, save.girls.sophie.flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
     editDoc((d) => {
       writeFart(d, SOPHIE_ID, kind, t, this.r, run);
       addExpression(d, SOPHIE_ID, 'expr_smirk', t + 0.4, 2.6, 0.75);
     });
-    game.patchSave((s) => ({ ...s, sophie: afterRoamFart(s.sophie) }));
+    game.patchSave((s) => withGirl(s, 'sophie', afterRoamFart));
     const s = this.sophie;
     this.lastFart = { at: performance.now() / 1000, sceneT: t, activity: s.activity, x: s.x, z: s.z, yaw: s.yaw };
     this.sniffLeft = SNIFF_WINDOW;

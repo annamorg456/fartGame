@@ -42,8 +42,12 @@ import { LoadingHost } from '../../viewport/loading/LoadingHost.tsx';
 import { installBvh } from '../../viewport/floorSnap/floorSnap.ts';
 import { InvalidateHub } from '../../viewport/frames/InvalidateHub.tsx';
 import { StyleSwap } from '../../viewport/style/StyleSwap.tsx';
+import { PerfProbe } from '../../viewport/DevHud.tsx';
 
 installBvh();
+
+/** The studio's perf probe (GPU ms per pass, window.ssPerf) only when the page is opened with ?perf (lane LB's measures). */
+const PERF_PROBE = new URLSearchParams(window.location.search).has('perf');
 
 export function GameViewport({ children }: { children?: ReactNode }) {
   const order = useDoc((s) => s.doc.order);
@@ -87,6 +91,7 @@ export function GameViewport({ children }: { children?: ReactNode }) {
         <PostFx />
         <AdaptiveQuality />
         <LoadingHost />
+        {PERF_PROBE && <PerfProbe />}
       </Canvas>
     </div>
   );
