@@ -93,11 +93,17 @@ const settle = async (what, timeout = 240_000) => {
       await page.evaluate(() => window.passOutLogic.closeScreen());
       continue;
     }
-    if (s.phase === 'session' || s.phase === 'result') {
+    if (s.phase === 'session') {
       // A session the director started without asking (none in chapter 1; a dare later): end it.
       log(`(${what}) a session the director started: ended`);
       await page.evaluate(() => window.passOut.endSessionNow());
       await sleep(1500);
+      continue;
+    }
+    if (s.phase === 'result') {
+      // A card on screen: Continue (just after our own Continue it is only on its way out).
+      if (await page.$('[data-testid="result-continue"]')) await page.click('[data-testid="result-continue"]').catch(() => undefined);
+      await sleep(1000);
       continue;
     }
     if (s.phase === 'roam' && !(await page.evaluate(() => window.passOutLogic.director()?.['running'] ?? false))) return;
@@ -268,7 +274,8 @@ try {
       await waitFor('the card after the replay', () => !!document.querySelector('[data-testid="result-card"]'), undefined, 60_000);
     }
     await page.click('[data-testid="result-continue"]');
-    await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+    // Back in the house the director may bring something up at once (a talk line): answered on the way.
+    await settle('back to the house');
     await waitLoaded(page, { quietMs: 2000 });
   });
 
@@ -311,7 +318,8 @@ try {
     await sleep(800);
     await snap('f19-dinner-result');
     await page.click('[data-testid="result-continue"]');
-    await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+    // Back in the house the director may bring something up at once (a talk line): answered on the way.
+    await settle('back to the house');
     await waitLoaded(page, { quietMs: 2000 });
   });
 
@@ -373,7 +381,8 @@ try {
       l.set({ settings: { ...l.get().settings, events: true, hints: true } });
     });
     await page.click('[data-testid="continue"]');
-    await waitFor('free roam from the save', () => window.passOut.state().phase === 'roam', undefined, 900_000);
+    await waitFor('free roam from the save', () => ['roam', 'cutscene'].includes(window.passOut.state().phase), undefined, 900_000);
+    await settle('free roam from the save');
     await waitLoaded(page, { quietMs: 2000 });
     await waitFor('the story loaded', () => !!window.passOutLogic.logic.get().progress, undefined, 60_000);
     await settle('after Continue');
