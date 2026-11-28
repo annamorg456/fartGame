@@ -39,6 +39,8 @@ export interface GameStore {
   carrying: FoodId | null;
   /** The fridge menu is open. */
   fridgeOpen: boolean;
+  /** The world holds (the pause menu, a request screen, the phone): no frame logic, the timeline paused. */
+  paused: boolean;
   error: string | null;
 }
 
@@ -51,6 +53,7 @@ export const useGame = create<GameStore>()(() => ({
   toast: null,
   carrying: null,
   fridgeOpen: false,
+  paused: false,
   error: null,
 }));
 

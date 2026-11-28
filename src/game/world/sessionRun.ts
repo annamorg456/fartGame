@@ -22,6 +22,7 @@ import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from './docEdit.ts';
 import { input } from './input.ts';
 import { holdCamera, loadScene, playFilm } from './scenes.ts';
+import { playSettings, trained } from './playSettings.ts';
 import { askBetweenFarts, type SessionTalkHost } from './sessionTalk.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { type BarPhase, useSessionUi } from './sessionUi.ts';
@@ -59,6 +60,8 @@ export class SessionRun implements SessionTalkHost {
   private uiT = 0;
   private breakLeft = 0;
   private smirked = false;
+  /** Auto timing (a setting): the zone it aims for on the bar now. */
+  private autoAim: { key: string; zone: 'deadly' | 'strong' | 'normal' } | null = null;
   readonly girls: GirlGas[];
   turn = 0;
   /** Take turns after every fart (several girls). */
@@ -139,7 +142,7 @@ export class SessionRun implements SessionTalkHost {
     if (this.faintPredicted && t >= this.faintAt) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
     else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
-    const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF');
+    const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || this.autoPress();
     switch (this.phase) {
       case 'setup':
         if (this.phaseT >= SETUP) this.toAim();
@@ -173,6 +176,26 @@ export class SessionRun implements SessionTalkHost {
         break;
     }
     this.publish(false, dt);
+  }
+
+  /**
+   * Auto timing (the setting for players who only want to watch, §15.5): one press per bar when the cursor is inside the
+   * zone it aims for (a natural spread: DEADLY 30 %, STRONG 45 %, normal 25 %), settling for less if the cursor keeps
+   * slipping past a narrow zone.
+   */
+  private autoPress(): boolean {
+    if (!playSettings().autoBar || (this.phase !== 'aim' && this.phase !== 'run')) return false;
+    const key = `${this.phase}:${this.run}:${this.rec.farts}`;
+    if (this.autoAim?.key !== key) {
+      const x = Math.random();
+      this.autoAim = { key, zone: x < 0.3 ? 'deadly' : x < 0.75 ? 'strong' : 'normal' };
+    }
+    // A moment to see the bar first.
+    if (this.aimT < (this.phase === 'run' ? 0.15 : 0.35)) return false;
+    const aim = this.autoAim.zone;
+    const zone = this.aimT > 3 ? 'normal' : this.aimT > 1.8 && aim === 'deadly' ? 'strong' : aim;
+    const zones = zonesFor(this.current.gas, this.phase === 'run');
+    return Math.abs(cursorAt(this.aimT, this.period()) - 0.5) <= zones[zone] * 0.8;
   }
 
   private period(): number {
@@ -263,8 +286,10 @@ export class SessionRun implements SessionTalkHost {
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
     const stink = stinkOf(zone, this.position, food, runIndex - 1) * this.live.stinkShare(this.live.active);
+    // What he feels: the clinic's training softens every fart (the record and the rating games keep the real stink).
+    const felt = trained(stink);
     const queued = this.pending.reduce((s, p) => s + meterGain(p.stink, save.tolerance), 0);
-    const after = this.meter.meter + queued + meterGain(stink, save.tolerance);
+    const after = this.meter.meter + queued + meterGain(felt, save.tolerance);
     const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
@@ -291,7 +316,7 @@ export class SessionRun implements SessionTalkHost {
       this.lastFartAt = at;
       reachAt = at + 1.2;
     }
-    this.pending.push({ reachAt, stink, zone });
+    this.pending.push({ reachAt, stink: felt, zone });
     this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
     if (answer === 'tapout' && !this.faintPredicted) {
       this.faintPredicted = true;

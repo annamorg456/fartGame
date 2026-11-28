@@ -19,6 +19,16 @@ let pending: { req: SessionRequest; resolve: (o: SessionOutcome) => void; result
 
 const DEFAULT_REQUEST: SessionRequest = { situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] };
 
+let defaultHooks: ((req: SessionRequest) => SessionHooks) | null = null;
+
+/**
+ * The story's hooks for every session (lane LA's escalation questions): sessions the world starts by itself (the
+ * "want more?" after a sniff) get them too. A caller's own hooks win (a request's fart listener, its own questions).
+ */
+export function setDefaultSessionHooks(fn: ((req: SessionRequest) => SessionHooks) | null): void {
+  defaultHooks = fn;
+}
+
 /** A session is running (or its card is up). */
 export const sessionRunning = (): boolean => pending !== null;
 
@@ -35,6 +45,7 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
   const failed = (): SessionOutcome => ({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
   if (!w || !save || pending || !girls.length) return failed();
   const request: SessionRequest = { ...req, girls };
+  const allHooks: SessionHooks = { ...(defaultHooks?.(request) ?? {}), ...hooks };
   try {
     const { kit } = await kitReady();
     const seed = Math.floor(save.time * 13 + save.stats.sessions * 101 + save.seed) >>> 0;
@@ -45,7 +56,7 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
     if (w.household.get('chiara').present) game.toast(`${GIRL_LOOKS.chiara.name}: "Ugh. I'm out."`, 3);
     useSessionUi.setState({ result: null, passedOut: false, lastHit: null, pov: false, girl: girls[0]! });
     const friends = (): FartGirlId[] => w.household.present().map((g) => g.id).filter((id): id is FartGirlId => isFartGirl(id) && !run?.req.girls.includes(id));
-    run = new SessionRun(live, seed, request, hooks, build, friends);
+    run = new SessionRun(live, seed, request, allHooks, build, friends);
     const done = new Promise<SessionOutcome>((resolve) => {
       pending = { req: request, resolve, result: null, started: performance.now() };
     });
@@ -72,6 +83,15 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
 export function abortSession(): void {
   run?.finish('survived');
   endSession();
+}
+
+/** Drops the running session without a result (back to the title from the pause menu): nothing is applied. */
+export function dropSession(): void {
+  const p = pending;
+  run = null;
+  pending = null;
+  useSessionUi.setState({ result: null, passedOut: false });
+  p?.resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: p.req.girls, position: p.req.position });
 }
 
 /** One frame of the session (the world driver). */

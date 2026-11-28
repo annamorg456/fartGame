@@ -4,14 +4,15 @@
 import type { GirlId } from '../core/contracts.ts';
 import { feed } from '../core/gas.ts';
 import type { FoodId } from '../core/types.ts';
-import { FOODS, tasteOf } from '../data/foods.ts';
+import { FOODS } from '../data/foods.ts';
+import { GIRLS } from '../data/girls.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { BED_SPOT } from '../data/house.ts';
 import type { Girl } from './girl.ts';
 import { input } from './input.ts';
 import { roamWorld } from './roam.ts';
 import { game } from './store.ts';
-import { talkTo } from './talk.ts';
+import { lineFor, talkTo } from './talk.ts';
 import { canSleep } from './dayEnd.ts';
 import { emitWorld } from './events.ts';
 
@@ -25,10 +26,6 @@ const EAT_SECONDS = 6;
 
 export interface InteractHooks {
   sniff: () => void;
-  /** S1: told that she ate (the girl eats in here now; the hook is only told). */
-  eat: (food: FoodId) => void;
-  /** S1: talking to Sophie (the talk opens in here now for every girl; the hook is unused). */
-  talk: () => void;
   /** E on the bed: he goes to sleep (world/dayEnd.ts). */
   sleep?: () => void;
 }
@@ -106,16 +103,12 @@ function give(her: Girl, food: FoodId): void {
   if (!save || !w) return;
   const id: GirlId = her.id;
   const name = GIRL_LOOKS[id].name;
-  const result = feed(save, food, tasteOf(id), id);
+  const result = feed(save, food, GIRLS[id].taste, id);
   if (!result.ok) {
     game.set({ save: result.save });
     if (result.reason === 'refused') {
-      game.set({
-        dialog: {
-          speaker: name, text: `${FOODS[food].name}? No way. Not even for you.`, choices: [{ id: 'ok', label: 'Fair enough.' }],
-          onPick: () => undefined,
-        },
-      });
+      const text = lineFor('refused', id, `${FOODS[food].name}? No way. Not even for you.`, { food: FOODS[food].name.toLowerCase() });
+      game.set({ dialog: { speaker: name, text, choices: [{ id: 'ok', label: 'Fair enough.' }], onPick: () => undefined } });
     } else game.set({ carrying: null });
     return;
   }
@@ -123,8 +116,8 @@ function give(her: Girl, food: FoodId): void {
   emitWorld({ kind: 'fed', girl: id });
   const f = FOODS[food];
   const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
-  if (id === 'chiara') game.toast(`${result.favourite ? 'Her favourite! ' : ''}${name} eats the ${f.name.toLowerCase()}. She looks happier.`, 4);
-  else game.toast(`${result.favourite ? 'Her favourite! ' : ''}${name} eats the ${f.name.toLowerCase()}. +${f.gas} gas in ${hours}.`, 4);
-  // The girl eats here; the S1 hook (GameApp: Sophie eats) is not called, or Sophie would eat Kiki's food too.
+  const said = lineFor(result.favourite ? 'fed_favourite' : 'fed', id, 'Thanks.', { food: f.name });
+  if (id === 'chiara') game.toast(`${name}: "${said}" (She looks happier.)`, 4.5);
+  else game.toast(`${name}: "${said}" (+${f.gas} gas in ${hours}${result.favourite ? ', her favourite' : ''})`, 4.5);
   her.eat(w.ctx(), 'clip.eat_hand_to_mouth', EAT_SECONDS);
 }

@@ -21,6 +21,7 @@ import type { HouseLights } from './houseLights.ts';
 import { game } from './store.ts';
 import { timeOfDay } from '../core/clock.ts';
 import { periodFrame } from './dayEnd.ts';
+import { playSettings } from './playSettings.ts';
 
 export interface RoamWorld {
   player: Player;
@@ -95,7 +96,8 @@ export function roamFrame(cam: PerspectiveCamera, rawDt: number): void {
   if (!w || game.get().phase !== 'roam' || game.get().dialog || game.get().fridgeOpen) return;
   const dt = Math.min(rawDt, 0.1);
   const mouse = input.mouse();
-  w.camera.turn(mouse.dx, mouse.dy);
+  const look = playSettings();
+  w.camera.turn(mouse.dx * look.mouse, mouse.dy * look.mouse, look.invertY);
   const save = game.get().save;
   if (input.take('KeyV') && save) {
     if (w.camera.mode === 'third' && povAllowed(save.dress, 'roam')) w.camera.mode = 'pov';

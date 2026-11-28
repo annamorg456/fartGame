@@ -12,15 +12,10 @@ import { roamWorld } from './roam.ts';
 import { filmEnded, loadScene, playFilm } from './scenes.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { startSession } from './sessionFlow.ts';
+import { lineFor } from './talk.ts';
 import { game } from './store.ts';
 
 let running: { endAt: { x: number; z: number; yaw: number }; started: number; girl: FartGirlId } | null = null;
-
-const WANT_MORE = [
-  'Mm. You liked that, didn\'t you? Want more?',
-  'Again? I think I have more where that came from. Want more?',
-  'You keep sniffing like that and I\'ll have to sit on you. Want more?',
-];
 
 /**
  * The side of her (+1 her right, −1 her left) where the cameras and he have room: the side whose floor two metres off
@@ -112,14 +107,14 @@ function afterSniff(endAt: { x: number; z: number; yaw: number }, girl: FartGirl
   }));
   const save = game.get().save;
   if (!save || !wantsMore(save.girls[girl])) {
-    game.toast('She gives you a smirk.');
+    game.toast(`${GIRL_LOOKS[girl].name}: "${lineFor('sniffed', girl, 'Enjoy it.')}"`, 3.5);
     void resumeRoam(endAt);
     return;
   }
   game.set({
     dialog: {
       speaker: GIRL_LOOKS[girl].name,
-      text: WANT_MORE[save.stats.sniffs % WANT_MORE.length]!,
+      text: lineFor('want_more', girl, 'Mm. You liked that. Want more?'),
       choices: [{ id: 'yes', label: 'Yes. Lie me down.' }, { id: 'no', label: 'Not now.' }],
       onPick: (id) => {
         if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: [girl] });

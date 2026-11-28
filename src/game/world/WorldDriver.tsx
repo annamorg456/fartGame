@@ -42,6 +42,12 @@ export function WorldDriver() {
     const cam = state.camera;
     if (!(cam instanceof PerspectiveCamera)) return;
     const phase = game.get().phase;
+    // The pause menu (or a request screen, the phone) holds the world: nothing moves, no keys reach it.
+    if (game.get().paused) {
+      input.mouse();
+      input.endFrame();
+      return;
+    }
     if (phase === 'roam') {
       roamFrame(cam, dt);
       interactFrame();

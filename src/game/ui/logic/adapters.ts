@@ -1,11 +1,11 @@
-// Settings and keys that reach into the running game from LA's side (GAME_LANES LA 8), until LC moves them into LB's
-// files (notes "For the merge"): mouse sensitivity and invert Y (extra look deltas through the input module), Auto
-// timing for the bar (a press when the cursor crosses the aimed zone), the volume (the live mixer's master gain), the
-// dress level (the save), Esc for the pause menu, P for the phone.
+// Settings and keys from LA's screens into the running game (GAME_LANES LA 8; wired at the merge): mouse sensitivity,
+// invert Y and Auto timing go to the world's play settings (world/playSettings.ts: the camera and the session's bar read
+// them), the volume to the live mixer, the quality to the game's quality levels, the dress level to the save; Esc for
+// the pause menu, P for the phone.
 import { mixer } from '../../../app/audioActions.ts';
-import { mouseDelta, type Settings } from '../../core/settings.ts';
-import { input } from '../../world/input.ts';
-import { useSessionUi } from '../../world/sessionRun.ts';
+import type { Settings } from '../../core/settings.ts';
+import { setPlaySettings } from '../../world/playSettings.ts';
+import { setGameQuality } from '../../world/quality.ts';
 import { game } from '../../world/store.ts';
 import { holdWorld, setPaused } from './pause.ts';
 import { loadSettings, saveSettings } from './settingsSlot.ts';
@@ -19,16 +19,12 @@ export function updateSettings(next: Settings): void {
   if (next.dress !== prev.dress) game.patchSave((s) => ({ ...s, dress: next.dress }));
 }
 
-function applyVolume(v: number): void {
-  // any: LiveMixer keeps its master gain private (LC: a LiveMixer.setVolume in the engine replaces this).
-  const master = (mixer as unknown as { master: GainNode | null }).master;
-  if (master && Math.abs(master.gain.value - v) > 1e-3) master.gain.value = v;
-}
-
-/** The zone Auto timing aims for on each bar (a natural spread, not always DEADLY). */
-function autoTarget(): 'deadly' | 'strong' | 'normal' {
-  const x = Math.random();
-  return x < 0.3 ? 'deadly' : x < 0.75 ? 'strong' : 'normal';
+/** Pushes the settings into the world: the look, Auto timing, the volume, the quality. */
+function applySettings(s: Settings, prev: Settings | null): void {
+  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar });
+  mixer.setVolume(s.volume);
+  // The game has two quality levels: Low, and High (Medium and High; the engine's adaptive ladder steps down further).
+  if (!prev || prev.quality !== s.quality) setGameQuality(s.quality === 'low' ? 'low' : 'high');
 }
 
 export function installAdapters(): () => void {
@@ -37,14 +33,10 @@ export function installAdapters(): () => void {
   const loaded = loadSettings();
   const scripted = typeof navigator !== 'undefined' && navigator.webdriver;
   logic.set({ settings: scripted ? { ...loaded, events: false, hints: false } : loaded });
-  const onMouse = (e: MouseEvent): void => {
-    if (!document.pointerLockElement) return;
-    const s = logic.get().settings;
-    if (s.mouse === 1 && !s.invertY) return;
-    const want = mouseDelta(s, e.movementX, e.movementY);
-    input.look(want.dx - e.movementX, want.dy - e.movementY);
-  };
-  window.addEventListener('mousemove', onMouse);
+  applySettings(logic.get().settings, null);
+  const offSettings = useLogic.subscribe((s, p) => {
+    if (s.settings !== p.settings) applySettings(s.settings, p.settings);
+  });
   const onKey = (e: KeyboardEvent): void => {
     if (e.repeat || e.target instanceof HTMLInputElement) return;
     const g = game.get();
@@ -60,44 +52,14 @@ export function installAdapters(): () => void {
     }
   };
   window.addEventListener('keydown', onKey);
-  // Auto timing: one press per bar, when the cursor is inside the aimed zone.
-  let aim: { phase: string; target: ReturnType<typeof autoTarget>; pressed: boolean } | null = null;
-  const offBar = useSessionUi.subscribe((u) => {
-    if (!logic.get().settings.autoBar || (u.phase !== 'aim' && u.phase !== 'run')) {
-      if (aim && u.phase !== aim.phase) aim = null;
-      return;
-    }
-    if (!aim || aim.phase !== u.phase) aim = { phase: u.phase, target: autoTarget(), pressed: false };
-    if (aim.pressed) return;
-    if (Math.abs(u.cursor - 0.5) <= u.zones[aim.target] * 0.8) {
-      aim.pressed = true;
-      input.press('Space');
-    }
-  });
-  // A run's quick bar is a new 'run' phase after each press: re-arm when the run index moves.
-  let lastRun = 1;
-  const offRun = useSessionUi.subscribe((u) => {
-    if (u.run !== lastRun) {
-      lastRun = u.run;
-      if (aim) aim = null;
-    }
-  });
   // The phone holds the world while it is open.
   const offPhone = useLogic.subscribe((s, p) => {
     if (s.overlay === 'phone' && p.overlay !== 'phone') holdWorld(true);
     else if (s.overlay !== 'phone' && p.overlay === 'phone') holdWorld(false);
   });
-  const vol = setInterval(() => applyVolume(logic.get().settings.volume), 1000);
-  const offVol = useLogic.subscribe((s, p) => {
-    if (s.settings.volume !== p.settings.volume) applyVolume(s.settings.volume);
-  });
   return () => {
-    window.removeEventListener('mousemove', onMouse);
     window.removeEventListener('keydown', onKey);
-    offBar();
-    offRun();
-    offVol();
+    offSettings();
     offPhone();
-    clearInterval(vol);
   };
 }

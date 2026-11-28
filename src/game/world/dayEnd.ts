@@ -1,12 +1,13 @@
 // Sleep and the day's end (docs/GAME_PLAN.md §4.1; LB list item 2): E on the bed after 20:00 fades the screen to dark
-// ("Good night"), the night passes (digestion, gas regen, his meter's drain, the fridge restocked at 07:00), and the
+// ("Good night"), the night passes (digestion, gas regen, his meter emptied, the fridge restocked), and the
 // next morning fades in with the day's card; the friends have gone home, the girls who live here start their morning.
-// A banner marks each change of the time of day (the lights change behind it). Lane LB's local day end: lane LA's
-// `endDay` (core/day.ts) replaces `localEndDay` at the merge.
+// A banner marks each change of the time of day (the lights change behind it). The night is lane LA's `endDay`
+// (core/day.ts: wake at 08:00, the night's digestion, his meter empty, the fridge, moods settling to their baselines).
 import { create } from 'zustand';
-import { clockText, DAY, dayText, minuteOfDay, timeOfDay } from '../core/clock.ts';
+import { clockText, dayText, minuteOfDay, timeOfDay } from '../core/clock.ts';
 import type { TimeOfDay } from '../core/contracts.ts';
-import { advance } from '../core/gas.ts';
+import { endDay } from '../core/day.ts';
+import { moodBaselines } from '../core/director/people.ts';
 import type { SaveState } from '../core/types.ts';
 import { BED_SPOT } from '../data/house.ts';
 import { resumeRoam } from './flow.ts';
@@ -16,8 +17,6 @@ import { game } from './store.ts';
 
 /** He can sleep from this minute of the day (20:00) until 06:00. */
 export const SLEEP_FROM = 20 * 60;
-/** The morning he wakes up (07:00). */
-export const WAKE_AT = 7 * 60;
 
 export interface DayCard {
   title: string;
@@ -28,15 +27,10 @@ export interface DayCard {
 
 export const useDayEnd = create<{ card: DayCard | null; sleeping: boolean }>()(() => ({ card: null, sleeping: false }));
 
-/** Minutes from `time` to the next 07:00. */
-export function minutesToMorning(time: number): number {
-  const m = minuteOfDay(time);
-  return m < WAKE_AT ? WAKE_AT - m : DAY - m + WAKE_AT;
-}
-
-/** The local day end: the night passes (digestion, regen, his meter's drain, the morning restock). Pure. */
-export function localEndDay(save: SaveState): SaveState {
-  return advance(save, minutesToMorning(save.time));
+/** The night (lane LA's endDay over the save): the morning, the night's digestion, his meter, the fridge, the moods. Pure. */
+export function nightEnd(save: SaveState): SaveState {
+  const d = endDay({ time: save.time, meter: save.meter, girls: save.girls, fridge: save.fridge, fridgeDay: save.fridgeDay, seed: save.seed }, moodBaselines());
+  return { ...save, time: d.time, meter: d.meter, girls: d.girls, fridge: d.fridge, fridgeDay: d.fridgeDay };
 }
 
 export const canSleep = (time: number): boolean => {
@@ -58,7 +52,7 @@ export async function sleep(): Promise<void> {
   useDayEnd.setState({ sleeping: true, card: { title: 'Good night.', dark: true } });
   game.set({ prompt: null });
   await wait(1400);
-  const next = localEndDay(game.get().save!);
+  const next = nightEnd(game.get().save!);
   game.set({ save: next });
   // Friends go home overnight; the girls who live here wake up into their morning.
   for (const g of w.household.girls.values()) {

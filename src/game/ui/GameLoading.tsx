@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useSceneLoading } from '../../viewport/loading/sceneLoading.ts';
 import { useGame } from '../world/store.ts';
-import { useLogic } from './logic/store.ts';
 
 const LINES = [
   'Warming up the beans…',
@@ -18,9 +17,7 @@ export function GameLoading() {
   const progress = useSceneLoading((s) => s.progress);
   const phase = useGame((s) => s.phase);
   const [line, setLine] = useState(0);
-  // The pause menu parks the phase on 'loading' (it stops the world's frame logic): no loading screen for it.
-  const paused = useLogic((s) => s.paused !== null);
-  const busy = phase === 'loading' && !paused;
+  const busy = phase === 'loading';
   const shown = (visible || busy) && phase !== 'title' && phase !== 'creator' && phase !== 'boot';
   useEffect(() => {
     if (!shown) return;

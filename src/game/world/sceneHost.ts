@@ -2,7 +2,8 @@
 // world (`view`) and what it can ask the scenes to do: a girl's fart during her activity (the Sniff prompt and its cut
 // scene follow), a session on a position's stage (the result card included), a talk or story scene, a girl arriving at
 // the front door or leaving through it. `busy` while a cut scene, a session, a talk scene, the sleep fade or a dialog
-// holds the screen (the director waits). The first `visit` from the director turns the local visit plan off.
+// holds the screen (the director waits). While the director runs (`driveVisits`), or from its first `visit`, the
+// friends come and go only when it says (the local visit plan is off).
 import { dayOf, timeOfDay } from '../core/clock.ts';
 import type { ChapterId, FartGirlId, GirlId, RoomId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
@@ -15,10 +16,16 @@ import { emitWorld } from './events.ts';
 import { game } from './store.ts';
 import { playTalk, talkRunning } from './talkScene.ts';
 
-/** What the scene host cannot know (lane LA's progress): the chapter and the story flags, until the merge wires them. */
+/** What the scene host cannot know (lane LA's progress): the chapter and the story flags. */
 export interface StoryState {
   chapter: () => ChapterId;
   flags: () => readonly string[];
+}
+
+/** The game's host: the contract's SceneHost plus who drives the friends' visits. */
+export interface GameSceneHost extends SceneHost {
+  /** On: the director brings and sends the friends (the local visit plan stays off); off: the local plan runs. */
+  driveVisits(on: boolean): void;
 }
 
 const ROOMS: readonly RoomId[] = ['living', 'kitchen', 'bedroom', 'bathroom', 'gameroom', 'corridor', 'entrance'];
@@ -31,12 +38,19 @@ export function roomOf(x: number, z: number): RoomId | null {
   return cell && (ROOMS as readonly string[]).includes(cell) ? (cell as RoomId) : null;
 }
 
-export function createSceneHost(story: StoryState = { chapter: () => 1, flags: () => [] }): SceneHost {
+export function createSceneHost(story: StoryState = { chapter: () => 1, flags: () => [] }): GameSceneHost {
   let directorVisits = false;
   return {
+    driveVisits(on: boolean): void {
+      directorVisits = on;
+      const w = roamWorld();
+      if (w) w.household.autoVisits = !on;
+    },
     view(): WorldView {
       const save = game.get().save;
       const w = roamWorld();
+      // A new game's world starts with the local plan on: the director's choice holds for it too.
+      if (w && directorVisits && w.household.autoVisits) w.household.autoVisits = false;
       const time = save?.time ?? 0;
       return {
         time,
@@ -51,7 +65,7 @@ export function createSceneHost(story: StoryState = { chapter: () => 1, flags: (
     },
     busy(): boolean {
       const g = game.get();
-      return g.phase !== 'roam' || !!g.dialog || g.fridgeOpen || sniffRunning() || sessionRunning() || talkRunning() || useDayEnd.getState().sleeping;
+      return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || sniffRunning() || sessionRunning() || talkRunning() || useDayEnd.getState().sleeping;
     },
     roamFart(girl: FartGirlId): void {
       const w = roamWorld();
@@ -80,5 +94,5 @@ export function createSceneHost(story: StoryState = { chapter: () => 1, flags: (
   };
 }
 
-/** The game's one scene host (lane LA's director takes it at the merge). */
+/** A plain host (dev hooks, checks without the story); the running game's is made by ui/logic/runtime.ts. */
 export const sceneHost: SceneHost = createSceneHost();

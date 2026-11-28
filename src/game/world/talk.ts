@@ -1,40 +1,34 @@
-// Talking to a girl (docs/GAME_PLAN.md §4.1): a line that fits her gas, mood and personality, two to three choices;
-// the answers are small (a mood lift once in a while, what she likes to eat). Lane LB's stand-in: lane LA's line pools
-// (data/lines/**) and dialog replace these lines at the merge. The sister talks too, never about gas.
+// Talking to a girl (docs/GAME_PLAN.md §4.1): a line that fits her gas, mood and personality (lane LA's line pools,
+// data/lines/**: never the same line twice in a row), two to three choices; the answers are small (a mood lift once in
+// a while, what she likes to eat). The sister talks too, never about gas.
 import type { GirlId } from '../core/contracts.ts';
+import { pickLine, type LineMemory, type LineVars } from '../core/director/lines.ts';
 import { withGirl } from '../core/gas.ts';
-import { FOODS, tasteOf } from '../data/foods.ts';
-import { GIRL_LOOKS } from '../data/girlLooks.ts';
+import { rand, seedOf } from '../core/random.ts';
+import { FOODS } from '../data/foods.ts';
+import { GIRLS } from '../data/girls.ts';
 import { game } from './store.ts';
 
 const lastCompliment = new Map<GirlId, number>();
 
+/** The world's line memory (talks, feeds, sniffs): no line twice in a row for the same case and girl. */
+export const lineMemory: LineMemory = {};
+
+let draws = 0;
+
+/** A line from the pools for `girl` (a fallback when her personality has none for the case). */
+export function lineFor(key: string, girl: GirlId, fallback: string, vars: LineVars = {}): string {
+  const save = game.get().save;
+  const r = rand(seedOf('line', key, girl, save?.time ?? 0, draws++));
+  return pickLine(key, girl, r, lineMemory, { him: save?.him.name || 'you', ...vars }) ?? fallback;
+}
+
 function opener(id: GirlId, gas: number, mood: number): string {
-  if (id === 'chiara') {
-    return mood >= 65 ? 'Hey. Your girlfriend is fun. My friends would like her.' : "I'm just here for the wifi. And the fridge. Don't mind me.";
-  }
-  if (gas >= 45) {
-    return {
-      sophie: "I'm so full. Something's brewing in there... don't look at me like that.",
-      kiki: 'I ate something weird and now my stomach is doing a drum solo. Stand back. Or don’t.',
-      elena: 'I could end you right now. I’m serious. I had a lot of eggs.',
-      maya: 'Um. I should maybe sit somewhere far from people for a bit...',
-    }[id];
-  }
-  if (mood >= 70) {
-    return {
-      sophie: 'Hey you. Feed me something good and maybe I will make it worth your while.',
-      kiki: 'You again! Hi! What are we doing? Something dumb? Say yes.',
-      elena: 'You look like someone who can’t take a hit. Want to find out?',
-      maya: 'Oh, hi. I like it here. It’s cozy.',
-    }[id];
-  }
-  return {
-    sophie: "I'm a bit bored. And hungry. Mostly hungry.",
-    kiki: 'Bored bored bored. Is there snacks?',
-    elena: 'Your fridge is a disgrace. Fix it.',
-    maya: 'I’m okay. Just a bit hungry, I think.',
-  }[id];
+  if (id === 'chiara') return lineFor(mood >= 65 ? 'talk' : 'greet', id, 'Hey.');
+  if (gas >= 45) return lineFor('talk_gassy', id, 'Something is brewing. Stand back. Or don\'t.');
+  if (mood >= 70) return lineFor('talk_happy', id, 'Good mood today.');
+  if (gas < 20) return lineFor('talk_hungry', id, 'I\'m hungry.');
+  return lineFor('greet', id, 'Hey you.');
 }
 
 /** Opens the talk with `id` (the dialog box). */
@@ -42,8 +36,8 @@ export function talkTo(id: GirlId): void {
   const save = game.get().save;
   if (!save) return;
   const s = save.girls[id];
-  const name = GIRL_LOOKS[id].name;
-  const taste = tasteOf(id);
+  const name = GIRLS[id].name;
+  const taste = GIRLS[id].taste;
   const likes = taste.favourites.map((f) => FOODS[f].name.toLowerCase()).join(' or ');
   game.set({
     dialog: {
@@ -67,21 +61,15 @@ export function talkTo(id: GirlId): void {
           const lifted = now - (lastCompliment.get(id) ?? -999) > 120;
           if (lifted) {
             lastCompliment.set(id, now);
-            game.patchSave((v) => withGirl(v, id, (g) => ({ ...g, mood: Math.min(100, g.mood + 4) })));
+            const lift = GIRLS[id].mood.compliment;
+            game.patchSave((v) => withGirl(v, id, (g) => ({ ...g, mood: Math.min(100, g.mood + lift) })));
           }
-          game.set({
-            dialog: {
-              speaker: name, text: lifted ? (id === 'chiara' ? 'Aw. Okay, you’re not the worst brother.' : 'Smooth. Keep talking like that.') : 'You said that already. Still nice, though.',
-              choices: [{ id: 'ok', label: 'Smirk back.' }], onPick: () => undefined,
-            },
-          });
+          const text = id === 'chiara'
+            ? (lifted ? 'Aw. Okay, you’re not the worst brother.' : lineFor('compliment_again', id, 'You said that already. Still nice, though.'))
+            : lineFor(lifted ? 'compliment' : 'compliment_again', id, lifted ? 'Smooth. Keep talking like that.' : 'You said that already. Still nice, though.');
+          game.set({ dialog: { speaker: name, text, choices: [{ id: 'ok', label: 'Smirk back.' }], onPick: () => undefined } });
         }
       },
     },
   });
-}
-
-/** S1's talk (the screens' hook). */
-export function talkToSophie(): void {
-  talkTo('sophie');
 }

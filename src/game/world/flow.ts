@@ -21,6 +21,7 @@ import { Household } from './household.ts';
 import { HouseLights, setSceneFocus } from './houseLights.ts';
 import { houseNav } from './houseNav.ts';
 import { PERIOD_LOOKS } from './lightPlan.ts';
+import { gameQuality } from './quality.ts';
 import { IDLE_CLIP, Player } from './player.ts';
 import { roamWorld, setRoamWorld } from './roam.ts';
 import { writeSlot } from './saveSlot.ts';
@@ -98,6 +99,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     // Their activity poses (seats, layers) go into the loaded document.
     household.settleAll(save.time, (g) => !g.present || g.settle(household.world(), g.activity, g.until));
     const lights = new HouseLights(registry);
+    // The settings' quality (Low: one window fill fewer) from the first frame.
+    lights.setQuality(gameQuality());
     const day = new Day(household, save.seed);
     setRoamWorld({
       player, camera: new GameCamera(rad(HIM_START.yaw)), nav, registry, household, sophie: household.get('sophie'), day, lights,

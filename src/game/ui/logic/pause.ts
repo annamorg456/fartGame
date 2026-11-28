@@ -1,6 +1,5 @@
-// The pause menu's pause (GAME_LANES LA 8): the world's frame logic stops (the phase is parked on 'loading', which the
-// world driver ignores and the loading screen skips while paused) and the timeline holds; resuming restores both.
-// LC: a real 'paused' flag in the world driver replaces the parking (notes "For the merge").
+// The pause menu's pause (GAME_LANES LA 8): the world holds (the game store's `paused`: the world driver runs no frame
+// logic) and the timeline holds; resuming restores both. A request screen and the phone hold the world the same way.
 import { playback } from '../../../app/playback.ts';
 import { game } from '../../world/store.ts';
 import { logic } from './store.ts';
@@ -14,11 +13,11 @@ function hold(on: boolean, menu: boolean): void {
     const playing = playback.get().playing;
     logic.set({ paused: { phase: g.phase, playing, menu }, ...(menu ? { overlay: 'pause' as const } : {}) });
     if (playing) playback.pause();
-    game.set({ phase: 'loading' });
+    game.set({ paused: true });
     if (document.pointerLockElement) document.exitPointerLock();
   } else if (!on && paused && paused.menu === menu) {
     logic.set({ paused: null, ...(menu ? { overlay: null } : {}) });
-    game.set({ phase: paused.phase as typeof g.phase });
+    game.set({ paused: false });
     if (paused.playing) playback.play();
   }
 }

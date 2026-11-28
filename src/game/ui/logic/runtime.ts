@@ -14,7 +14,9 @@ import { RAID_FOODS, WorldDirector } from '../../world/director.ts';
 import { loadProgress, writeProgress } from '../../world/progressSlot.ts';
 import { withGirl } from '../../core/gas.ts';
 import { onWorldEvent } from '../../world/events.ts';
-import { createSceneHost } from '../../world/sceneHost.ts';
+import { playSettings, setPlaySettings } from '../../world/playSettings.ts';
+import { createSceneHost, type GameSceneHost } from '../../world/sceneHost.ts';
+import { setDefaultSessionHooks } from '../../world/sessionFlow.ts';
 import { game, useGame } from '../../world/store.ts';
 import { runDuel, runRated, runRequest } from '../requests/run.ts';
 import { installAdapters } from './adapters.ts';
@@ -23,6 +25,7 @@ import { logic, useLogic } from './store.ts';
 
 let director: WorldDirector | null = null;
 let host: SceneHost | null = null;
+let gameHost: GameSceneHost | null = null;
 let loadedSeed: number | null = null;
 
 export const logicDirector = (): WorldDirector | null => director;
@@ -85,6 +88,7 @@ function makeDirector(save: SaveState, p: Progress): void {
   director?.stop();
   const h = createSceneHost({ chapter: () => logic.get().progress?.chapter ?? 1, flags: () => logic.get().progress?.flags ?? [] });
   host = h;
+  gameHost = h;
   director = new WorldDirector({
     host: h,
     seed: () => game.get().save?.seed ?? save.seed,
@@ -116,6 +120,7 @@ function makeDirector(save: SaveState, p: Progress): void {
     onState: (s) => logic.patchProgress((x) => ({ ...x, director: s })),
   });
   director.enabled = logic.get().settings.events;
+  h.driveVisits(director.enabled);
   director.start();
 }
 
@@ -163,7 +168,13 @@ export function installLogic(): () => void {
     writeTimer = setTimeout(() => void writeProgress(p), 600);
   }));
   offs.push(useLogic.subscribe((s, prev) => {
-    if (director && s.settings.events !== prev.settings.events) director.enabled = s.settings.events;
+    if (director && s.settings.events !== prev.settings.events) {
+      director.enabled = s.settings.events;
+      gameHost?.driveVisits(s.settings.events);
+    }
+    // The smell clinic's training softens every fart in a session (world/playSettings.ts).
+    const training = s.progress?.training ?? 0;
+    if (training !== playSettings().training) setPlaySettings({ training });
   }));
   // What happened in the world, with its real girls, situation and positions.
   offs.push(onWorldEvent((e) => {
@@ -171,6 +182,9 @@ export function installLogic(): () => void {
     else if (e.kind === 'visit') noteForStory({ kind: 'visit', girl: e.girl });
     else noteForStory({ kind: 'session', outcome: e.outcome, situation: e.situation, position: e.position, girls: e.girls, also: e.positions });
   }));
+  // Every session gets the escalation questions (the ones the world starts too: "want more?" after a sniff).
+  setDefaultSessionHooks((req) => (host ? hooksFor(req, host.view()) : {}));
+  offs.push(() => setDefaultSessionHooks(null));
   offs.push(installAdapters());
   offs.push(installHints());
   return () => {

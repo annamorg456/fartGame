@@ -3,7 +3,7 @@
 // where), who is home (Sophie and Chiara live there and go out now and then; the friends drop by on some evenings and
 // weekend afternoons), and the day's end (sleep: the night's digestion, his meter drained, the fridge restocked, moods
 // settling). Pure and seeded: the same day and seed always give the same plan.
-import { type ActivityId, GIRL_IDS, type GirlId, type RoomId, TIME_OF_DAY_START, type TimeOfDay } from './contracts.ts';
+import { type ActivityId, GIRL_IDS, type GirlId, type RoomId, SISTER, TIME_OF_DAY_START, type TimeOfDay } from './contracts.ts';
 import { DAY, dayOf, minuteOfDay } from './clock.ts';
 import { digest, fridgeFor, stockDay } from './gas.ts';
 import { between, rand, type Rand, seedOf, weighted } from './random.ts';
@@ -189,14 +189,15 @@ export function wakeTime(time: number): number {
 }
 
 /**
- * Sleep ends the day: the clock jumps to the morning, every girl digests through the night (and gas comes back), her
- * mood settles toward `baseline`, his meter is empty after a night's sleep, the fridge holds the new day's stock.
+ * Sleep ends the day: the clock jumps to the morning, every girl digests through the night (and gas comes back; never
+ * the sister's, who never farts), her mood settles toward `baseline`, his meter is empty after a night's sleep, the
+ * fridge holds the new day's stock.
  */
 export function endDay(s: DayState, baseline: Partial<Record<GirlId, number>> = {}): DayState {
   const to = wakeTime(s.time);
   const girls = {} as Record<GirlId, GirlState>;
   for (const id of GIRL_IDS) {
-    const g = digest(s.girls[id], s.time, to);
+    const g = id === SISTER ? s.girls[id] : digest(s.girls[id], s.time, to);
     const base = baseline[id];
     girls[id] = base === undefined ? g : { ...g, mood: Math.round(g.mood + (base - g.mood) * MOOD_SETTLE) };
   }

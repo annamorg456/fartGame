@@ -131,6 +131,8 @@ describe('the day\'s end', () => {
     expect(s.girls.sophie.mood).toBeGreaterThan(60);
     // No baseline given: the mood stays.
     expect(s.girls.kiki.mood).toBe(90);
+    // The sister never farts: no gas comes back to her overnight.
+    expect(s.girls.chiara.gas).toBe(s0.girls.chiara.gas);
     for (const id of FART_GIRL_IDS) expect(s.girls[id].gas).toBeLessThanOrEqual(100);
   });
 });

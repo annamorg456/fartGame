@@ -11,12 +11,10 @@ import { startCreator, updateCreator } from '../world/creator.ts';
 import { startSniff } from '../world/cutscene.ts';
 import { enterRoam } from '../world/flow.ts';
 import { setInteractHooks, takeFood } from '../world/interact.ts';
-import { roamWorld } from '../world/roam.ts';
 import { writeSlot } from '../world/saveSlot.ts';
 import { endSession } from '../world/sessionFlow.ts';
 import { useSessionUi } from '../world/sessionRun.ts';
 import { game, useGame } from '../world/store.ts';
-import { talkToSophie } from '../world/talk.ts';
 import { WorldDriver } from '../world/WorldDriver.tsx';
 import { Creator, type CreatorResult } from './Creator.tsx';
 import { DialogBox } from './DialogBox.tsx';
@@ -30,17 +28,8 @@ import { LogicOverlays } from './LogicOverlays.tsx';
 import { installLogic } from './logic/runtime.ts';
 import { Title } from './Title.tsx';
 
-/** How long she eats (s). */
-const EAT_SECONDS = 6;
-
-setInteractHooks({
-  sniff: () => void startSniff(),
-  eat: (_food: FoodId) => {
-    const w = roamWorld();
-    if (w) w.sophie.eat(w.ctx(), 'clip.eat_hand_to_mouth', EAT_SECONDS);
-  },
-  talk: () => talkToSophie(),
-});
+// F on the Sniff prompt (feeding and talking to any girl happen inside world/interact.ts).
+setInteractHooks({ sniff: () => void startSniff() });
 
 const INITIAL: CreatorResult = { him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed' };
 

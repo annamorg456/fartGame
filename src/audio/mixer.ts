@@ -213,6 +213,8 @@ export class LiveMixer {
   private rooms: RoomBus | null = null;
   /** §49.1: the playing schedule's context time origin and reverbs (append schedules on them); null when stopped. */
   private session: { t0: number; reverbs: Reverbs | undefined } | null = null;
+  /** The master volume (0–1; the game's settings), kept for a context created later. */
+  private volume = 1;
 
   /** The context (created and resumed on demand; browsers need a user gesture first). */
   context(): AudioContext | null {
@@ -220,6 +222,7 @@ export class LiveMixer {
     if (!this.ctx) {
       this.ctx = new AudioContext({ latencyHint: 'interactive' });
       this.master = this.ctx.createGain();
+      this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -228,6 +231,17 @@ export class LiveMixer {
 
   get currentTime(): number {
     return this.ctx?.currentTime ?? 0;
+  }
+
+  /** Sets the master volume (0–1) now and for a context made later. */
+  setVolume(v: number): void {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+    if (this.master) this.master.gain.value = this.volume;
+  }
+
+  /** The master bus (the game's own sounds join the same volume), or null before the first gesture. */
+  get output(): GainNode | null {
+    return this.master;
   }
 
   /**
