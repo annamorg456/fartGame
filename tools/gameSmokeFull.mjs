@@ -238,7 +238,13 @@ try {
     await waitLoaded(page, { quietMs: 1500 });
     await waitFor('the sniff', () => window.passOut.playback.get().time >= 5.3 || window.passOut.state().phase !== 'cutscene', undefined, 60_000);
     await snap('f07-sniff');
-    await waitFor('want more?', () => !!window.passOut.game.get().dialog, undefined, 90_000);
+    // "Want more?" (her yes is "Yes. Lie me down."); anything else the director brings up first gets "not now".
+    const wantMore = () => page.evaluate(() => window.passOut.game.get().dialog?.choices.some((c) => c.label.includes('Lie me down')) ?? false);
+    for (let i = 0; i < 20 && !(await wantMore()); i++) {
+      await waitFor('want more?', () => !!window.passOut.game.get().dialog, undefined, 90_000);
+      if (!(await wantMore())) log('(before want more) the director:', (await talkThrough({ quietMs: 300, max: 1 })).join(' | '));
+    }
+    if (!(await wantMore())) throw new Error('no "want more?" after the sniff');
     await sleep(1200);
     await snap('f08-want-more');
     await pick('yes');

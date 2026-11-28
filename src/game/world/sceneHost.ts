@@ -65,7 +65,8 @@ export function createSceneHost(story: StoryState = { chapter: () => 1, flags: (
     },
     busy(): boolean {
       const g = game.get();
-      return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || sniffRunning() || sessionRunning() || talkRunning() || useDayEnd.getState().sleeping;
+      // The Sniff prompt is the player's moment too: nothing starts over it (it took the sniff away).
+      return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || sniffRunning() || sessionRunning() || talkRunning() || useDayEnd.getState().sleeping;
     },
     roamFart(girl: FartGirlId): void {
       const w = roamWorld();
