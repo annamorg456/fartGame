@@ -1,8 +1,10 @@
 // Talk (docs/GAME_PLAN.md §4.1): a dialog box with a portrait, typewriter text and 2 to 4 choices (click, or the
-// number keys once the text is out; Space finishes the text). Each dialog mounts its own box (keyed), so the
-// typewriter starts from the beginning without resetting state in an effect.
+// number keys once the text is out; Space finishes the text, and Space or Enter takes a lone "Next"). Each dialog
+// mounts its own box (keyed), so the typewriter starts from the beginning without resetting state in an effect.
 import { useEffect, useState } from 'react';
 import { type Dialog, useGame } from '../world/store.ts';
+import { expressionFor, Portrait } from './Portrait.tsx';
+import { castOf } from './talk.ts';
 
 const CHARS_PER_SECOND = 45;
 
@@ -31,8 +33,9 @@ function Box({ dialog }: { dialog: Dialog }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.code === 'Space' || e.code === 'Enter') {
-        setShown(dialog.text.length);
         e.preventDefault();
+        if (shown < dialog.text.length) setShown(dialog.text.length);
+        else if (dialog.choices.length === 1) pick(dialog, dialog.choices[0]!.id);
         return;
       }
       const n = Number(e.key);
@@ -43,9 +46,12 @@ function Box({ dialog }: { dialog: Dialog }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [dialog, shown]);
   const done = shown >= dialog.text.length;
+  const who = castOf(dialog.speaker);
   return (
     <div className="dialog" data-testid="dialog">
-      <div className="dialog-portrait" aria-hidden>{dialog.speaker.slice(0, 1)}</div>
+      <div className="dialog-portrait" aria-hidden>
+        {who ? <Portrait id={who} expression={expressionFor(dialog.text, who)} /> : dialog.speaker.slice(0, 1)}
+      </div>
       <div className="dialog-body">
         <div className="dialog-speaker">{dialog.speaker}</div>
         <div className="dialog-text">{dialog.text.slice(0, shown)}</div>

@@ -11,6 +11,7 @@ import { useDayEnd } from './dayEnd.ts';
 import { cellAt } from './lightPlan.ts';
 import { roamWorld } from './roam.ts';
 import { sessionRunning, startSession } from './sessionFlow.ts';
+import { emitWorld } from './events.ts';
 import { game } from './store.ts';
 import { playTalk, talkRunning } from './talkScene.ts';
 
@@ -74,6 +75,7 @@ export function createSceneHost(story: StoryState = { chapter: () => 1, flags: (
       }
       if (arrive) game.toast(`${GIRL_LOOKS[girl].name} is here.`);
       await w.household.visit(girl, arrive);
+      if (arrive) emitWorld({ kind: 'visit', girl });
     },
   };
 }

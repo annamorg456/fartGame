@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "game:smoke": "node tools/gameSmoke.mjs"
+    "game:smoke": "node tools/gameSmoke.mjs",
+    "game:smoke:ui": "node tools/gameSmokeUi.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

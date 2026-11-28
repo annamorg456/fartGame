@@ -13,6 +13,7 @@ import { roamWorld } from './roam.ts';
 import { game } from './store.ts';
 import { talkTo } from './talk.ts';
 import { canSleep } from './dayEnd.ts';
+import { emitWorld } from './events.ts';
 
 /** The fridge's front, where he stands to open it. */
 const FRIDGE = { x: -7.42, z: -4.25 };
@@ -119,6 +120,7 @@ function give(her: Girl, food: FoodId): void {
     return;
   }
   game.set({ save: result.save, carrying: null, prompt: null });
+  emitWorld({ kind: 'fed', girl: id });
   const f = FOODS[food];
   const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
   if (id === 'chiara') game.toast(`${result.favourite ? 'Her favourite! ' : ''}${name} eats the ${f.name.toLowerCase()}. She looks happier.`, 4);

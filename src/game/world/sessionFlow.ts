@@ -10,6 +10,7 @@ import { roamWorld } from './roam.ts';
 import { writeSlot } from './saveSlot.ts';
 import { SessionRun, useSessionUi } from './sessionRun.ts';
 import { apply } from './sessionTalk.ts';
+import { emitWorld } from './events.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
 
@@ -91,9 +92,17 @@ export function endSession(): void {
   void resumeRoam(after, undefined, place);
   if (p) {
     const res = p.result;
-    p.resolve({
+    const outcome: SessionOutcome = {
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
       seconds: res?.record.faintAt ?? Math.round((performance.now() - p.started) / 1000), girls: r?.req.girls ?? p.req.girls, position: r?.req.position ?? p.req.position,
-    });
+    };
+    p.resolve(outcome);
+    // The story counts a session that played (its real situation, every position, every girl in it).
+    if (res) {
+      emitWorld({
+        kind: 'session', outcome: res.outcome, situation: r?.req.situation ?? p.req.situation, position: outcome.position, girls: outcome.girls,
+        positions: [...(r?.used ?? [outcome.position])],
+      });
+    }
   }
 }

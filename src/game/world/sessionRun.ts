@@ -10,7 +10,7 @@
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
-import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
+import type { FartGirlId, PositionId, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
@@ -64,6 +64,8 @@ export class SessionRun implements SessionTalkHost {
   /** Take turns after every fart (several girls). */
   turns: boolean;
   readonly asked: string[] = [];
+  /** Every position this session has played in (the story counts each). */
+  readonly used = new Set<PositionId>();
   lastAskAt = 0;
   onDone: ((result: SessionResult) => void) | null = null;
 
@@ -74,6 +76,7 @@ export class SessionRun implements SessionTalkHost {
     this.meter = freshMeter(save.meter);
     this.girls = req.girls.map((id) => ({ id, gas: save.girls[id].gas, used: 0 }));
     this.turns = this.girls.length > 1 && live.canSwap;
+    this.used.add(req.position);
   }
 
   get rng(): Rand {
@@ -232,6 +235,7 @@ export class SessionRun implements SessionTalkHost {
     this.pending = [];
     for (const id of req.girls) if (!this.girls.some((g) => g.id === id)) this.girls.push({ id, gas: save.girls[id].gas, used: 0 });
     this.req = req;
+    this.used.add(req.position);
     const order = [this.current.id, ...this.girls.map((g) => g.id).filter((id) => id !== this.current.id)];
     this.live = this.rebuild({ ...req, girls: order });
     setSceneFocus({ x: this.live.stage.focus[0], z: this.live.stage.focus[2] });
