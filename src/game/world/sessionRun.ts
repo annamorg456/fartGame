@@ -1,28 +1,28 @@
-// A session while it plays (docs/GAME_PLAN.md §5, §7): the bar's cursor sweeps, a press is a hit (the gas of the girl
-// whose turn it is sets the zones and what she can afford), each hit becomes a film beat a moment ahead of the playhead
-// (scene/session.ts), a STRONG or DEADLY hit opens a quick second bar for a follow-up (runs of 2 to 3), the smell
-// reaches him and his meter rises by the position's strength and build-up (core/stink.ts, core/positions.ts), a long
-// pause lets it recover, and at 100 he faints: the tap-out, a cut to his face, a freeze-frame with a crash zoom and
-// "PASSED OUT", her smirk, the result card. Every girl has her own gas; with turns they take it in turns (a swap under a
-// cut). Between farts a girl may ask something (world/sessionTalk.ts): a break, the fart box, a friend joining, bed or
-// floor; a change of position, cast or room rebuilds the stage and the session carries on. Everyone out of gas before
-// the faint: he survived.
+// A session while it plays (docs/GAME_PLAN.md §5, §7): a press on the sweeping bar is a hit (her gas sets the zones and
+// what she can afford), each hit a film beat a moment ahead of the playhead (scene/session.ts), STRONG or DEADLY opens a
+// quick bar for a follow-up (runs of 2 to 3), the smell raises his meter by the position (core/stink.ts), a long pause
+// lets it recover; at 100 he faints (tap-out, freeze-frame, crash zoom, PASSED OUT, her smirk, the card). Every girl her
+// own gas, turns under a cut, questions between farts (world/sessionTalk.ts) that can rebuild the stage; out of gas
+// before the faint: he survived. A rated round, a guess and the duel: world/sessionModes.ts.
 import { playback } from '../../app/playback.ts';
 import { docs } from '../../document/store.ts';
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
 import type { FartGirlId, PositionId, SessionHooks, SessionRequest } from '../core/contracts.ts';
-import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
-import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, meterGain, type MeterState, type PositionId as StinkPosition, RECOVER_AFTER, stinkOf, tickMeter } from '../core/stink.ts';
+import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, type PositionId as StinkPosition, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import type { GameKit } from '../kit/loadKit.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from './docEdit.ts';
 import { input } from './input.ts';
-import { holdCamera, loadScene, playFilm } from './scenes.ts';
+import { loadScene, playFilm } from './scenes.ts';
+import { AutoBar } from './autoBar.ts';
+import { SessionPov } from './sessionPov.ts';
 import { playSettings, trained } from './playSettings.ts';
+import { SessionModes } from './sessionModes.ts';
+import { withSignature } from '../core/director/people.ts';
 import { askBetweenFarts, type SessionTalkHost } from './sessionTalk.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { type BarPhase, useSessionUi } from './sessionUi.ts';
@@ -56,12 +56,12 @@ export class SessionRun implements SessionTalkHost {
   private pending: Pending[] = [];
   private faintPredicted = false;
   private faintAt = 0;
-  private pov = false;
+  private readonly pov = new SessionPov();
   private uiT = 0;
   private breakLeft = 0;
   private smirked = false;
-  /** Auto timing (a setting): the zone it aims for on the bar now. */
-  private autoAim: { key: string; zone: 'deadly' | 'strong' | 'normal' } | null = null;
+  /** Auto timing (a setting, world/autoBar.ts). */
+  private readonly auto = new AutoBar();
   readonly girls: GirlGas[];
   turn = 0;
   /** Take turns after every fart (several girls). */
@@ -69,6 +69,8 @@ export class SessionRun implements SessionTalkHost {
   readonly asked: string[] = [];
   /** Every position this session has played in (the story counts each). */
   readonly used = new Set<PositionId>();
+  /** A rated round's acts, the duel's rival (sessionModes.ts). */
+  readonly modes: SessionModes;
   lastAskAt = 0;
   onDone: ((result: SessionResult) => void) | null = null;
 
@@ -80,6 +82,7 @@ export class SessionRun implements SessionTalkHost {
     this.girls = req.girls.map((id) => ({ id, gas: save.girls[id].gas, used: 0 }));
     this.turns = this.girls.length > 1 && live.canSwap;
     this.used.add(req.position);
+    this.modes = new SessionModes(req);
   }
 
   get rng(): Rand {
@@ -128,7 +131,7 @@ export class SessionRun implements SessionTalkHost {
     const save = game.get().save;
     if (!save) return;
     this.phaseT += dt;
-    if (input.take('KeyV')) this.togglePov();
+    if (input.take('KeyV')) this.pov.toggle(this.live, this.now);
     // A long session: more timeline before the playhead reaches its end.
     if (this.phase !== 'done' && this.now > docs.store.getState().doc.timeline.duration - 60) this.live.extend(300);
     // The smell reaches him.
@@ -142,7 +145,10 @@ export class SessionRun implements SessionTalkHost {
     if (this.faintPredicted && t >= this.faintAt) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
     else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
-    const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || this.autoPress();
+    if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.modes.tick(dt);
+    const bar = this.phase === 'aim' || this.phase === 'run' ? this.phase : null;
+    const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || (!!bar && playSettings().autoBar
+      && this.auto.press({ phase: bar, key: `${bar}:${this.run}:${this.rec.farts}`, aimT: this.aimT, period: this.period(), zones: zonesFor(this.current.gas, bar === 'run') }));
     switch (this.phase) {
       case 'setup':
         if (this.phaseT >= SETUP) this.toAim();
@@ -162,7 +168,8 @@ export class SessionRun implements SessionTalkHost {
         break;
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
-        else if (this.phaseT >= BEAT_PLAYS && this.pending.length === 0) this.afterBeat();
+        else if (this.modes.rivalDone(t)) this.finish('survived');
+        else if (this.phaseT >= BEAT_PLAYS && this.pending.length === 0 && !this.modes.rivalGoing) this.afterBeat();
         break;
       case 'break':
         this.breakLeft -= dt;
@@ -176,26 +183,6 @@ export class SessionRun implements SessionTalkHost {
         break;
     }
     this.publish(false, dt);
-  }
-
-  /**
-   * Auto timing (the setting for players who only want to watch, §15.5): one press per bar when the cursor is inside the
-   * zone it aims for (a natural spread: DEADLY 30 %, STRONG 45 %, normal 25 %), settling for less if the cursor keeps
-   * slipping past a narrow zone.
-   */
-  private autoPress(): boolean {
-    if (!playSettings().autoBar || (this.phase !== 'aim' && this.phase !== 'run')) return false;
-    const key = `${this.phase}:${this.run}:${this.rec.farts}`;
-    if (this.autoAim?.key !== key) {
-      const x = Math.random();
-      this.autoAim = { key, zone: x < 0.3 ? 'deadly' : x < 0.75 ? 'strong' : 'normal' };
-    }
-    // A moment to see the bar first.
-    if (this.aimT < (this.phase === 'run' ? 0.15 : 0.35)) return false;
-    const aim = this.autoAim.zone;
-    const zone = this.aimT > 3 ? 'normal' : this.aimT > 1.8 && aim === 'deadly' ? 'strong' : aim;
-    const zones = zonesFor(this.current.gas, this.phase === 'run');
-    return Math.abs(cursorAt(this.aimT, this.period()) - 0.5) <= zones[zone] * 0.8;
   }
 
   private period(): number {
@@ -226,6 +213,11 @@ export class SessionRun implements SessionTalkHost {
 
   /** A beat has played: a turn for the next girl, a question, or the bar again. */
   private afterBeat(): void {
+    // A rated round is over once every girl has done her acts (the rating screen follows).
+    if (this.modes.roundOver) {
+      this.finish('survived');
+      return;
+    }
     if (this.turns && this.girls.length > 1) this.nextWithGas();
     if (askBetweenFarts(this)) {
       this.phase = 'ask';
@@ -264,7 +256,7 @@ export class SessionRun implements SessionTalkHost {
     setSceneFocus({ x: this.live.stage.focus[0], z: this.live.stage.focus[2] });
     this.turn = this.girls.findIndex((g) => g.id === order[0]);
     this.turns = this.girls.length > 1 && this.live.canSwap;
-    if (this.pov) this.togglePov();
+    if (this.pov.on) this.pov.toggle(this.live, this.now);
     this.start();
   }
 
@@ -283,18 +275,25 @@ export class SessionRun implements SessionTalkHost {
       return;
     }
     const flavour = save.girls[girl.id].flavour;
-    const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : kindFor(zone, flavour, this.r);
+    // Her signature kind leans her farts (lane LA's profiles: Sophie long, Kiki sputter, Elena deadly, Maya silent).
+    const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : withSignature(girl.id, zone, kindFor(zone, flavour, this.r), this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
-    const stink = stinkOf(zone, this.position, food, runIndex - 1) * this.live.stinkShare(this.live.active);
+    const her = this.live.active;
+    const raw = stinkOf(zone, this.position, food, runIndex - 1);
+    const onHim = this.live.stinkShare(her) === 1;
+    const stink = raw * this.live.stinkShare(her);
     // What he feels: the clinic's training softens every fart (the record and the rating games keep the real stink).
     const felt = trained(stink);
-    const queued = this.pending.reduce((s, p) => s + meterGain(p.stink, save.tolerance), 0);
-    const after = this.meter.meter + queued + meterGain(felt, save.tolerance);
-    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
+    const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
+    // In the duel a fart on the rival gets his answer (by his meter); his own faint still follows his meter.
+    const rivalAfter = !onHim && this.modes.rival ? this.modes.rival.meter.meter + sessionGain(raw, this.modes.rivalTolerance) : null;
+    const his = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    const answer = rivalAfter !== null && !this.modes.rivalGoing ? answerFor(rivalAfter, this.r) : his;
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas);
-    const her = this.live.active;
+    if (runIndex === 1) this.modes.noteAct();
     let reachAt: number;
     if (runIndex === 1) {
       const at = this.now + this.live.lead;
@@ -317,15 +316,16 @@ export class SessionRun implements SessionTalkHost {
       reachAt = at + 1.2;
     }
     this.pending.push({ reachAt, stink: felt, zone });
-    this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
-    if (answer === 'tapout' && !this.faintPredicted) {
+    this.modes.rivalFart(raw, this.position, onHim, reachAt);
+    this.hooks.onFart?.({ girl: girl.id, zone, kind, stink: raw, food: flavour });
+    if (his === 'tapout' && !this.faintPredicted) {
       this.faintPredicted = true;
       this.faintAt = reachAt;
       // The faint lands on his face: a cut a moment after the tap-out starts.
       this.live.cutTo(this.live.shots.profileTight ?? this.live.shots.profileL ?? this.live.shots.face, reachAt + 1.4);
     }
     useSessionUi.setState({ lastHit: zone });
-    if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted) {
+    if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted && this.modes.allowsRun) {
       this.phase = 'run';
       this.phaseT = 0;
       this.run = runIndex + 1;
@@ -351,7 +351,7 @@ export class SessionRun implements SessionTalkHost {
       this.smirked = true;
       useSessionUi.setState({ passedOut: false });
       this.live.smirk(this.now + 0.05);
-      if (this.pov) this.togglePov();
+      if (this.pov.on) this.pov.toggle(this.live, this.now);
       playback.play();
     }
     if (t >= 8.2) this.finish('fainted');
@@ -362,28 +362,12 @@ export class SessionRun implements SessionTalkHost {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const { save: next, result } = applySession(save, this.rec, outcome, this.meter.meter, this.girls.map((g) => ({ id: g.id, gasUsed: g.used })));
-    game.set({ save: next });
+    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.girls.map((g) => ({ id: g.id, gasUsed: g.used })));
+    const duel = this.modes.duelResult(outcome, this.meter.meter);
+    const result = { ...applied.result, mode: this.modes.mode, ...(duel ? { duel } : {}) };
+    game.set({ save: applied.save });
     useSessionUi.setState({ result, passedOut: false });
     this.onDone?.(result);
-  }
-
-  private togglePov(): void {
-    const save = game.get().save;
-    if (!save) return;
-    if (!this.pov && !povAllowed(save.dress, 'session')) {
-      game.toast('POV is off with Bare (the film cameras only).');
-      return;
-    }
-    const pov = this.live.pov;
-    if (!this.pov && !pov) {
-      game.toast('No POV in this position (the film cameras only).');
-      return;
-    }
-    this.pov = !this.pov;
-    holdCamera(this.pov && pov ? pov.id : null, this.live.opening.id);
-    this.live.holdPov(this.pov ? this.now : null);
-    useSessionUi.setState({ pov: this.pov });
   }
 
   private publish(force: boolean, dt = 0): void {
@@ -406,6 +390,9 @@ export class SessionRun implements SessionTalkHost {
       girls: this.girls.map((g) => ({ id: g.id, gas: g.gas })),
       position: this.req.position,
       breakLeft: Math.max(0, this.breakLeft),
+      mode: this.modes.mode,
+      rival: this.modes.rival ? { name: this.modes.rival.name, meter: this.modes.rival.meter.meter } : null,
+      acts: this.modes.rateTotal ? { done: this.modes.acts, total: this.modes.rateTotal } : null,
     });
   }
 }

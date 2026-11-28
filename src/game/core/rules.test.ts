@@ -3,10 +3,10 @@ import { SOPHIE_TASTE } from '../data/foods.ts';
 import { affordable, cursorAt, kindFor, outOfGas, periodFor, startsRun, zoneAt, zonesFor } from './bar.ts';
 import { clockText, dayText, timeOfDay } from './clock.ts';
 import { advance, digest, feed, fridgeFor, pending, restock, stockDay } from './gas.ts';
-import { fartChancePerMinute, rollFart, sniffGain, wantsMore } from './farts.ts';
+import { fartChancePerMinute, rollFart, sniffGain, WANT_MORE_GAS, wantsMore } from './farts.ts';
 import { rand, weighted } from './random.ts';
 import { DEFAULT_LOOK, newSave, parseSave } from './save.ts';
-import { addFart, fainted, freshMeter, meterGain, RECOVER_AFTER, stinkOf, tickMeter } from './stink.ts';
+import { addFart, fainted, freshMeter, HITS, meterGain, RECOVER_AFTER, SESSION_METER, sessionGain, stinkOf, tickMeter } from './stink.ts';
 
 const save = () => newSave({ him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed', seed: 7 });
 
@@ -30,12 +30,17 @@ describe('the stink model (GAME_PLAN 7.1)', () => {
     expect(fainted(m)).toBe(true);
   });
 
+  it('counts a session fart at the session share (LC balance)', () => {
+    expect(sessionGain(20, 'average')).toBeCloseTo(20 * SESSION_METER);
+    expect(addFart(freshMeter(0), 20, 'faceSitSquat', 'glass').meter).toBeCloseTo((20 / 0.6) * SESSION_METER);
+  });
+
   it('recovers only after a pause, and builds up in a box', () => {
     let m = addFart(freshMeter(0), 30, 'faceSitSquat', 'average');
     const after = tickMeter(m, RECOVER_AFTER - 1);
-    expect(after.meter).toBeCloseTo(30);
+    expect(after.meter).toBeCloseTo(30 * SESSION_METER);
     m = tickMeter(after, 3);
-    expect(m.meter).toBeLessThan(30);
+    expect(m.meter).toBeLessThan(30 * SESSION_METER);
     const box = addFart(freshMeter(0), 10, 'fartBox', 'average');
     expect(tickMeter(box, 2).meter).toBeGreaterThan(box.meter);
   });
@@ -69,11 +74,11 @@ describe('the bar (GAME_PLAN 7)', () => {
 
   it('drops a hit she cannot afford and knows when she is empty', () => {
     expect(affordable('deadly', 30)).toBe('deadly');
-    expect(affordable('deadly', 13)).toBe('strong');
-    expect(affordable('strong', 5)).toBe('weak');
-    expect(affordable('weak', 1)).toBeNull();
-    expect(outOfGas(1.5)).toBe(true);
-    expect(outOfGas(2)).toBe(false);
+    expect(affordable('deadly', HITS.deadly.gas - 0.1)).toBe('strong');
+    expect(affordable('strong', HITS.normal.gas - 0.1)).toBe('weak');
+    expect(affordable('weak', HITS.dud.gas - 0.1)).toBeNull();
+    expect(outOfGas(HITS.dud.gas - 0.1)).toBe(true);
+    expect(outOfGas(HITS.dud.gas)).toBe(false);
   });
 
   it('starts runs on strong and deadly hits only', () => {
@@ -149,10 +154,11 @@ describe('random farts in free roam (GAME_PLAN 4.1)', () => {
   });
 
   it('a sniff raises his meter a little and a happy, gassy girl wants more', () => {
-    const g = { gas: 40, mood: 60, digesting: [], flavour: null };
+    const g = { gas: WANT_MORE_GAS, mood: 60, digesting: [], flavour: null };
     expect(sniffGain(g, 'average')).toBeCloseTo(4);
     expect(wantsMore(g)).toBe(true);
     expect(wantsMore({ ...g, mood: 30 })).toBe(false);
+    expect(wantsMore({ ...g, gas: WANT_MORE_GAS - 1 })).toBe(false);
   });
 });
 

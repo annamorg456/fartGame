@@ -35,6 +35,13 @@ export function SessionHud() {
           <div className="hud-meter-bar"><div style={{ width: `${Math.min(100, ui.meter)}%` }} /></div>
           <span className="hud-meter-value">{Math.round(ui.meter)}</span>
         </div>
+        {ui.rival && (
+          <div className="hud-meter hud-meter--rival" data-testid="session-rival">
+            <span className="hud-meter-label">{ui.rival.name} · stink (the duel)</span>
+            <div className="hud-meter-bar"><div style={{ width: `${Math.min(100, ui.rival.meter)}%` }} /></div>
+            <span className="hud-meter-value">{Math.round(ui.rival.meter)}</span>
+          </div>
+        )}
         <div className="hud-meter hud-meter--gas" data-testid="session-gas">
           <span className="hud-meter-label">{GIRL_LOOKS[ui.girl].name} · gas</span>
           <div className="hud-meter-bar"><div style={{ width: `${Math.min(100, ui.gas)}%` }} /></div>
@@ -46,6 +53,7 @@ export function SessionHud() {
             <div className="hud-mini hud-mini--gas"><div style={{ width: `${Math.min(100, g.gas)}%` }} /></div>
           </div>
         ))}
+        {ui.acts && <div className="hud-note hud-note--acts" data-testid="session-acts">Rate every act · {Math.min(ui.acts.done, ui.acts.total)} of {ui.acts.total}</div>}
         <div className="hud-note">{POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''} · V: {ui.pov ? 'film' : 'POV'}</div>
       </div>
       {ui.phase !== 'faint' && ui.phase !== 'done' && (

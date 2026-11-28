@@ -78,6 +78,9 @@ export async function runRequest(request: RequestId, girl: FartGirlId, view: Wor
       return;
     }
     case 'guess_food': {
+      // She farts (one act on the hip sniff: he kneels behind her and sniffs), then he guesses what she ate.
+      holdWorld(false);
+      await host.startSession({ situation: 'passing_fart', position: 'hip_sniff', girls: [girl], mode: 'guess' });
       const res = await screen({ kind: 'guess', setup: guessSetup(girl, g(girl)?.flavour ?? null, r) }, girl);
       apply(request, [girl], res);
       return;
@@ -127,10 +130,22 @@ export async function runRated(host: SceneHost, view: WorldView, req: SessionReq
   return res;
 }
 
-/** The tolerance duel (chapter 4): two girls fart at once, one on him and one on the rival; who passes out first. */
+/**
+ * The tolerance duel (chapter 4): him and the rival side by side on the floor, a girl on each (the live session's duel
+ * mode: the rival's meter climbs with the farts on him); whoever passes out first loses. When no scene can play it, the
+ * duel screen plays it with drawn farts.
+ */
 export async function runDuel(host: SceneHost, view: WorldView, req: SessionRequest, rival: GuyId): Promise<RequestResult> {
+  holdWorld(false);
+  const live = await host.startSession({ ...req, guys: [rival], mode: 'duel' });
+  if (live.duel) {
+    // The session already moved the moods and his meter; the duel only counts its result.
+    const won = live.duel === 'won';
+    const res: RequestResult = { won, score: won ? 100 : live.duel === 'draw' ? 50 : 20, mood: 0, ...(won ? { flags: [`duel_won:${rival}`] } : {}) };
+    apply('duel', req.girls, res);
+    return res;
+  }
   const r = rand(seedOf('duel', view.time, game.get().save?.seed ?? 1));
-  await sessionFarts(host, req);
   const [a, b] = [req.girls[0] ?? 'sophie', req.girls[1] ?? 'kiki'];
   const src = (id: FartGirlId) => sourceOf(view.girls.find((x) => x.id === id), id);
   const farts = Array.from({ length: 30 }, () => ({ him: drawFart(src(a), r), rival: drawFart(src(b), r) }));

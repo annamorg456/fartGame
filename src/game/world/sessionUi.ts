@@ -2,7 +2,7 @@
 // the session run (world/sessionRun.ts) a few times a frame at most; read by ui/SessionHud.tsx and ui/ResultCard.tsx.
 import { create } from 'zustand';
 import { type BarZones, zonesFor } from '../core/bar.ts';
-import type { FartGirlId, PositionId } from '../core/contracts.ts';
+import type { FartGirlId, PositionId, SessionMode } from '../core/contracts.ts';
 import type { SessionResult } from '../core/session.ts';
 import type { HitZone } from '../core/stink.ts';
 
@@ -33,9 +33,15 @@ export interface SessionUi {
   position: PositionId;
   /** Seconds left of a break. */
   breakLeft: number;
+  /** What the session is for (a rated round, the duel, or the faint). */
+  mode: SessionMode;
+  /** The duel's rival and his meter. */
+  rival: { name: string; meter: number } | null;
+  /** A rated round's acts so far and in all. */
+  acts: { done: number; total: number } | null;
 }
 
 export const useSessionUi = create<SessionUi>()(() => ({
   phase: 'setup', cursor: 0, zones: zonesFor(50), run: 1, runLeft: 0, ring: 0, lastHit: null, meter: 0, gas: 0, farts: 0, pov: false,
-  passedOut: false, result: null, girl: 'sophie', girls: [], position: 'floor_facesit', breakLeft: 0,
+  passedOut: false, result: null, girl: 'sophie', girls: [], position: 'floor_facesit', breakLeft: 0, mode: 'faint', rival: null, acts: null,
 }));

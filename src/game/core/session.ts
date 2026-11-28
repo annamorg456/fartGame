@@ -4,7 +4,8 @@
 import type { FartKind } from '../data/foods.ts';
 import type { Rand } from './random.ts';
 import { FAINT_AT, type HitZone } from './stink.ts';
-import type { FartGirlId } from './contracts.ts';
+import type { FartGirlId, SessionMode } from './contracts.ts';
+import { moodDelta } from './director/people.ts';
 import type { SaveState } from './types.ts';
 
 export type Answer = 'none' | 'sniff' | 'enjoy' | 'gag' | 'protest' | 'tapout';
@@ -63,6 +64,10 @@ export interface SessionResult {
   moods?: Array<{ id: FartGirlId; before: number; after: number }>;
   /** A new record of farts before a faint at this tolerance. */
   newRecord: boolean;
+  /** What the session was for (the faint by default). */
+  mode?: SessionMode;
+  /** The tolerance duel: the rival out first ('won'), him ('lost'), or neither or both ('draw'). */
+  duel?: 'won' | 'lost' | 'draw';
 }
 
 /** What one girl of a session spent. */
@@ -72,18 +77,18 @@ export interface GirlSpend {
 }
 
 /**
- * The save after a session: each girl's gas spent, her mood up (a faint pleases her most), his meter after he wakes up
- * (a faint leaves him at 20; a session he survived keeps what he took), the stats and the tolerance record. `girls`
- * defaults to Sophie having spent the whole record's gas (S1's one-girl session).
+ * The save after a session: each girl's gas spent, her mood up by her own rules (data/girls.ts: a faint pleases her
+ * most; Elena likes a faint even more and a survived session not at all), his meter after he wakes up (a faint leaves
+ * him at 20; a session he survived keeps what he took), the stats and the tolerance record. `girls` defaults to Sophie
+ * having spent the whole record's gas (S1's one-girl session).
  */
 export function applySession(save: SaveState, rec: SessionRecord, outcome: Outcome, meterNow: number,
   girls: readonly GirlSpend[] = [{ id: 'sophie', gasUsed: rec.gasUsed }]): { save: SaveState; result: SessionResult } {
-  const lift = outcome === 'fainted' ? 12 : 4;
   const moods: NonNullable<SessionResult['moods']> = [];
   const nextGirls = { ...save.girls };
   for (const g of girls) {
     const before = save.girls[g.id].mood;
-    const after = Math.min(100, before + lift);
+    const after = Math.max(0, Math.min(100, before + moodDelta(g.id, { kind: outcome === 'fainted' ? 'faint' : 'survived' })));
     moods.push({ id: g.id, before, after });
     nextGirls[g.id] = { ...save.girls[g.id], gas: Math.max(0, save.girls[g.id].gas - g.gasUsed), mood: after };
   }

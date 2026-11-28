@@ -24,6 +24,14 @@ describe('the session simulator', () => {
     expect(glass.medianFarts).toBeLessThan(iron.medianFarts);
     expect(glass.medianSeconds).toBeLessThan(iron.medianSeconds);
   });
+  it('lands a session at Average in one to three minutes (the LC balance, S3.5)', () => {
+    const avg = sessionStats(base, 300, 8);
+    expect(avg.faintRate).toBeGreaterThan(0.9);
+    expect(avg.medianSeconds).toBeGreaterThan(45);
+    expect(avg.medianSeconds).toBeLessThan(180);
+    const casual = sessionStats({ ...base, skill: 'casual' }, 300, 8);
+    expect(casual.medianSeconds).toBeLessThan(180);
+  });
   it('lets him survive when she has too little gas', () => {
     expect(sessionStats({ ...base, gas: [20] }, 200, 3).faintRate).toBeLessThan(0.2);
   });
@@ -34,8 +42,9 @@ describe('the session simulator', () => {
     const now = sessionStats(base, 200, 6);
     const softer = sessionStats({ ...base, stinkScale: 0.4, gasScale: 0.5 }, 200, 6);
     expect(softer.medianSeconds).toBeGreaterThan(now.medianSeconds);
-    const box = sessionStats({ ...base, position: 'fart_box' }, 200, 7);
-    const boxSoft = sessionStats({ ...base, position: 'fart_box', buildScale: 0.25 }, 200, 7);
+    // A full tank, so the softer box still finishes him (the LC balance already softened the build-up).
+    const box = sessionStats({ ...base, position: 'fart_box', gas: [100] }, 200, 7);
+    const boxSoft = sessionStats({ ...base, position: 'fart_box', gas: [100], buildScale: 0.5 }, 200, 7);
     expect(boxSoft.medianSeconds).toBeGreaterThan(box.medianSeconds);
   });
 });

@@ -49,7 +49,12 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
   try {
     const { kit } = await kitReady();
     const seed = Math.floor(save.time * 13 + save.stats.sessions * 101 + save.seed) >>> 0;
-    const build = (r: SessionRequest) => new kit.LiveSession({ him: save.him, dress: save.dress, preset: presetNow(), seed, position: r.position, girls: r.girls, guys: r.guys });
+    // A rated round's guys judge (standing by); anywhere else they lie beside him (the board game, the duel).
+    const judging = (r: SessionRequest): boolean => r.mode === 'rate';
+    const build = (r: SessionRequest) => new kit.LiveSession({
+      him: save.him, dress: save.dress, preset: presetNow(), seed, position: r.position, girls: r.girls,
+      guys: judging(r) ? [] : r.guys, judges: judging(r) ? r.guys : [],
+    });
     const live = build(request);
     for (const g of w.household.present()) g.hold();
     // The sister leaves the room when it starts ("ugh, I'm out").
@@ -61,10 +66,15 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
       pending = { req: request, resolve, result: null, started: performance.now() };
     });
     run.onDone = (result: SessionResult) => {
-      game.set({ phase: 'result' });
       void writeSlot(game.get().save!);
-      useSessionUi.setState({ result });
       if (pending) pending.result = result;
+      // A rated round or a guess has no result card: its screen follows at once (the request's runner).
+      if (run?.modes.screenAfter) {
+        endSession();
+        return;
+      }
+      game.set({ phase: 'result' });
+      useSessionUi.setState({ result });
     };
     game.set({ phase: 'session', prompt: null, dialog: null, camMode: 'third' });
     setSceneFocus({ x: live.stage.focus[0], z: live.stage.focus[2] });
@@ -116,6 +126,7 @@ export function endSession(): void {
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
       seconds: res?.record.faintAt ?? Math.round((performance.now() - p.started) / 1000), girls: r?.req.girls ?? p.req.girls, position: r?.req.position ?? p.req.position,
     };
+    if (res?.duel) outcome.duel = res.duel;
     p.resolve(outcome);
     // The story counts a session that played (its real situation, every position, every girl in it).
     if (res) {

@@ -4,7 +4,7 @@
 // Pure.
 import type { FartGirlId, GuyId } from './contracts.ts';
 import type { Rand } from './random.ts';
-import { FAINT_AT, meterGain } from './stink.ts';
+import { FAINT_AT, sessionGain } from './stink.ts';
 import type { ToleranceId } from './types.ts';
 import { GUYS } from '../data/guys.ts';
 import { starsFor, stinkiest } from './requests/contest.ts';
@@ -22,9 +22,9 @@ export interface DuelState {
 
 export const duelStart = (him = 0, rival = 0): DuelState => ({ him, rival, farts: 0, result: null });
 
-/** Points of meter a guy takes from a stink: his tolerance, and (him only) the clinic's training. */
+/** Points of meter a guy takes from a stink in the duel (a session's share): his tolerance, and (him only) the clinic's training. */
 export function guyGain(stink: number, tolerance: ToleranceId, training = 0): number {
-  return meterGain(stink, tolerance) * (100 / (100 + training));
+  return sessionGain(stink, tolerance) * (100 / (100 + training));
 }
 
 /**

@@ -7,8 +7,8 @@ import type { GirlState, ToleranceId } from './types.ts';
 
 /** Below this much gas she does not fart in free roam. */
 export const ROAM_FART_MIN_GAS = 14;
-/** Gas a passing fart uses. */
-export const ROAM_FART_GAS = 6;
+/** Gas a passing fart uses (about a STRONG hit's: free roam's farts never empty a tank a session needs). */
+export const ROAM_FART_GAS = 3;
 /** At least this many game minutes between two of her farts in free roam. */
 export const ROAM_FART_GAP = 9;
 
@@ -39,7 +39,8 @@ export function sniffGain(girl: GirlState, tolerance: ToleranceId): number {
 /** Her mood after he sniffed (she likes that he did). */
 export const SNIFF_MOOD = 6;
 
-/** After a sniff she asks "want more?" when she has the gas for a session and the mood. */
+/** After a sniff she asks "want more?" when she has the gas for a session (50: a face-sit finishes him at Average) and the mood. */
+export const WANT_MORE_GAS = 50;
 export function wantsMore(girl: GirlState): boolean {
-  return girl.gas >= 25 && girl.mood >= 55;
+  return girl.gas >= WANT_MORE_GAS && girl.mood >= 55;
 }

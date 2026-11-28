@@ -18,6 +18,7 @@ import { bareSafe } from '../session/bareSafe.ts';
 import { writeFart } from '../session/fartWriter.ts';
 import { editDoc } from '../world/docEdit.ts';
 import { parkOthers } from './cast.ts';
+import { placeJudges } from './judge.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
 import { stageFor } from './stages/index.ts';
 import { LENSES, type Stage } from './stages/types.ts';
@@ -43,6 +44,8 @@ export interface SessionInput {
   /** S1: one girl. */
   girl?: FartGirlId;
   guys?: readonly GuyId[];
+  /** Guys who only watch and rate (the contest's judge): standing by the stage, never on the floor. */
+  judges?: readonly GuyId[];
 }
 
 export class LiveSession {
@@ -72,6 +75,7 @@ export class LiveSession {
     this.position = o.position ?? 'floor_facesit';
     const girls = o.girls?.length ? o.girls : [o.girl ?? 'sophie'];
     this.stage = stageFor(this.position, o.guys ?? [])({ t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION });
+    placeJudges(t, this.stage, this.position, o.judges ?? []);
     parkOthers(t, girls, o.dress);
     this.man = this.stage.man;
     this.shots = o.dress === 'bare' ? bareShots(this.stage) : this.stage.shots;

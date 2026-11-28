@@ -205,3 +205,10 @@ export interface SceneHost {
 // ---- LA additions (additive only; note each in game-runner/notes/LA.md) ----
 
 // ---- LB additions (additive only; note each in game-runner/notes/LB.md) ----
+
+// ---- LC additions (additive only; note each in game-runner/notes/LC.md) ----
+
+/** The tolerance duel's result (mode 'duel'; merged into SessionOutcome above): the rival out first, him, or a draw. */
+export interface SessionOutcome {
+  duel?: 'won' | 'lost' | 'draw';
+}

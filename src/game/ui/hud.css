@@ -192,6 +192,8 @@
 .hud-meter-value { font-size: 14px; font-weight: 800; text-align: right; }
 .hud-meter--stink .hud-meter-bar > div { background: linear-gradient(90deg, #9bbf5a, #d9b13b, #d9622b); }
 .hud-meter--gas .hud-meter-bar > div { background: #8fa35a; }
+.hud-meter--rival .hud-meter-bar > div { background: linear-gradient(90deg, #7fb0c9, #b58ad9, #d95c8a); }
+.hud-note--acts { color: #ffd76a; font-weight: 800; }
 .hud-meter--mood .hud-meter-bar > div { background: #e88aa6; }
 .hud-note { font-size: 12px; color: #d9d2c3; }
 
