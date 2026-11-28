@@ -112,6 +112,25 @@ const settle = async (what, timeout = 240_000) => {
   throw new Error(`never settled: ${what}`);
 };
 
+/**
+ * Waits for `fn` in free roam while answering whatever the director brings up meanwhile (its talk lines, "not now" to
+ * its offers); `redo` puts the scene back the way the step wants it after a talk scene moved things.
+ */
+const until = async (what, fn, { timeout = 120_000, redo = null } = {}) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await page.evaluate(fn)) return;
+    if (await dialog()) {
+      log(`(${what}) the director:`, (await talkThrough({ quietMs: 900 })).join(' | '));
+      await settle(what);
+      if (redo) await redo();
+      continue;
+    }
+    await sleep(250);
+  }
+  throw new Error(`never happened: ${what}`);
+};
+
 /** Presses the bar near its middle until `stop` (the questions answered "keep going"); shots of the first beats. */
 const playSession = async (name, stop, maxMs = 600_000) => {
   let presses = 0;
@@ -202,7 +221,9 @@ try {
   });
 
   await step('POV (goal 1)', async () => {
+    await settle('before POV');
     await page.evaluate(() => window.passOut.input.press('KeyV'));
+    await until('his eyes', () => window.passOut.state().camMode === 'pov', { redo: () => page.evaluate(() => window.passOut.input.press('KeyV')) });
     await sleep(900);
     await snap('f04-pov');
     await page.evaluate(() => window.passOut.input.press('KeyV'));
@@ -211,17 +232,21 @@ try {
 
   await step('feed Sophie (goal 2)', async () => {
     await settle('before the fridge');
-    await page.evaluate(() => { window.passOut.stock('beans'); window.passOut.teleport(-7.0, -3.6, 200); });
-    await waitFor('the fridge prompt', () => window.passOut.state().prompt?.label === 'Open the fridge');
+    const atFridge = () => page.evaluate(() => { window.passOut.stock('beans'); window.passOut.teleport(-7.0, -3.6, 200); });
+    await atFridge();
+    await until('the fridge prompt', () => window.passOut.state().prompt?.label === 'Open the fridge', { redo: atFridge });
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await waitFor('the fridge menu', () => window.passOut.state().fridgeOpen);
     await sleep(400);
     await snap('f05-fridge');
     await page.click('[data-testid="food-beans"]');
-    await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
-    const her = (await state()).sophie;
-    await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
-    await waitFor('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give the beans to Sophie'));
+    const bySophie = async () => {
+      await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
+      const her = (await state()).sophie;
+      await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
+    };
+    await bySophie();
+    await until('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give the beans to Sophie'), { redo: bySophie });
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await waitFor('the beans eaten', () => window.passOut.state().save.girls.sophie.digesting.length > 0);
     await sleep(1200);
@@ -348,8 +373,9 @@ try {
     // The night's light set compiles behind the loading screen first.
     await waitLoaded(page, { quietMs: 2500 });
     await settle('the night');
-    await page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
-    await waitFor('the bed prompt', () => window.passOut.state().prompt?.label?.startsWith('Sleep'), undefined, 60_000);
+    const atBed = () => page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
+    await atBed();
+    await until('the bed prompt', () => window.passOut.state().prompt?.label?.startsWith('Sleep'), { redo: atBed });
     const before = (await state()).save.time;
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await sleep(900);
