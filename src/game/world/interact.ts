@@ -57,6 +57,20 @@ function nearestGirl(p: { x: number; z: number }, girls: readonly Girl[]): Girl 
   return best;
 }
 
+/**
+ * How much E would mean `target` from where he stands: its distance, longer the further it is from where he faces
+ * (twice as far at 90 degrees). The fridge stands right beside the stove, so distance alone picked the wrong one.
+ */
+export function reachScore(p: { x: number; z: number; yaw: number }, target: { x: number; z: number }): number {
+  const dx = target.x - p.x;
+  const dz = target.z - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 1e-6) return 0;
+  const cos = (Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz) / d;
+  const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
+  return d * (1 + angle / (Math.PI / 2));
+}
+
 /** One frame of free roam's interactions (after him and the girls moved). */
 export function interactFrame(): void {
   const w = roamWorld();
@@ -68,8 +82,8 @@ export function interactFrame(): void {
   const nearBed = Math.hypot(p.x - BED_SPOT.at[0], p.z - BED_SPOT.at[2]) < NEAR_BED && canSleep(g.save?.time ?? 0);
   const her = nearestGirl(p, w.household.present());
   const name = her ? GIRL_LOOKS[her.id].name : '';
-  // The fridge stands right beside the stove: the nearer of the two (her, the fridge) is what E uses.
-  const nearFridge = toFridge < NEAR_FRIDGE && (!her || toFridge < Math.hypot(p.x - her.x, p.z - her.z));
+  // The fridge stands right beside the stove: of the two (her, the fridge), E uses the one he is nearer to and facing.
+  const nearFridge = toFridge < NEAR_FRIDGE && (!her || reachScore(p, FRIDGE) < reachScore(p, her));
   const sniffing = g.prompt?.kind === 'sniff';
   if (sniffing && input.take('KeyF')) {
     game.set({ prompt: null });

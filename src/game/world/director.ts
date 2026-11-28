@@ -1,6 +1,6 @@
 // The director in the running game (docs/GAME_PLAN.md §9.1; GAME_LANES LA 3): once per game hour, while free roam is
-// idle, it asks core/director for the hour's events and plays them in order against a SceneHost (S1's stub until LB's
-// host is merged): a fart (the Sniff prompt follows), a situation (she asks first: yes starts the session with the
+// idle, it asks core/director for the hour's events and plays them in order against the game's SceneHost
+// (world/sceneHost.ts, wired by ui/logic/runtime.ts): a fart (the Sniff prompt follows), a situation (she asks first: yes starts the session with the
 // escalation hooks), a request (its own screens), a visit (the front door and a line), a talk scene, a story beat, a
 // rare event (its opening scene, then what follows). It never interrupts: it waits while the host is busy.
 import type { FartGirlId, GameEvent, GirlId, RequestId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
