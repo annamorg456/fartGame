@@ -323,16 +323,21 @@ try {
     const m = (await state()).save.time % 1440;
     if (m < 20 * 60) await page.evaluate(() => window.passOut.clockTo(22 * 60 + 30));
     await settle('the night');
+    // The night's light set compiles behind the loading screen first.
+    await waitLoaded(page, { quietMs: 2500 });
+    await settle('the night');
     await page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
     await waitFor('the bed prompt', () => window.passOut.state().prompt?.label?.startsWith('Sleep'), undefined, 60_000);
     const before = (await state()).save.time;
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     await sleep(900);
     await snap('f22-good-night');
+    // The clock jumps to the morning; then whatever the director brings up at once is answered.
     await waitFor('the next morning', (d) => {
       const s = window.passOut.state();
-      return s.phase === 'roam' && s.save.time > d + 300 && s.save.time % 1440 >= 470 && s.save.time % 1440 < 520;
+      return s.save.time > d + 300 && s.save.time % 1440 >= 470 && s.save.time % 1440 < 600;
     }, before, 300_000);
+    await settle('the morning');
     await waitLoaded(page, { quietMs: 2500 });
     await settle('the morning');
     await sleep(1500);

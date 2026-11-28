@@ -80,13 +80,16 @@ export function buildTalkScene(o: TalkInput): TalkSet {
   for (const [id, c] of entities) {
     ids[id] = c.id;
     const p = c.transform.position;
-    // From in front of them, a little off to the side, at head height (a long lens: head and shoulders).
+    // From in front of them, a little off to the side, about eye height: head and shoulders, the lens holding their eyes
+    // a third from the top of the frame whatever their height (the dialog box covers the lower third of the screen).
     const toMid: Vec3 = [m.at[0] - p[0], 0, m.at[2] - p[2]];
     const l = Math.hypot(toMid[0], toMid[2]) || 1;
     const side: Vec3 = [-toMid[2] / l, 0, toMid[0] / l];
-    const head = id === 'him' ? 1.62 : 1.52;
-    const eye: Vec3 = [r3(p[0] + (toMid[0] / l) * 1.05 + side[0] * 0.25), head - 0.02, r3(p[2] + (toMid[2] / l) * 1.05 + side[2] * 0.25)];
-    closeUps[id] = cam(`Talk · ${c.name}`, eye, [p[0], head - 0.04, p[2]], 50);
+    const eyes = (GIRL_IDS as readonly string[]).includes(id) ? 1.62 : 1.7;
+    const eye: Vec3 = [r3(p[0] + (toMid[0] / l) * 1.05 + side[0] * 0.25), eyes - 0.04, r3(p[2] + (toMid[2] / l) * 1.05 + side[2] * 0.25)];
+    const close = cam(`Talk · ${c.name}`, eye, [p[0], eyes - 0.12, p[2]], 45);
+    close.lookAt = { targetId: c.id, frame: [0, 0.32] };
+    closeUps[id] = close;
   }
   t.cut(wide, 0, { force: true });
   t.cuts([{ camera: wide, at: 0 }]);

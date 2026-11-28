@@ -59,10 +59,13 @@ export function standingStage(o: StageInput): Stage {
     profileR: cam('His side profile, west', [-3.98, 1.0, 3.25], [-3.3, 0.95, 3.25], 50),
     front: cam('Her from the side', [-2.0, 1.15, 3.5], [-3.3, 0.95, 3.5], 30),
     overShoulder: cam('Behind him', [-3.45, 1.45, 2.2], [-3.3, 0.9, 3.4], 28),
-    herFace: cam('Her face, over her shoulder', [-3.0, 1.6, 4.45], [-3.3, 1.5, 3.62], 50),
+    // Her face from in front, at her bent head's height (hips back, she leans over: aimed at 1.5 m the lens saw the top of
+    // her head from 35 cm), tracking her eyes so the smirk reads.
+    herFace: cam('Her face, from in front', [-2.8, 1.2, 4.85], [-3.3, 1.18, 3.95], 42),
     twoShot: cam('Side on', [-1.6, 1.0, 3.3], [-3.3, 0.85, 3.3], 26),
     feet: cam('From behind, low', [-3.1, 0.45, 1.75], [-3.3, 0.8, 3.4], 26),
   };
+  shots.herFace!.lookAt = { targetId: girls[0]!.id, frame: [0, 0.2] };
   let current: CharacterEntity = girls[0]!;
   // His eyes are at her hips (a lens there would be in her shorts): just over his head, looking up her back to her head.
   const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, HIS_KNEES[2] + 0.2], offset: [0, 0.17, -0.03], bone: 'head', mm: 22 });
@@ -75,6 +78,8 @@ export function standingStage(o: StageInput): Stage {
       wait(current, Math.max(0, girls.indexOf(current) - 1), at);
       standThere(g, at);
       aimPov(t, pov, g);
+      const face = cur(t, shots.herFace!);
+      if (face.lookAt) face.lookAt = { ...face.lookAt, targetId: g.id };
       current = g;
     },
   };

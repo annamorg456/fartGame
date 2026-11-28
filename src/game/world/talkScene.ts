@@ -13,14 +13,18 @@ import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
 import { useSceneLoading } from '../../viewport/loading/sceneLoading.ts';
 
-/** Resolves once the scene's loading screen (a first look at someone: their assets, shaders) has gone, or after `maxMs`. */
-function sceneReady(maxMs = 90_000): Promise<void> {
+/**
+ * Resolves once no loading screen has been up for a moment (a first look at someone: their assets, shaders; a new time
+ * of day's light set, which can come up a few frames after the scene), or after `maxMs`.
+ */
+function sceneReady(maxMs = 90_000, quietMs = 700): Promise<void> {
   return new Promise((resolve) => {
     const start = performance.now();
+    let quietSince = start;
     const check = (): void => {
-      // A beat for the loading screen to come up at all, then until it is gone.
-      const waited = performance.now() - start;
-      if ((waited > 250 && !useSceneLoading.getState().visible) || waited > maxMs) resolve();
+      const now = performance.now();
+      if (useSceneLoading.getState().visible) quietSince = now;
+      if (now - quietSince >= quietMs || now - start > maxMs) resolve();
       else window.setTimeout(check, 100);
     };
     check();
