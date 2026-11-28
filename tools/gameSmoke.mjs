@@ -154,7 +154,8 @@ try {
     await snap('s14-session-start');
     let presses = 0;
     let shotBeat = false;
-    const deadline = Date.now() + 240_000;
+    // A session lasts a minute or two in play since the balance (lane LC); slow headless frames stretch it further.
+    const deadline = Date.now() + 600_000;
     while (Date.now() < deadline) {
       const ui = await page.evaluate(() => window.passOut.session());
       const phase = await page.evaluate(() => window.passOut.state().phase);

@@ -107,7 +107,7 @@ const settle = async (what, timeout = 240_000) => {
 };
 
 /** Presses the bar near its middle until `stop` (the questions answered "keep going"); shots of the first beats. */
-const playSession = async (name, stop, maxMs = 360_000) => {
+const playSession = async (name, stop, maxMs = 600_000) => {
   let presses = 0;
   const deadline = Date.now() + maxMs;
   while (Date.now() < deadline) {
