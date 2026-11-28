@@ -253,6 +253,14 @@ try {
     const r = await page.evaluate(() => window.passOut.session().result);
     log('first session:', JSON.stringify({ presses: n, outcome: r.outcome, farts: r.record.farts, faintAt: r.record.faintAt }));
     if (r.outcome !== 'fainted') throw new Error(`he did not faint (${r.outcome})`);
+    // The best hit's replay: the session's timeline sought back to it, then the card again.
+    if (await page.$('[data-testid="result-replay-button"]')) {
+      await page.click('[data-testid="result-replay-button"]');
+      await waitFor('the replay', () => !!document.querySelector('[data-testid="result-replay"]'), undefined, 10_000);
+      await sleep(2500);
+      await snap('f11b-replay');
+      await waitFor('the card after the replay', () => !!document.querySelector('[data-testid="result-card"]'), undefined, 60_000);
+    }
     await page.click('[data-testid="result-continue"]');
     await waitFor('free roam again', () => window.passOut.state().phase === 'roam', undefined, 120_000);
     await waitLoaded(page, { quietMs: 2000 });
