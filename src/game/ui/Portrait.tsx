@@ -1,9 +1,12 @@
 // Dialog portraits (docs/GAME_PLAN.md §4.1, §12.2): a small self-made SVG bust for each cast member (light skin, brown
 // eyes; the girls with long hair, loose, braided or in a ponytail; the guys and him with short hair) and an expression:
 // a smirk, a soft smile or surprise. No laughing. Drawn in-house (no copied art); the 3D-rendered portraits the plan
-// mentions can replace it later.
+// mentions can replace it later. The hair (style and colour) and the skin follow the 3D looks (data/girlLooks.ts,
+// data/guyLooks.ts), so the portrait in the dialog box is the girl on screen.
 import type { CastId } from '../core/contracts.ts';
 import { GIRLS, type HairStyle } from '../data/girls.ts';
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
+import { GUY_LOOKS } from '../data/guyLooks.ts';
 import { GUYS } from '../data/guys.ts';
 import { useGame } from '../world/store.ts';
 
@@ -18,16 +21,21 @@ interface Look {
   style: HairStyle | 'short';
   color: string;
   female: boolean;
+  skin: string;
 }
 
+const STYLE: Readonly<Record<string, HairStyle>> = { 'hair.long': 'loose', 'hair.braid': 'braid', 'hair.ponytail': 'ponytail' };
+
 function lookOf(id: CastId, hisHair: string): Look {
-  if (id === 'him') return { hair: hisHair, style: 'short', color: '#5a7fa8', female: false };
+  if (id === 'him') return { hair: hisHair, style: 'short', color: '#5a7fa8', female: false, skin: SKIN };
   if (id in GIRLS) {
     const g = GIRLS[id as keyof typeof GIRLS];
-    return { hair: g.hair, style: g.hairStyle, color: g.color, female: true };
+    const look = GIRL_LOOKS[id as keyof typeof GIRL_LOOKS];
+    return { hair: look.hairColor, style: STYLE[look.hair] ?? g.hairStyle, color: g.color, female: true, skin: look.skin };
   }
   const g = GUYS[id as keyof typeof GUYS];
-  return { hair: g?.hair ?? '#3b2a1e', style: 'short', color: g?.color ?? '#888', female: false };
+  const look = GUY_LOOKS[id as keyof typeof GUY_LOOKS];
+  return { hair: look?.hairColor ?? g?.hair ?? '#3b2a1e', style: 'short', color: g?.color ?? '#888', female: false, skin: look?.skin ?? SKIN };
 }
 
 function Mouth({ e }: { e: Expression }) {
@@ -63,7 +71,7 @@ export function Portrait({ id, expression = 'smirk', size = 96 }: { id: CastId; 
       <path d="M14 96 Q18 80 48 80 Q78 80 82 96 Z" fill={l.color} />
       <path d="M14 96 Q18 80 48 80 Q78 80 82 96 Z" fill="#000" opacity="0.18" />
       {/* Face. */}
-      <ellipse cx="48" cy="48" rx={l.female ? 19 : 20} ry="24" fill={SKIN} />
+      <ellipse cx="48" cy="48" rx={l.female ? 19 : 20} ry="24" fill={l.skin} />
       <ellipse cx="29" cy="50" rx="3" ry="5" fill={SKIN_SHADE} />
       <ellipse cx="67" cy="50" rx="3" ry="5" fill={SKIN_SHADE} />
       {/* Fringe or short hair on top. */}

@@ -30,14 +30,16 @@ export interface SessionRecord {
   /** Session seconds when he fainted (null: he did not). */
   faintAt: number | null;
   gasUsed: number;
+  /** Scene time of the best fart in the session's document (the result card's replay), or null. */
+  bestAt: number | null;
 }
 
 export const emptyRecord = (): SessionRecord => ({
-  farts: 0, deadly: 0, strong: 0, longestRun: 0, bestStink: 0, bestZone: null, bestKind: null, faintAt: null, gasUsed: 0,
+  farts: 0, deadly: 0, strong: 0, longestRun: 0, bestStink: 0, bestZone: null, bestKind: null, faintAt: null, gasUsed: 0, bestAt: null,
 });
 
-/** Adds one fart to the record (`run`: its place in its run, 1-based). */
-export function recordFart(rec: SessionRecord, zone: HitZone, kind: FartKind, stink: number, run: number, gas: number): SessionRecord {
+/** Adds one fart to the record (`run`: its place in its run, 1-based; `at`: its scene time, for the replay). */
+export function recordFart(rec: SessionRecord, zone: HitZone, kind: FartKind, stink: number, run: number, gas: number, at: number | null = null): SessionRecord {
   const best = stink > rec.bestStink;
   return {
     ...rec,
@@ -49,6 +51,7 @@ export function recordFart(rec: SessionRecord, zone: HitZone, kind: FartKind, st
     bestZone: best ? zone : rec.bestZone,
     bestKind: best ? kind : rec.bestKind,
     gasUsed: rec.gasUsed + gas,
+    bestAt: best ? at : rec.bestAt,
   };
 }
 
@@ -83,7 +86,7 @@ export interface GirlSpend {
  * having spent the whole record's gas (S1's one-girl session).
  */
 export function applySession(save: SaveState, rec: SessionRecord, outcome: Outcome, meterNow: number,
-  girls: readonly GirlSpend[] = [{ id: 'sophie', gasUsed: rec.gasUsed }]): { save: SaveState; result: SessionResult } {
+  girls: readonly GirlSpend[] = [{ id: 'sophie', gasUsed: rec.gasUsed }], countsForRecord = true): { save: SaveState; result: SessionResult } {
   const moods: NonNullable<SessionResult['moods']> = [];
   const nextGirls = { ...save.girls };
   for (const g of girls) {
@@ -93,7 +96,8 @@ export function applySession(save: SaveState, rec: SessionRecord, outcome: Outco
     nextGirls[g.id] = { ...save.girls[g.id], gas: Math.max(0, save.girls[g.id].gas - g.gasUsed), mood: after };
   }
   const best = save.records[save.tolerance] ?? 0;
-  const newRecord = outcome === 'fainted' && rec.farts > best;
+  // Only a session for the faint counts (a duel's farts are half on the other guy; a rated round or a guess is short).
+  const newRecord = countsForRecord && outcome === 'fainted' && rec.farts > best;
   const next: SaveState = {
     ...save,
     meter: outcome === 'fainted' ? 20 : Math.min(99, meterNow),

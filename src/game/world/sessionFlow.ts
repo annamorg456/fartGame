@@ -11,6 +11,8 @@ import { writeSlot } from './saveSlot.ts';
 import { SessionRun, useSessionUi } from './sessionRun.ts';
 import { apply } from './sessionTalk.ts';
 import { emitWorld } from './events.ts';
+import { spokeRecently } from './talkScene.ts';
+import { cellAt } from './lightPlan.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
 
@@ -57,8 +59,11 @@ export async function startSession(req: SessionRequest = DEFAULT_REQUEST, hooks:
     });
     const live = build(request);
     for (const g of w.household.present()) g.hold();
-    // The sister leaves the room when it starts ("ugh, I'm out").
-    if (w.household.get('chiara').present) game.toast(`${GIRL_LOOKS.chiara.name}: "Ugh. I'm out."`, 3);
+    // The sister leaves the room when it starts there ("ugh, I'm out"), unless she just said so in a talk scene.
+    const sister = w.household.get('chiara');
+    const cells = (w.registry.get('room.house')?.room?.cells ?? []).map((c) => ({ id: c.id, rect: c.rect }));
+    const sameRoom = cellAt(cells, sister.x, sister.z) === cellAt(cells, live.stage.focus[0], live.stage.focus[2]);
+    if (sister.present && sameRoom && !spokeRecently('chiara')) game.toast(`${GIRL_LOOKS.chiara.name}: "Ugh. I'm out."`, 3);
     useSessionUi.setState({ result: null, passedOut: false, lastHit: null, pov: false, girl: girls[0]! });
     const friends = (): FartGirlId[] => w.household.present().map((g) => g.id).filter((id): id is FartGirlId => isFartGirl(id) && !run?.req.girls.includes(id));
     run = new SessionRun(live, seed, request, allHooks, build, friends);

@@ -24,11 +24,11 @@ export interface GuyProfile {
 export const GUYS: Readonly<Record<GuyId, GuyProfile>> = {
   luca: {
     id: 'luca', name: 'Luca', age: 23, role: 'Kiki\'s friend. Came for board game night, stayed as a second victim. Thinks he can take more than you.',
-    roles: ['victim', 'rival'], tolerance: 'tough', judge: { harsh: 0.3, sound: 0.6 }, chapter: 3, color: '#6fb38a', hair: '#2a1d14',
+    roles: ['victim', 'rival'], tolerance: 'tough', judge: { harsh: 0.3, sound: 0.6 }, chapter: 3, color: '#6fb38a', hair: '#6b3a22',
   },
   marco: {
     id: 'marco', name: 'Marco', age: 26, role: 'Elena\'s cousin. Very serious about judging. Owns a clipboard.',
-    roles: ['judge', 'rival'], tolerance: 'average', judge: { harsh: 0.7, sound: 0.35 }, chapter: 4, color: '#c9a35b', hair: '#3b2a1e',
+    roles: ['judge', 'rival'], tolerance: 'average', judge: { harsh: 0.7, sound: 0.35 }, chapter: 4, color: '#c9a35b', hair: '#2b1d14',
   },
 };
 

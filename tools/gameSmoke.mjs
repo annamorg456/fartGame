@@ -3,14 +3,14 @@
 // her, a forced fart and the Sniff cut scene, "want more?", a floor face-sit session with the bar pressed until he
 // faints, the faint and the result card, back to the house; then (LB) a friend coming over, a dinner session behind
 // the stools with two girls taking turns, the seat box, a bedtime face-sit at night, and a night's sleep to the next
-// morning; and Continue from the save. Screenshots go to game-runner/shots/LB/smoke/ (look at them); a page error or a
+// morning; and Continue from the save. Screenshots go to game-runner/shots/LC/smoke/ (look at them); a page error or a
 // step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
 // (several minutes); later runs reuse Chrome's shader cache.
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
-const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'LB', 'smoke');
+const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'LC', 'smoke');
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
 const steps = [];

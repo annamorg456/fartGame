@@ -53,7 +53,11 @@ export function SessionHud() {
             <div className="hud-mini hud-mini--gas"><div style={{ width: `${Math.min(100, g.gas)}%` }} /></div>
           </div>
         ))}
-        {ui.acts && <div className="hud-note hud-note--acts" data-testid="session-acts">Rate every act · {Math.min(ui.acts.done, ui.acts.total)} of {ui.acts.total}</div>}
+        {ui.acts && (
+          <div className="hud-note hud-note--acts" data-testid="session-acts">
+            {ui.mode === 'guess' ? 'One to sniff: then guess what she ate' : `Rate every act · ${Math.min(ui.acts.done, ui.acts.total)} of ${ui.acts.total}`}
+          </div>
+        )}
         <div className="hud-note">{POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''} · V: {ui.pov ? 'film' : 'POV'}</div>
       </div>
       {ui.phase !== 'faint' && ui.phase !== 'done' && (

@@ -11,11 +11,31 @@ import { roamWorld } from './roam.ts';
 import { holdCamera, loadScene, playFilm } from './scenes.ts';
 import { setSceneFocus } from './houseLights.ts';
 import { game } from './store.ts';
+import { useSceneLoading } from '../../viewport/loading/sceneLoading.ts';
+
+/** Resolves once the scene's loading screen (a first look at someone: their assets, shaders) has gone, or after `maxMs`. */
+function sceneReady(maxMs = 90_000): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const check = (): void => {
+      // A beat for the loading screen to come up at all, then until it is gone.
+      const waited = performance.now() - start;
+      if ((waited > 250 && !useSceneLoading.getState().visible) || waited > maxMs) resolve();
+      else window.setTimeout(check, 100);
+    };
+    check();
+  });
+}
 
 let playing = false;
+/** When each cast member last spoke in a talk scene (performance.now ms). */
+const spoke = new Map<CastId, number>();
 
 /** A talk scene is playing (the director waits). */
 export const talkRunning = (): boolean => playing;
+
+/** `who` spoke in a talk scene within the last `ms` (the sister's "I'm out" is not said twice). */
+export const spokeRecently = (who: CastId, ms = 20_000): boolean => performance.now() - (spoke.get(who) ?? -Infinity) < ms;
 
 function nameOf(id: CastId): string {
   if (id === 'him') return game.get().save?.him.name || 'You';
@@ -39,6 +59,8 @@ export async function playTalk(scene: TalkScene): Promise<string | null> {
     setSceneFocus({ x: set.himAt.x, z: set.himAt.z });
     loadScene(set.doc);
     playFilm(set.wide.id);
+    // The first line waits for the scene (it used to show under the loading screen when someone new came in).
+    await sceneReady();
     const talking = (who: CastId | null): void => {
       editDoc((d) => {
         for (const [id, entityId] of Object.entries(set.ids) as Array<[CastId, string]>) {
@@ -49,26 +71,25 @@ export async function playTalk(scene: TalkScene): Promise<string | null> {
         }
       });
     };
-    for (const line of scene.lines) {
-      const camera = line.who === 'him' ? set.wide : set.closeUps[line.who] ?? set.wide;
+    // Each line on the speaker's close-up; the last one carries the scene's choices (asked on the wide), if any.
+    const choices = scene.choices?.length ? scene.choices.map((c) => ({ id: c.id, label: c.label })) : null;
+    let picked: string | null = null;
+    for (const [i, line] of scene.lines.entries()) {
+      const asks = !!choices && i === scene.lines.length - 1;
+      spoke.set(line.who, performance.now());
+      const camera = asks || line.who === 'him' ? set.wide : set.closeUps[line.who] ?? set.wide;
       holdCamera(camera.id, set.wide.id);
       talking(line.who);
-      await new Promise<void>((resolve) => {
-        game.set({ dialog: { speaker: nameOf(line.who), text: line.text, choices: [{ id: 'next', label: '…' }], onPick: () => resolve() } });
+      const id = await new Promise<string>((resolve) => {
+        game.set({ dialog: { speaker: nameOf(line.who), text: line.text, choices: asks ? choices! : [{ id: 'next', label: '…' }], onPick: (c) => resolve(c) } });
       });
+      if (asks) picked = id;
     }
     talking(null);
-    let picked: string | null = null;
-    if (scene.choices?.length) {
-      const last = scene.lines[scene.lines.length - 1];
+    if (choices && !scene.lines.length) {
       holdCamera(set.wide.id, set.wide.id);
       picked = await new Promise<string>((resolve) => {
-        game.set({
-          dialog: {
-            speaker: last ? nameOf(last.who) : nameOf('him'), text: last?.text ?? '…',
-            choices: scene.choices!.map((c) => ({ id: c.id, label: c.label })), onPick: (id) => resolve(id),
-          },
-        });
+        game.set({ dialog: { speaker: nameOf('him'), text: '…', choices, onPick: (id) => resolve(id) } });
       });
     }
     game.set({ dialog: null });

@@ -20,6 +20,7 @@ import { Creator, type CreatorResult } from './Creator.tsx';
 import { DialogBox } from './DialogBox.tsx';
 import { FridgeMenu } from './FridgeMenu.tsx';
 import { GameLoading } from './GameLoading.tsx';
+import { GameSound } from './GameSound.tsx';
 import { GameViewport } from './GameViewport.tsx';
 import { Hud } from './Hud.tsx';
 import { ResultCard } from './ResultCard.tsx';
@@ -69,6 +70,7 @@ export function GameApp() {
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
       <LogicOverlays />
+      <GameSound />
       {(error ?? assetError) && <div className="game-error" role="alert">{error ?? assetError}</div>}
     </div>
   );

@@ -63,6 +63,14 @@ export function Hud() {
   const camMode = useGame((s) => s.camMode);
   const girls = useGirlsHome();
   const card = useDayEnd((s) => s.card);
+  // A toast goes when its time is up, also while the world holds (a request screen, the menu: its frame logic waits).
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => {
+      if (useGame.getState().toast === toast) useGame.setState({ toast: null });
+    }, Math.max(0, toast.until * 1000 - performance.now()));
+    return () => window.clearTimeout(id);
+  }, [toast]);
   if (!save) return null;
   const sophie = save.girls.sophie;
   return (

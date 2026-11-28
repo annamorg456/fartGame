@@ -251,6 +251,8 @@ export class SessionRun implements SessionTalkHost {
     for (const id of req.girls) if (!this.girls.some((g) => g.id === id)) this.girls.push({ id, gas: save.girls[id].gas, used: 0 });
     this.req = req;
     this.used.add(req.position);
+    // A new stage, a new document: the replay can only show a fart of this one.
+    this.rec = { ...this.rec, bestAt: null };
     const order = [this.current.id, ...this.girls.map((g) => g.id).filter((id) => id !== this.current.id)];
     this.live = this.rebuild({ ...req, girls: order });
     setSceneFocus({ x: this.live.stage.focus[0], z: this.live.stage.focus[2] });
@@ -292,11 +294,12 @@ export class SessionRun implements SessionTalkHost {
     const answer = rivalAfter !== null && !this.modes.rivalGoing ? answerFor(rivalAfter, this.r) : his;
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
-    this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas);
+    // A run's follow-up comes a moment after the last; the first of a bar a lead ahead (her strain, the setup cut).
+    const at = runIndex === 1 ? this.now + this.live.lead : Math.max(this.now + 0.25, this.lastFartAt + RUN_GAP);
+    this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, at);
     if (runIndex === 1) this.modes.noteAct();
     let reachAt: number;
     if (runIndex === 1) {
-      const at = this.now + this.live.lead;
       try {
         reachAt = this.live.beat(at, kind, answer).reachAt;
       } catch (error) {
@@ -307,7 +310,6 @@ export class SessionRun implements SessionTalkHost {
       this.lastFartAt = at;
     } else {
       // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).
-      const at = Math.max(this.now + 0.25, this.lastFartAt + RUN_GAP);
       editDoc((d) => {
         writeFart(d, her.id, kind, at, this.r, 1);
         addExpression(d, her.id, 'expr_smirk', at + 0.3, 1.6, 0.7);
@@ -362,7 +364,7 @@ export class SessionRun implements SessionTalkHost {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.girls.map((g) => ({ id: g.id, gasUsed: g.used })));
+    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.girls.map((g) => ({ id: g.id, gasUsed: g.used })), this.modes.mode === 'faint');
     const duel = this.modes.duelResult(outcome, this.meter.meter);
     const result = { ...applied.result, mode: this.modes.mode, ...(duel ? { duel } : {}) };
     game.set({ save: applied.save });

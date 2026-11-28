@@ -1,6 +1,6 @@
 // The girls' profiles (docs/GAME_PLAN.md §6, §9; GAME_LANES LA 2): who they are, how they take food, their signature
-// fart, how their mood moves, when the story brings them in. Their 3D looks are LB's (data/cast.ts); the colours here
-// are only for the screens (the dialog portraits, the HUD). Everyone is 20 to 26 with long, women-fitted hair.
+// fart, how their mood moves, when the story brings them in. Their 3D looks are LB's (data/girlLooks.ts); the hair here
+// matches them (the portraits read the 3D looks), the accent colours are only for the screens. Everyone is 20 to 26 with long, women-fitted hair.
 // Chiara is the sister: story only, never in a session, a sniff or a fart scene (she has no signature fart).
 import type { ChapterId, GirlId, Personality } from '../core/contracts.ts';
 import type { FoodId } from '../core/types.ts';
@@ -56,35 +56,35 @@ export const GIRLS: Readonly<Record<GirlId, GirlProfile>> = {
     id: 'sophie', name: 'Sophie', age: 24, personality: 'teaser',
     role: 'Your girlfriend. Teasing, warm, always one step ahead of you.',
     taste: SOPHIE_TASTE, signature: 'long', mood: mood({ baseline: 62 }), chapter: 1,
-    color: '#e98aa6', hair: '#6b4428', hairStyle: 'loose',
+    color: '#e98aa6', hair: '#d8b57d', hairStyle: 'loose',
   },
   chiara: {
     id: 'chiara', name: 'Chiara', age: 22, personality: 'sister',
     role: 'Your sister, staying for a while. Invites her friends, sets things up, leaves the room when it starts.',
     taste: { favourites: ['fizzy', 'broccoli'], refuses: 'garlic' }, signature: null,
     mood: mood({ sniffed: 0, faint: 0, survived: 0, ignored: 0, baseline: 58 }), chapter: 1,
-    color: '#8fb8e8', hair: '#3a2618', hairStyle: 'ponytail',
+    color: '#8fb8e8', hair: '#5a3a22', hairStyle: 'loose',
   },
   kiki: {
     id: 'kiki', name: 'Kiki', age: 21, personality: 'chaotic',
     role: 'Chiara\'s loudest friend. No plan, all momentum.',
     taste: { favourites: ['fizzy', 'beans'], refuses: 'broccoli' }, signature: 'sputter',
     mood: mood({ fed: 5, ignored: -2, baseline: 66 }), chapter: 2,
-    color: '#f2b544', hair: '#8a5a2b', hairStyle: 'loose',
+    color: '#f2b544', hair: '#e9e1cd', hairStyle: 'braid',
   },
   elena: {
     id: 'elena', name: 'Elena', age: 25, personality: 'competitive',
     role: 'Chiara\'s gym friend. Keeps score of everything, especially this.',
     taste: { favourites: ['shake', 'eggs'], refuses: 'fizzy' }, signature: 'deadly',
     mood: mood({ faint: 16, survived: 0, baseline: 58 }), chapter: 2,
-    color: '#d35d4f', hair: '#2b1d14', hairStyle: 'braid',
+    color: '#d35d4f', hair: '#7e3b22', hairStyle: 'loose',
   },
   maya: {
     id: 'maya', name: 'Maya', age: 20, personality: 'shy',
     role: 'Chiara\'s quiet friend. Blushes first, sneaky silent ones after.',
     taste: { favourites: ['cheese', 'garlic'], refuses: 'curry' }, signature: 'silent',
     mood: mood({ sniffed: 8, compliment: 6, ignored: -3, baseline: 55 }), chapter: 2,
-    color: '#9b86d6', hair: '#5a3a24', hairStyle: 'braid',
+    color: '#9b86d6', hair: '#171414', hairStyle: 'ponytail',
   },
 };
 

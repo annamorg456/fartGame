@@ -1,0 +1,98 @@
+# Playing "Pass Out"
+
+A silly 3D browser game for adults (18+), mainly for PC with keyboard and mouse. You play the guy: the girls want to
+fart on him, and your job is to make it bigger (food, talk, the right situations) until he passes out. Every session
+ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surreal and dumb on purpose, never mean.
+
+## Starting it
+
+- **Play locally (dev server):** `npm install` once, then `npm run game`. It opens `http://localhost:5190/game.html`.
+- **The static build:** `npm run build` writes `dist/`, with the game at `dist/game.html` (the studio editor that
+  inspects scenes is `dist/index.html`). Serve the folder with any static server, for example
+  `npm run preview -- --port 5190` and open `http://localhost:5190/game.html`. For a page such as itch.io, upload the
+  whole `dist/` folder and use `game.html` as the start page (or copy it to `index.html` in the upload).
+- **The first load is slow:** the browser compiles the house's shaders (a minute or more on an integrated GPU; Chrome
+  keeps them for the next time). Chrome or Edge on a desktop GPU work best.
+
+## The keys
+
+| Key | What it does |
+|---|---|
+| W A S D (or the arrows) | Walk (relative to the camera) |
+| Shift | Sneak |
+| Mouse (click the view first) | Look around |
+| V | His eyes (POV) or the camera behind him; in a session, the film cameras or his POV (POV is off with Bare) |
+| E | Use: open the fridge, give her the food you carry, talk to a girl, sleep (on the bed from 20:00) |
+| F (or the big SNIFF button) | Go and sniff, within about 4 seconds of her fart |
+| Space, Enter or a click on the bar | Stop the bar's cursor in a session |
+| 1 to 4 | Pick a dialog choice (Space or Enter takes a lone "next") |
+| P | The phone's delivery app (from chapter 2) |
+| Esc | The menu: resume, the chapter's goals, settings, the keys, save and quit |
+
+## How it plays
+
+1. **Start:** New game opens the creator: his name, face, hair (short styles), body, underwear colour, his
+   **tolerance** (Glass nose 60 to Iron nose 170: how much he takes before he faints; more means longer sessions and
+   bigger scores, but the girls need more food) and the **dress level** (Dressed, Underwear, or Bare: Bare only inside
+   sessions under the film cameras, with POV off; free roam is always Dressed or Underwear). Continue loads the save.
+2. **Free roam (as him):** the house, one game minute per real second. Sophie (your girlfriend) and Chiara (your
+   sister, just moved in) live there; from chapter 2 Kiki, Elena and Maya drop by. Each girl lives her day (cooking,
+   TV, the desk, reading, stretching, the mirror, laundry, a phone call, the window, bed...). When one with gas lets
+   one go, the **Sniff** prompt shows: press F and a cut scene plays (he goes over, sniffs first, reacts, she smirks).
+   After a sniff she may ask "want more?".
+3. **Food:** the fridge restocks every morning with 4 to 6 foods. Take one (E at the fridge), give it to a girl (E
+   next to her). The fridge shows who loves a food (♥) and who refuses it (✕). Food becomes gas after a while
+   (beans 3 h, fizzy drinks 30 min...) and flavours it. The sister eats too, but only her mood goes up: she never
+   farts (a happy sister invites her friends).
+4. **Sessions (as her):** the film cameras take over. A cursor sweeps the bar: stop it in the middle for STRONG or
+   DEADLY (her gas widens the middle; the cursor speeds up with every fart; STRONG and DEADLY open a quick second bar
+   for a run of 2 or 3). Each fart is a beat: the cloud, a deep sound, his sniff, his reaction. Wait more than 8 s and
+   he recovers. At 100 he passes out (freeze-frame, crash zoom, PASSED OUT), then the result card (with a replay of
+   the best hit). If every girl runs out of gas first, he survived... for now: feed them and try again. Between farts
+   a girl may ask something ("fart box or keep face-sitting?", "can my friend try?", "bed or floor?", "want a
+   break?"): the answers change the session. With a sensible amount of food a session lasts a minute or two at
+   Average.
+5. **Situations** come from the world and the story: a passing fart (the hip sniff), lying on the rug (the floor
+   face-sit), dinner (behind her chair), movie night (on the couch; the seat war with two girls), gaming (the seat box
+   under the gaming chair), bedtime (the bed face-sit, the dutch oven, the trio), hide and seek (the closet, on all
+   fours), the board game on faces with Luca, the fart box, the full sit, a dare, and the gas mask with the hose.
+6. **Requests and games:** contest training (rate each act's sound and smell, 1 to 5 stars and a word, then name the
+   stinkiest), guess what I ate (she farts, he sniffs, you guess), the sniff challenge (blindfolded: who was it?), the
+   smell clinic (tolerance training: a little extra meter in every later session), box and laundry roulette, hide and
+   seek, truth or dare. The tolerance duel: him and Luca side by side on the floor, a girl on each; who passes out
+   first loses. At the contest Marco judges with you.
+7. **Days:** morning, day, evening, night; weekdays and weekends differ. Sleeping in their bed (E from 20:00) ends the
+   day: the night's digestion, his meter empty, the fridge restocked, the friends home.
+
+## The story
+
+Five chapters, each moving on when its goals are met (Esc shows them):
+
+1. **Home** — you, Sophie, and Chiara. The tutorial: POV, feeding Sophie, a sniff, the first faint; Chiara walks in.
+2. **Chiara's friends** — Kiki, Elena and Maya come over; then the sleepover.
+3. **Game night** — the seat box, the board game on faces with Luca, the fart box.
+4. **The trials** — contest training, the smell clinic, the duel with Luca, the contest judged by Marco.
+5. **The championship** — a session with each of the four, and the gas mask finale.
+
+After the finale: **free play**, with every girl, room and position, and random days. Random events come about once a
+game hour (a weighted deck: who is home, what they are doing, their gas and mood, the time, the chapter).
+
+## Settings (Esc, or Settings on the title)
+
+Dress level, quality (Low, Medium, High), volume, mouse sensitivity, invert Y, **Auto timing** (the bar times itself,
+for watching), tutorial hints, random events. Settings are kept in the browser; the game save (one slot) and the
+story's progress are in the browser's IndexedDB.
+
+## Sound and music
+
+The farts are deep natural recordings (never slowed or pitch-shifted). The music loop, the UI sounds and the faint's
+sting are made in the browser by the game itself (Web Audio synthesis): nothing is copied from other games or memes.
+Asset credits and licences: `ASSETS_LICENSES.md` and `public/assets/CREDITS.json`.
+
+## For developers
+
+- Dev hooks on the dev server: `window.passOut` (the world: teleport, forceFart, stock, skip, clockTo, sessionNow,
+  visit, state...) and `window.passOutLogic` (the story and the director: log, drawNow, play, runRequest, setChapter...).
+- Checks: `npm run game:smoke` (the core loop and the positions), `npm run game:smoke:full` (chapter 1 with the story
+  and random events on over a whole in-game day, a request, the night, Continue), `npm run game:smoke:ui` (the screens).
+- The plan: `docs/GAME_PLAN.md`; how it was built: `GAME_BATCHES.md`, `docs/GAME_LANES.md`, `game-runner/notes/`.

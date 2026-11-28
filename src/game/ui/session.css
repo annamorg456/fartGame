@@ -197,3 +197,22 @@
 
 .result-grid span { color: #c9c3b6; }
 .result-grid strong { text-align: right; }
+
+/* --- Lane LC: the result card's replay of the best hit ------------------------------------------------------------- */
+.result-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+.result-replay {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(11, 11, 14, 0.82);
+  border: 2px solid #f7d36b;
+  color: #f7d36b;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}

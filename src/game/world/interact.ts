@@ -63,11 +63,13 @@ export function interactFrame(): void {
   const g = game.get();
   if (!w || g.phase !== 'roam' || g.dialog || g.fridgeOpen) return;
   const p = w.player;
-  const nearFridge = Math.hypot(p.x - FRIDGE.x, p.z - FRIDGE.z) < NEAR_FRIDGE;
+  const toFridge = Math.hypot(p.x - FRIDGE.x, p.z - FRIDGE.z);
   // The bed's E only when he can sleep (20:00 to 06:00).
   const nearBed = Math.hypot(p.x - BED_SPOT.at[0], p.z - BED_SPOT.at[2]) < NEAR_BED && canSleep(g.save?.time ?? 0);
   const her = nearestGirl(p, w.household.present());
   const name = her ? GIRL_LOOKS[her.id].name : '';
+  // The fridge stands right beside the stove: the nearer of the two (her, the fridge) is what E uses.
+  const nearFridge = toFridge < NEAR_FRIDGE && (!her || toFridge < Math.hypot(p.x - her.x, p.z - her.z));
   const sniffing = g.prompt?.kind === 'sniff';
   if (sniffing && input.take('KeyF')) {
     game.set({ prompt: null });
