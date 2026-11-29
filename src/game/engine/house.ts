@@ -109,7 +109,8 @@ export class LeanHouse {
       }
       if (lv.backdrops) h.backdrops.set(level, await h.loadBackdrops(lv.backdrops, lv.backdropMaps));
     }
-    if (h.rooms.has('entrance') && h.rooms.has('landing')) h.portals.push(holePortal('entrance', 'landing', STAIRWELL, CEILING, UPPER_Y));
+    // The stairwell, up to the top of the staircase's newel (the stairs are the entrance hall's: seen from the landing).
+    if (h.rooms.has('entrance') && h.rooms.has('landing')) h.portals.push(holePortal('entrance', 'landing', STAIRWELL, CEILING, UPPER_Y + 1.1));
     h.nav = h.navs.get(0) ?? null;
     if (house.movable?.glb) {
       const gltf = await loadGlb(house.movable.glb);
