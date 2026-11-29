@@ -14,7 +14,7 @@
 //   --engine lean|studio   the runtime (game.html?engine=…)
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
-//   --scenes roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet   which scenes to measure (default all; upstairs: the lean runtime only)
+//   --scenes roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet,arrivals   which scenes to measure (default all; upstairs and arrivals: the lean runtime only)
 //   --session-room kitchen|living    where the floor face-sit happens (W6: default the kitchen floor; the session opens
 //                  with the lie-down cut scene, measured as its own scene 'intro')
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
@@ -38,7 +38,7 @@ const option = (name, fallback) => {
   return i >= 0 ? (args[i + 1] ?? fallback) : fallback;
 };
 const ENGINE = option('engine', 'lean');
-const SCENES = option('scenes', 'roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet').split(',');
+const SCENES = option('scenes', 'roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet,arrivals').split(',');
 const SESSION_ROOM = option('session-room', 'kitchen');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
@@ -360,6 +360,19 @@ async function coldRun(report) {
       await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
       await waitFor(page, `free roam after ${label}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
       await waitQuiet(page, TIMEOUT_MIN * 60_000, 1000);
+    }
+    if (SCENES.includes('arrivals') && ENGINE === 'lean') {
+      // E3C: what loads while he plays, each for the first time: a friend (her parts and clips) coming in, and a session's
+      // set. The frame intervals are the point: a hitch is a frame over 50 ms (the plan's target: none).
+      await page.evaluate(() => { void window.passOut.teleport(-3.3, 1.7, -150, 0); });
+      await sleep(1000);
+      report.scenes.arrival = await measureScene(page, 'a friend arrives (loaded on the way)', 9000, () => page.evaluate(() => void window.passOut.visit('maya', true)));
+      report.scenes.setLoad = await measureScene(page, 'a new session set loads and starts', 5000, () => page.evaluate(() => {
+        void window.passOut.startSession({ situation: 'bedtime', position: 'real_sit', girls: ['sophie'] });
+      }));
+      await waitFor(page, 'the real sit', () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
+      await page.evaluate(() => window.passOut.endSessionNow());
+      await waitFor(page, 'free roam after the real sit', () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
     }
     const end = await perf(page);
     report.programsAtEnd = end?.programs ?? null;

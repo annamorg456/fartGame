@@ -56,6 +56,8 @@ useLogic.subscribe((s, p) => {
 });
 
 if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('perf')) installLeanDevHooks();
+// The story's and the requests' dev hooks (window.passOutLogic: the full smoke check); the dev server only.
+if (import.meta.env.DEV) void import('../dev/logicHooks.ts').then((m) => m.installLogicHooks());
 
 const root = document.getElementById('game-root');
 if (!root) throw new Error('Missing #game-root element');

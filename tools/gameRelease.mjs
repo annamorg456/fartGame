@@ -37,7 +37,7 @@ const TYPES = {
 
 /** A plain static server: files as they are under /play/, index.html for the folder, 404 for anything else. */
 function serve(dir, port) {
-  const counted = { files: 0, bytes: 0, missing: [] };
+  const counted = { files: 0, bytes: 0, missing: [], list: [] };
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
     const rel = path.startsWith('/play/') ? path.slice('/play/'.length) || 'index.html' : null;
@@ -49,6 +49,7 @@ function serve(dir, port) {
     }
     counted.files++;
     counted.bytes += statSync(file).size;
+    counted.list.push(`${statSync(file).size} ${rel}`);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': statSync(file).size });
     createReadStream(file).pipe(res);
   });
@@ -94,6 +95,9 @@ async function check(dir) {
     await page.waitForFunction(() => window.passOut.state().phase === 'roam');
     log('New game to playing:', Date.now() - at, 'ms;', counted.files, 'files,', mb(counted.bytes), 'downloaded so far');
     const first = { ...counted };
+    writeFileSync(join(shots, 'first-download.txt'), `${counted.list.join('
+')}
+`);
     await page.keyboard.down('KeyW');
     await page.waitForTimeout(1200);
     await page.keyboard.up('KeyW');

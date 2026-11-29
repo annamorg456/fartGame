@@ -6,17 +6,26 @@
 // the save with the story's progress. Whatever the director draws in between is answered "not now" (its talk lines
 // are stepped through). Screenshots in game-runner/shots/LC/full/ (look at them); a page error or a step that never
 // happens fails it (exit code 1).
+// E3C: the lean runtime by default (the game's; `--engine studio` for the old one): the same day, a friend's visit, and one
+// step per free play scenario after it (tools/gameSmokeFreePlay.mjs). `--only story` or `--only free` runs one half,
+// `--scenarios a,b` only those.
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
+import { freePlaySteps } from './gameSmokeFreePlay.mjs';
 
-const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'LC', 'full');
+const ARGS = process.argv.slice(2);
+const option = (name, fallback) => (ARGS.includes(`--${name}`) ? ARGS[ARGS.indexOf(`--${name}`) + 1] : fallback);
+const ENGINE = option('engine', process.env.GAME_ENGINE ?? 'lean');
+const LEAN = ENGINE === 'lean';
+const ONLY = option('only', 'all');
+const OUT = ARGS.find((a, i) => !a.startsWith('--') && !(ARGS[i - 1] ?? '').startsWith('--')) ?? join(ROOT, 'game-runner', 'shots', 'LC', LEAN ? 'full-lean' : 'full');
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
 const steps = [];
 let failed = null;
 
-const g = await startGame({ log: false });
+const g = await startGame({ log: false, engine: ENGINE });
 const { page } = g;
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => log('PAGE ERROR', String(e).slice(0, 400)));
@@ -78,6 +87,13 @@ const talkThrough = async ({ yes = false, first = null, quietMs = 2500, max = 40
     await sleep(400);
   }
   return seen;
+};
+
+/** Sophie at the stove (else, on the studio runtime, the sink), and him at (dx, dz) from her facing `yaw`. */
+const nearSophie = async (dx, dz, yaw) => {
+  await page.evaluate((lean) => (lean ? window.passOut.sophieAt('cook') : window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up')), LEAN);
+  const her = (await state()).sophie;
+  await page.evaluate(([h, x, z, y]) => window.passOut.teleport(h.x + x, h.z + z, y), [her, dx, dz, yaw]);
 };
 
 /** Free roam with nothing on screen (the director's events handled: "not now", lines stepped through). */
@@ -186,6 +202,7 @@ const awaitBeat = async (id, { first = null, timeout = 240_000, ready = async ()
 };
 
 try {
+  if (ONLY !== 'free') {
   await step('title (story and random events on)', async () => {
     await waitFor('the title', () => window.passOut?.state().phase === 'title' && !!window.passOutLogic, undefined, 600_000);
     await page.evaluate(() => {
@@ -240,11 +257,7 @@ try {
     await sleep(400);
     await snap('f05-fridge');
     await page.click('[data-testid="food-beans"]');
-    const bySophie = async () => {
-      await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
-      const her = (await state()).sophie;
-      await page.evaluate((h) => window.passOut.teleport(h.x + 0.5, h.z + 0.4, -125), her);
-    };
+    const bySophie = () => nearSophie(0.5, 0.4, -125);
     await bySophie();
     await until('the give prompt', () => window.passOut.state().prompt?.label?.startsWith('Give the beans to Sophie'), { redo: bySophie });
     await page.evaluate(() => window.passOut.input.press('KeyE'));
@@ -258,10 +271,16 @@ try {
   });
 
   await step('a sniff (goal 3), "want more?" and the first faint (goal 4)', async () => {
-    await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
-    const her = (await state()).sophie;
-    await page.evaluate((h) => window.passOut.teleport(h.x + 0.9, h.z + 0.45, -115), her);
+    // Her chance to have the box idea instead of "want more?" (the lean runtime) is off: the chapter wants the floor.
+    if (LEAN) {
+      await page.evaluate(async () => {
+        const m = await import('/src/game/engine/offers.ts');
+        Object.assign(m.OFFER_CHANCE, { boxIdea: 0, hidePerMinute: 0 });
+      });
+    }
+    await nearSophie(0.9, 0.45, -115);
     await sleep(500);
+    await settle('before the sniff');
     await page.evaluate(() => window.passOut.forceFart());
     await waitFor('the Sniff prompt', () => window.passOut.state().prompt?.kind === 'sniff');
     await page.evaluate(() => window.passOut.input.press('KeyF'));
@@ -366,6 +385,35 @@ try {
     await snap('f21-chapter-2');
   });
 
+  await step('a friend\'s visit', async () => {
+    // Kiki comes in through the front door, goes to her first activity, and can be talked to; then she goes home.
+    await settle('before the visit');
+    if (!(await page.evaluate(() => window.passOut.state().girls.some((x) => x.id === 'kiki')))) {
+      await page.evaluate(() => void window.passOut.visit('kiki', true));
+      await until('Kiki in the house', () => window.passOut.state().girls.some((x) => x.id === 'kiki'));
+    }
+    await until('Kiki at an activity', () => window.passOut.state().girls.some((x) => x.id === 'kiki' && x.state === 'doing'));
+    const toKiki = async () => {
+      const k = (await state()).girls.find((x) => x.id === 'kiki');
+      // Beside her on the walking grid, facing her (her stand spot: a seat is left a step in front).
+      await page.evaluate(async (at) => {
+        await window.passOut.teleport(at.x + 0.7, at.z + 0.5, 0);
+        const p = window.passOut.roam().player;
+        await window.passOut.teleport(p.x, p.z, (Math.atan2(at.x - p.x, at.z - p.z) * 180) / Math.PI);
+      }, k);
+    };
+    await toKiki();
+    await until('the talk prompt for Kiki', () => window.passOut.state().prompt?.label === 'Talk to Kiki', { redo: toKiki });
+    await page.evaluate(() => window.passOut.input.press('KeyE'));
+    await waitFor('Kiki\'s line', () => window.passOut.game.get().dialog?.speaker === 'Kiki', undefined, 20_000);
+    await sleep(1200);
+    await snap('f21b-kiki');
+    log('Kiki:', (await talkThrough({ quietMs: 1500 })).join(' | '));
+    await settle('after the visit');
+    await page.evaluate(() => void window.passOut.visit('kiki', false));
+    await until('Kiki gone home', () => !window.passOut.state().girls.some((x) => x.id === 'kiki'), { timeout: 180_000 });
+  });
+
   await step('the night in their bed, the next morning', async () => {
     const m = (await state()).save.time % 1440;
     if (m < 20 * 60) await page.evaluate(() => window.passOut.clockTo(22 * 60 + 30));
@@ -375,9 +423,16 @@ try {
     await settle('the night');
     const atBed = () => page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
     await atBed();
-    await until('the bed prompt', () => window.passOut.state().prompt?.label?.startsWith('Sleep'), { redo: atBed });
+    // The lean runtime's bed asks first ("Go to bed": a session with her, or just sleep); the studio's sleeps at once.
+    await until('the bed prompt', () => /^(Sleep|Go to bed)/.test(window.passOut.state().prompt?.label ?? ''), { redo: atBed });
     const before = (await state()).save.time;
     await page.evaluate(() => window.passOut.input.press('KeyE'));
+    if (LEAN) {
+      await waitFor('her offer at the bed', () => window.passOut.game.get().dialog?.choices.some((c) => c.id === 'no') ?? false, undefined, 30_000);
+      await sleep(800);
+      await snap('f21c-bed-offer');
+      await pick('no');
+    }
     await sleep(900);
     await snap('f22-good-night');
     // The clock jumps to the morning; then whatever the director brings up at once is answered.
@@ -419,6 +474,13 @@ try {
   });
 
   log('director:', JSON.stringify(await page.evaluate(() => window.passOutLogic.log())));
+  }
+
+  if (LEAN && ONLY !== 'story') {
+    await page.reload();
+    await waitFor('the title before free play', () => !!window.passOut && window.passOut.state().phase === 'title' && !!window.passOutLogic, undefined, 120_000);
+    await freePlaySteps({ page, step, snap, waitFor, log, sleep, errors: g.errors }, option('scenarios', null)?.split(',') ?? null);
+  }
   if (g.errors.length) throw new Error(`page errors: ${g.errors.length} (${g.errors[0].slice(0, 200)})`);
 } catch (error) {
   failed = error;
