@@ -71,6 +71,8 @@ export class LeanHouse {
   private readonly toLocal = new Map<Mesh, Matrix4>();
   /** The storeys loaded or loading. */
   private readonly loading = new Map<Level, Promise<void>>();
+  /** The rooms whose raycast trees are built (a storey's, the first time it is shown: behind the loading screen or a fade). */
+  private readonly trees = new Set<string>();
 
   /** The house with its ground floor loaded (the walking grids and the openings of every storey: they are in the pack). */
   static async load(period = 'day'): Promise<LeanHouse> {
@@ -111,6 +113,16 @@ export class LeanHouse {
     return h;
   }
 
+  /** A room's raycast trees (BVH), built once: tens of milliseconds a room, so never while a storey is in view. */
+  private buildTrees(r: RoomState): void {
+    if (this.trees.has(r.id)) return;
+    for (const mesh of r.meshes) {
+      (mesh.geometry as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
+      (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
+    }
+    this.trees.add(r.id);
+  }
+
   /** True once a storey's rooms are loaded. */
   hasLevel(level: Level): boolean {
     return [...this.rooms.values()].some((r) => r.level === level);
@@ -145,8 +157,6 @@ export class LeanHouse {
         const alpha = src.alphaTest > 0 ? src.alphaTest : src.transparent ? 0.5 : 0;
         mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
         if (upload && src.map) upload(src.map);
-        (mesh.geometry as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
-        (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
         mesh.matrixAutoUpdate = false;
         this.collide.push(mesh);
         meshes.push(mesh);
@@ -213,7 +223,10 @@ export class LeanHouse {
     this.allowed = shown;
     for (const r of this.rooms.values()) {
       r.object.visible = shown.has(r.id);
-      if (r.object.visible) this.shownMeshes.push(...r.meshes);
+      // The camera's raycasts meet this storey only (the lens never leaves it: the ceiling clamp, the room guard).
+      if (r.level !== level) continue;
+      this.buildTrees(r);
+      this.shownMeshes.push(...r.meshes);
     }
     for (const [l, b] of this.backdrops) b.visible = l === level;
     for (const m of this.movable.values()) m.object.visible = this.movableShown && level === 0;
