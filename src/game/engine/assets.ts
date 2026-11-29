@@ -42,6 +42,8 @@ export interface HousePack {
   nav?: NavInput | null;
   /** W1: every storey (absent: a one-storey bake, the fields above). */
   levels?: LevelPack[];
+  /** Other periods' light on the same rooms (game-pack house --periods: lightmaps and probes on the day's lightmap UVs). */
+  periods?: Record<string, { rooms: Record<string, Pick<RoomPack, 'lightmap' | 'lightScale' | 'lightMean' | 'probe'>> }>;
 }
 
 export interface CharPart {

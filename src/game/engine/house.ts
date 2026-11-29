@@ -35,6 +35,10 @@ export interface RoomState {
   meshes: Mesh[];
 }
 
+/** The outside views' colour at night (× their day photo), and the plain sky's. */
+const NIGHT_OUTSIDE = 0x161d2e;
+const NIGHT_SKY = 0x0b1120;
+
 const ray = new Raycaster();
 ray.firstHitOnly = true;
 const probe = new Sphere();
@@ -60,6 +64,10 @@ export class LeanHouse {
   pack: HousePack | null = null;
   /** The storey shown. */
   level: Level = 0;
+  /** Lit with the night's bake. */
+  night = false;
+  /** The night's light per room (lightmap, scale, mean, probe), or null by day; each storey takes it as it loads. */
+  private lit: NonNullable<HousePack['periods']>[string]['rooms'] | null = null;
   private readonly navs = new Map<Level, NavGrid>();
   private readonly backdrops = new Map<Level, Object3D>();
   private shownMeshes: Mesh[] = [];
@@ -77,14 +85,20 @@ export class LeanHouse {
   /** The rooms whose raycast trees are built (a storey's, the first time it is shown: behind the loading screen or a fade). */
   private readonly trees = new Set<string>();
 
-  /** The house with its ground floor loaded (the walking grids and the openings of every storey: they are in the pack). */
-  static async load(period = 'day'): Promise<LeanHouse> {
+  /**
+   * The house with its ground floor loaded (the walking grids and the openings of every storey: they are in the pack),
+   * with the light of `period`: the day bake's rooms, at night with the night's lightmaps and probes (the default look,
+   * settings `lighting`; the day's light where a room has no night bake).
+   */
+  static async load(period: 'day' | 'night' = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
     h.group.name = 'house';
     const pack = await loadPack();
-    const house = pack.house?.[period];
-    if (!house) throw new Error(`The baked house (${period}) is missing: npm run pipeline -- game-pack house`);
+    const house = pack.house?.day;
+    if (!house) throw new Error('The baked house is missing: npm run pipeline -- game-pack house');
     h.pack = house;
+    h.lit = period === 'day' ? null : house.periods?.[period]?.rooms ?? null;
+    h.night = !!h.lit;
     const levelOf = (room: { level?: number }): Level => (room.level === 1 ? 1 : 0);
     const portalRooms = Object.entries(house.rooms).map(([id, r]) => ({ id, rect: r.rect, y: LEVEL_Y[levelOf(r)], level: levelOf(r) }));
     for (const lv of levelsOf(house)) {
@@ -147,7 +161,8 @@ export class LeanHouse {
   private async loadLevel(level: Level, upload?: (t: Texture) => void): Promise<void> {
     const house = this.pack!;
     const own = Object.entries(house.rooms).filter(([, r]) => (r.level === 1 ? 1 : 0) === level);
-    await Promise.all(own.map(async ([id, room]) => {
+    await Promise.all(own.map(async ([id, dayRoom]) => {
+      const room = { ...dayRoom, ...this.lit?.[id] };
       const [gltf, lm] = await Promise.all([loadGlb(room.glb), room.lightmap ? loadKtx2(room.lightmap) : Promise.resolve(null)]);
       const object = gltf.scene;
       object.name = `room-${id}`;
@@ -200,7 +215,9 @@ export class LeanHouse {
       if (!mesh.isMesh) return;
       const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] as BackdropSide | undefined;
       const map = side ? textures[side] : undefined;
-      mesh.material = new MeshBasicMaterial({ map: map ?? null, color: map ? 0xffffff : 0x9cc3e6, fog: false });
+      // The garden and sky outside the windows were photographed by day: at night they are dimmed to a dark blue.
+      const tint = this.night ? (map ? NIGHT_OUTSIDE : NIGHT_SKY) : map ? 0xffffff : 0x9cc3e6;
+      mesh.material = new MeshBasicMaterial({ map: map ?? null, color: tint, fog: false });
       if (side) planes[side] = mesh;
     });
     closeBackdropRing(planes);
