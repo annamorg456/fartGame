@@ -1,5 +1,6 @@
-// Dress levels (docs/GAME_PLAN.md §2): Dressed and Underwear work everywhere with POV on; Bare only inside sessions,
-// under the film cameras, with POV off. Free roam and its cut scenes use Underwear when Bare was picked.
+// Dress levels (docs/GAME_PLAN.md §2): Dressed and Underwear work everywhere; Bare only inside sessions. Free roam and
+// its cut scenes use Underwear when Bare was picked. POV works with every level (the user, 2026-11-29: "allow pov even
+// on bare, the reason is that there are no genitals anyway": the models have none, so Bare no longer turns POV off).
 import type { DressLevel } from './types.ts';
 
 /** Where the characters are: free roam (and its cut scenes) or inside a session. */
@@ -10,7 +11,7 @@ export function effectiveDress(dress: DressLevel, stage: Stage): DressLevel {
   return dress === 'bare' && stage !== 'session' ? 'underwear' : dress;
 }
 
-/** POV is available unless the session shows Bare. */
-export function povAllowed(dress: DressLevel, stage: Stage): boolean {
-  return effectiveDress(dress, stage) !== 'bare';
+/** POV is available with every dress level, Bare included (kept as the one place callers ask). */
+export function povAllowed(_dress: DressLevel, _stage: Stage): boolean {
+  return true;
 }

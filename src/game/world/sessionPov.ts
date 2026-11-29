@@ -1,5 +1,5 @@
 // His eyes in a session (docs/GAME_PLAN.md §10; V): the position's POV lens held on air, or back to the film cameras.
-// Off with Bare (the film cameras only, CLAUDE.md fixed rules) and where a position has no POV.
+// Off only where a position has no POV (Bare too has POV: core/dress.ts povAllowed).
 import { povAllowed } from '../core/dress.ts';
 import type { GameKit } from '../kit/loadKit.ts';
 import { holdCamera } from './scenes.ts';
@@ -16,7 +16,7 @@ export class SessionPov {
     const save = game.get().save;
     if (!save) return;
     if (!this.on && !povAllowed(save.dress, 'session')) {
-      game.toast('POV is off with Bare (the film cameras only).');
+      game.toast('No POV here (the film cameras only).');
       return;
     }
     const pov = live.pov;

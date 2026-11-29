@@ -7,7 +7,7 @@ import { TOLERANCE_IDS, TOLERANCES } from '../core/stink.ts';
 import type { DressLevel } from '../core/types.ts';
 import { useFreePlayUi } from '../world/freePlayUi.ts';
 
-const DRESS: ReadonlyArray<[DressLevel, string]> = [['dressed', 'Dressed'], ['underwear', 'Underwear'], ['bare', 'Bare (sessions, POV off)']];
+const DRESS: ReadonlyArray<[DressLevel, string]> = [['dressed', 'Dressed'], ['underwear', 'Underwear'], ['bare', 'Bare (sessions)']];
 const GROUPS: readonly ScenarioGroup[] = ['Sessions', 'Moments', 'Games'];
 
 export function FreePlay({ onStart, onBack }: { onStart: (c: FreePlayChoice) => void; onBack: () => void }) {

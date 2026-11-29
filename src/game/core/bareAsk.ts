@@ -1,6 +1,6 @@
 // Going bare in a session (docs/GAME_FEEDBACK.md 7; docs/work/W6-session-place-and-bare.md §2): the first time his
 // stink meter passes 40 in a session, the girl on him asks whether she keeps her underwear on or takes it off. "Take
-// them off": she is Bare for the rest of that session (POV off and V refused, the session's Bare camera coverage; back to
+// them off": she is Bare for the rest of that session (the session's Bare camera coverage, POV still on V; back to
 // her outfit after it). Asked once a session; if he says keep them on, once more around 80 (after at least one more
 // fart). Never when the session is already Bare (the dress level), with the setting "Ask about going bare" off, when the
 // session cannot show her Bare (her Bare outfit or the position's Bare camera coverage not baked, a position under a

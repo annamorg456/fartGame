@@ -6,7 +6,7 @@
 // (the freeze-frame with PASSED OUT, her smirk), then the result card. Floor face-sit, one girl (E1).
 // W6: between beats she may ask whether her underwear comes off (bareQuestion.ts; docs/GAME_FEEDBACK.md 7): the bar
 // waits in phase 'ask'; "Take them off" makes her Bare for the rest of the session (her Bare parts under a dip to black,
-// the set's Bare camera coverage, POV off and V refused).
+// the set's Bare camera coverage; POV stays on V).
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
 import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { withSignature } from '../core/director/people.ts';
@@ -120,7 +120,8 @@ export class LeanSessionRun {
     this.phaseT += dt;
     this.clock += dt;
     if (input.take('KeyV')) {
-      if (this.bareQ.bare || !povAllowed(save.dress, 'session')) game.toast('POV is off while she is bare (the film cameras only).', 2.5);
+      // POV works with Bare too (core/dress.ts povAllowed).
+      if (!povAllowed(save.dress, 'session')) game.toast('No POV here (the film cameras only).', 2.5);
       else this.player.pov = !this.player.pov;
     }
     for (const p of [...this.pending]) {
@@ -201,9 +202,8 @@ export class LeanSessionRun {
     });
   }
 
-  /** Under the dip to black: POV off, the Bare coverage's cameras from here (the part on air carries on). */
+  /** Under the dip to black: the Bare coverage's cameras from here (the part on air carries on; POV stays as it was). */
   private wentBare(): void {
-    this.player.pov = false;
     this.setupPart = this.part('setup');
     const cur = this.player.part;
     if (!cur) return;
@@ -353,7 +353,7 @@ export class LeanSessionRun {
       girls: [{ id: g.id, gas: g.gas }],
       position: this.req.position,
       pov: this.player.pov,
-      povOff: this.bareQ.bare,
+      povOff: false,
       breakLeft: Math.max(0, this.breakLeft),
       mode: 'faint',
       rival: null,

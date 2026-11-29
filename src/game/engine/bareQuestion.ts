@@ -2,7 +2,7 @@
 // the girl on him asks between beats once his meter passes 40 (core/bareAsk.ts: once a session, once more around 80
 // after "keep them on"; never when the session is already Bare, the setting is off, her Bare outfit or the position's
 // Bare camera coverage is not baked, or a faint is on its way), in the dialog box (data/lines/bare.ts, by her
-// personality), then her reply. "Take them off": a dip to black, her Bare parts, POV off (the session refuses V while
+// personality), then her reply. "Take them off": a dip to black, her Bare parts (POV stays on V; it was refused while
 // she is Bare); the session switches its cameras to the Bare coverage. Her outfit comes back when the session ends
 // (flow.ts endSession sets the free roam parts). No React.
 import { answerBare, BARE_CHOICES, type BareAskDue, bareAskDue, bareAskKey, type BareAskState, type BareChoice, bareReplyKey, freshBareAsk } from '../core/bareAsk.ts';

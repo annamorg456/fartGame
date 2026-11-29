@@ -59,7 +59,7 @@ describe('dress levels (GAME_PLAN 2)', () => {
     expect(effectiveDress('bare', 'roam')).toBe('underwear');
     expect(effectiveDress('bare', 'session')).toBe('bare');
     expect(povAllowed('bare', 'roam')).toBe(true);
-    expect(povAllowed('bare', 'session')).toBe(false);
+    expect(povAllowed('bare', 'session')).toBe(true);
     expect(povAllowed('underwear', 'session')).toBe(true);
   });
 });

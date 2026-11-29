@@ -22,7 +22,7 @@ export class SessionIntro {
   private readonly part: ScenePart;
   private lineShown = false;
 
-  /** `povOk`: his eyes may go on air from the mark (not Bare). */
+  /** `povOk`: his eyes go on air from the mark (core/dress.ts povAllowed: with every dress level, Bare included). */
   constructor(private readonly player: ScenePlayer, set: ClipSet, private readonly girl: FartGirlId, private readonly povOk: boolean) {
     this.part = {
       name: 'intro', him: clipOf(set, 'intro/him'), her: clipOf(set, 'intro/her'), camera: clipOf(set, 'intro/camera'),
@@ -55,7 +55,7 @@ export class SessionIntro {
       const text = (key === 'lie_down' ? INTRO_LINE_BY_GIRL[this.girl] : undefined) ?? lineFor(key, this.girl, LINE_FALLBACK);
       say(GIRL_LOOKS[this.girl].name, text, Math.max(1.2, Number(meta.lineEnd ?? 2.4) - lineAt));
     }
-    // His eyes from the mark (Dressed, Underwear); the film's side shot with Bare.
+    // His eyes from the mark, with every dress level (Bare too).
     p.pov = this.povOk && !!this.part.pov && p.t >= Number(meta.povAt ?? Infinity);
     p.update(dt);
     input.endFrame();

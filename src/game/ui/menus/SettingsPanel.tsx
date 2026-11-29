@@ -1,4 +1,4 @@
-// Settings (docs/GAME_PLAN.md §2, §15; GAME_LANES LA 8): dress level (Bare only inside sessions, POV off there),
+// Settings (docs/GAME_PLAN.md §2, §15; GAME_LANES LA 8): dress level (Bare only inside sessions),
 // quality, volume, mouse sensitivity, invert Y, Auto timing for the bar, tutorial hints, random events, whether she asks
 // about going bare in a session. Saved at once.
 import type { ReactNode } from 'react';
@@ -41,7 +41,7 @@ export function SettingsPanel() {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]): void => updateSettings(withSetting(s, k, v));
   return (
     <div className="la-settings" data-testid="settings">
-      <Row label="Dress level" note="Bare only inside sessions, under the film cameras (POV off). Free roam stays dressed or in underwear.">
+      <Row label="Dress level" note="Bare only inside sessions. Free roam stays dressed or in underwear.">
         <Choice<DressLevel> id="dress" value={s.dress} onPick={(v) => set('dress', v)} options={[['dressed', 'Dressed'], ['underwear', 'Underwear'], ['bare', 'Bare']]} />
       </Row>
       <Row label="Quality" note="Lower is faster on a laptop.">
@@ -62,7 +62,7 @@ export function SettingsPanel() {
       <Row label="Auto timing" note="The bar times itself, for watching only."><Toggle id="auto" on={s.autoBar} onFlip={(v) => set('autoBar', v)} /></Row>
       <Row label="Tutorial hints"><Toggle id="hints" on={s.hints} onFlip={(v) => set('hints', v)} /></Row>
       <Row label="Random events" note="The girls' surprises in free roam."><Toggle id="events" on={s.events} onFlip={(v) => set('events', v)} /></Row>
-      <Row label="Ask about going bare" note="In a session, once his stink passes 40, she asks if her underwear comes off (POV off while she is bare).">
+      <Row label="Ask about going bare" note="In a session, once his stink passes 40, she asks if her underwear comes off.">
         <Toggle id="ask-bare" on={s.askBare} onFlip={(v) => set('askBare', v)} />
       </Row>
     </div>

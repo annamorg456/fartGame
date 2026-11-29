@@ -24,7 +24,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 | W A S D (or the arrows) | Walk (relative to the camera) |
 | Shift | Sneak |
 | Mouse (click the view first) | Look around |
-| V | His eyes (POV) or the camera behind him; in a session, the film cameras or his POV (POV is off with Bare) |
+| V | His eyes (POV) or the camera behind him; in a session, the film cameras or his POV (Bare too) |
 | E | Use: open the fridge, give her the food you carry, talk to a girl, sleep (on the bed from 20:00), go up or down the stairs |
 | F (or the big SNIFF button) | Go and sniff, within about 4 seconds of her fart |
 | T (hold) | Fast-forward the clock in free roam (x12; it stops when she farts, talks or the fridge is open) |
@@ -38,7 +38,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 1. **Start:** New game opens the creator: his name, face, hair (short styles), body, underwear colour, his
    **tolerance** (Glass nose 60 to Iron nose 170: how much he takes before he faints; more means longer sessions and
    bigger scores, but the girls need more food) and the **dress level** (Dressed, Underwear, or Bare: Bare only inside
-   sessions under the film cameras, with POV off; free roam is always Dressed or Underwear). Continue loads the save.
+   sessions, POV works there too; free roam is always Dressed or Underwear). Continue loads the save.
    **The tutorial:** New game with no saved game asks "Play the tutorial first?" (Yes by default); the **Tutorial**
    button on the title plays it any time. After the creator, a coach shows what to press, one step at a time, with the
    keys and an arrow on what it is about, and waits until you have done it: look around, walk to the marker and sneak,
@@ -69,11 +69,11 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    a girl may ask something ("fart box or keep face-sitting?", "can my friend try?", "bed or floor?", "want a
    break?"): the answers change the session. With a sensible amount of food a session lasts a minute or two at
    Average. The floor face-sit opens with a short cut scene (she tells him to lie down, he lies down, she steps up to
-   his head and sits down over it, on his face, facing his feet; his POV as she sits, a side shot with Bare) and happens where you
+   his head and sits down over it, on his face, facing his feet; his POV as she sits) and happens where you
    are: after a Sniff at the stove or the fridge on the kitchen floor, at the couch on the living room rug. Once his
    stink passes 40 she asks whether her underwear comes off ("Keep them on" or "Take them off"; once more around 80
    if you keep them on; Settings: Ask about going bare): off, she is Bare for the rest of that session (the film
-   cameras only, POV off).
+   cameras or his POV on V).
 5. **Situations** come from the world and the story: a passing fart (the hip sniff), lying on the rug (the floor
    face-sit), dinner (behind her chair), movie night (on the couch; the seat war with two girls), gaming (the seat box
    under the gaming chair), bedtime (the bed face-sit, the dutch oven, the trio), hide and seek (the closet, on all

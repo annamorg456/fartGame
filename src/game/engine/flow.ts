@@ -334,7 +334,7 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
           begin();
           return;
         }
-        // The lie-down cut scene first (W6 §3): his eyes from its mark unless she is Bare.
+        // The lie-down cut scene first (W6 §3): his eyes from its mark (Bare too).
         const intro = new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'));
         game.set({ phase: 'cutscene', prompt: null, dialog: null });
         intro.start();

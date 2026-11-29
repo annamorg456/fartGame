@@ -24,7 +24,7 @@ export interface SessionUi {
   gas: number;
   farts: number;
   pov: boolean;
-  /** POV is off and V refused (W6: she is Bare in the session). */
+  /** POV is off and V refused (no position does this now: Bare has POV too, core/dress.ts). */
   povOff?: boolean;
   passedOut: boolean;
   result: SessionResult | null;

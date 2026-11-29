@@ -18,7 +18,7 @@ const UNDERWEAR: ReadonlyArray<[Underwear, string]> = [['boxer_briefs', 'Boxer b
 const DRESS: ReadonlyArray<[DressLevel, string, string]> = [
   ['dressed', 'Dressed', 'Shorts, sweatpants, jeans. POV on everywhere.'],
   ['underwear', 'Underwear', 'Underwear everywhere. POV on everywhere.'],
-  ['bare', 'Bare', 'Only inside sessions, under the film cameras, POV off. Free roam stays in underwear.'],
+  ['bare', 'Bare', 'Only inside sessions. Free roam stays in underwear.'],
 ];
 
 export function Creator({ initial, onChange, onStart, onBack, startLabel = 'Start' }: {
