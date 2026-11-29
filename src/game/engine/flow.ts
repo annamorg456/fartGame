@@ -31,6 +31,8 @@ import { afterOf, type AfterSession, leanPosition, type PositionStage } from './
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
+import { boardGirls, boardPosition, isBoard, setBoardGirls } from './boardGame.ts';
+import { LeanBoardRun } from './boardSession.ts';
 import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { STAGED } from './sophie.ts';
@@ -39,7 +41,7 @@ import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
 let player: ScenePlayer | null = null;
-let run: LeanSessionRun | null = null;
+let run: LeanSessionRun | LeanBoardRun | null = null;
 let hook: FrameHook | null = null;
 let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId } | null = null;
@@ -85,7 +87,7 @@ export function leaveRoam(): void {
   if (roam) roam.active = false;
   setHook(null);
 }
-export const sessionNow = (): LeanSessionRun | null => run;
+export const sessionNow = (): LeanSessionRun | LeanBoardRun | null => run;
 export const scenePlayer = (): ScenePlayer | null => player;
 
 // ---- The creator ----------------------------------------------------------------------------------------------
@@ -315,9 +317,12 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
-        const pos = leanPosition(req.position);
+        // E2B: the board game on faces and the duel (another guy beside him) on their own stage (boardGame.ts).
+        const board = isBoard(req);
+        if (board) setBoardGirls(boardGirls(req));
+        const pos = board ? boardPosition : leanPosition(req.position);
         const [set] = await Promise.all([
-          pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          !board && pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
@@ -332,7 +337,8 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         const setup = set.meta['setup/him'];
         const canBare = bareBaked(pack) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
-        const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        const seed = (save.seed ^ Math.floor(save.time)) >>> 0;
+        const live = board ? new LeanBoardRun(player, set, { ...req, girls: boardGirls(req) }, hooks, seed) : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare });
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();

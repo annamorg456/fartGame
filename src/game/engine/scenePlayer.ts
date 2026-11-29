@@ -16,6 +16,8 @@ export interface ScenePart {
   camera: AnimationClip;
   pov: AnimationClip | null;
   meta: ClipMeta;
+  /** E2B: more people in the part by their set's key (the board game's `luca` and `girl2`), posed from these clips. */
+  extras?: Record<string, AnimationClip>;
 }
 
 interface Lens {
@@ -62,6 +64,8 @@ export class ScenePlayer {
   fartCloud: ((kind: string, size: number) => void) | null = null;
   run = 1;
   private fired = new Set<number>();
+  /** E2B: the extra people of the parts by key (the board game's Luca and second girl), posed and their events fired. */
+  readonly cast = new Map<string, LeanCharacter>();
   private readonly cam = lens('__camera');
   private readonly eyes = lens('__pov');
 
@@ -100,12 +104,14 @@ export class ScenePlayer {
     // Faces and blinks run on their own clock (frozen with the frame).
     this.him.update(this.paused ? 0 : dt, false);
     this.her.update(this.paused ? 0 : dt, false);
+    for (const c of this.cast.values()) c.update(this.paused ? 0 : dt, false);
   }
 
   private apply(): void {
     const p = this.part!;
     this.him.poseAt(p.him, this.t);
     this.her.poseAt(p.her, this.t);
+    for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
     const usePov = this.pov && p.pov;
     const l = usePov ? this.eyes : this.cam;
     poseLens(l, usePov ? p.pov! : p.camera, this.t);
@@ -129,15 +135,17 @@ export class ScenePlayer {
   }
 
   /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */
-  extraFart(delay: number): void {
+  extraFart(delay: number, who?: string): void {
     void playFart(false, 1, delay);
     window.setTimeout(() => {
       if (this.fartCloud) {
         this.fartCloud('puff', 0.7);
         return;
       }
-      this.her.hipsPosition(hips);
-      back.set(0, 0, -1).applyQuaternion(this.her.group.quaternion);
+      // E2B: `who`, one of the extras (the board game's second girl), else her.
+      const girl = (who ? this.cast.get(who) : undefined) ?? this.her;
+      girl.hipsPosition(hips);
+      back.set(0, 0, -1).applyQuaternion(girl.group.quaternion);
       back.y = 0;
       back.normalize();
       this.w.clouds.burst(hips, back, 'puff', 0.7);
@@ -149,12 +157,13 @@ export class ScenePlayer {
     events.forEach((e, i) => {
       if (this.fired.has(i) || e.t > this.t) return;
       this.fired.add(i);
-      const who = e.who === 'him' ? this.him : this.her;
+      const who = e.who === 'him' ? this.him : (this.cast.get(String(e.who ?? '')) ?? this.her);
       if (e.kind === 'face') who.addFaces([{ expr: String(e.expr), start: 0, length: Number(e.length ?? 1), weight: Number(e.weight ?? 0.8) }]);
       else if (e.kind === 'voice' && e.sound) playVoice(String(e.sound));
       else if (e.kind === 'fart') {
-        this.her.hipsPosition(hips);
-        back.set(0, 0, -1).applyQuaternion(this.her.group.quaternion);
+        // The girl who farts (E2B: the board game's second girl is one of the extras).
+        who.hipsPosition(hips);
+        back.set(0, 0, -1).applyQuaternion(who.group.quaternion);
         back.y = 0;
         back.normalize();
         const kind = this.silentFarts ? 'silent' : this.kind;

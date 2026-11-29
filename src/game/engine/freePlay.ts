@@ -23,7 +23,9 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
   closeFreePlay();
   const real = await loadSlot();
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const save = withGirl(newSave({ him: real?.him ?? DEFAULT_LOOK, tolerance: choice.tolerance, dress: choice.dress, seed }), 'sophie', (g) => ({ ...g, gas: choice.gas }));
+  const fresh = withGirl(newSave({ him: real?.him ?? DEFAULT_LOOK, tolerance: choice.tolerance, dress: choice.dress, seed }), 'sophie', (g) => ({ ...g, gas: choice.gas }));
+  // E2B: the board game and the duel's second girl starts with the same gas.
+  const save = choice.scenario === 'board_game' || choice.scenario === 'duel' ? withGirl(fresh, 'kiki', (g) => ({ ...g, gas: choice.gas })) : fresh;
   game.set({ freePlay: true, paused: false });
   setLeaveHook(leaveFreePlay);
   await enterRoam(save);
@@ -73,6 +75,13 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'roulette':
     case 'truth_dare':
       void playGame(choice.scenario, 'sophie');
+      break;
+    // E2B: the board game on faces (Luca beside you, a girl on each face) and the tolerance duel on the same stage.
+    case 'board_game':
+      void startSession({ situation: 'board_game', position: 'floor_facesit', girls: ['sophie', 'kiki'], guys: ['luca'] });
+      break;
+    case 'duel':
+      void startSession({ situation: 'duel', position: 'floor_facesit', girls: ['sophie', 'kiki'], guys: ['luca'], mode: 'duel' });
       break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);
