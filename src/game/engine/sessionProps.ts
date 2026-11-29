@@ -94,7 +94,7 @@ export class SessionProps {
         if (!mesh.isMesh) return;
         const src = mesh.material as MeshStandardMaterial;
         mesh.material = isGlass(src)
-          ? new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.86, 0.95, 0.94), transparent: true, opacity: 0.16, depthWrite: false })
+          ? new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.86, 0.95, 0.94), transparent: true, opacity: 0.07, depthWrite: false })
           : roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), WHITE, lightMean * 1.4, src.alphaTest > 0 ? src.alphaTest : 0);
         if (isGlass(src)) mesh.renderOrder = 2;
       });

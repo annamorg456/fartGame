@@ -44,7 +44,8 @@ void main() {
 	vColor = iColor;
 	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
 	float dHead = min( distance( p, heads[ 0 ] ), distance( p, heads[ 1 ] ) );
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( 0.25, 0.9, -mv.z ) * mix( smoothstep( 0.1, 0.38, dHead ), 1.0, held );
+	// A held puff (a box's haze, filmed from close by) fades only right at the lens.
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( mix( 0.25, 0.06, held ), mix( 0.9, 0.3, held ), -mv.z ) * mix( smoothstep( 0.1, 0.38, dHead ), 1.0, held );
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -120,10 +121,10 @@ export class Clouds {
    */
   fill(at: Vector3, box: FillBox, kind: string, size = 1, delay = 0): void {
     const tint = TINTS[kind] ?? TINTS.puff!;
-    const n = Math.round(18 + 12 * size);
+    const n = Math.round(14 + 10 * size);
     const a = (box.yaw * Math.PI) / 180;
     const [cos, sin] = [Math.cos(a), Math.sin(a)];
-    const puff = Math.min(0.16, Math.min(box.half[0], box.half[1], box.half[2]) * 0.55);
+    const puff = Math.min(0.14, Math.min(box.half[0], box.half[1], box.half[2]) * 0.5);
     for (let i = 0; i < n; i++) {
       const k = this.next;
       this.next = (this.next + 1) % MAX;

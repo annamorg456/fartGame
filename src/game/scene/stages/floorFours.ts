@@ -41,24 +41,29 @@ export function foursSeat(manId: string, body: HisLook['body']): Attachment & { 
   return { ...s, clipId: 'clip.all_fours' };
 }
 
-/** The lenses that differ from the floor face-sit's (her body is lower and longer on all fours). */
+/**
+ * The lenses that differ from the floor face-sit's (her body is lower and longer on all fours). No face lens: on all
+ * fours her loose hair hangs round her face, and from her side or in front of her shoulder it filled the frame (her
+ * smirk at the faint lands on her side shot).
+ */
 export const FOURS_LENSES: Partial<Record<FloorLensRole, Partial<FloorLens>>> = {
   front: { name: 'Her, from the side', eye: [0.25, 0.95, 1.3], target: [0.3, 0.36, 0], mm: 28 },
-  // Her face from her side, a little above (the closet's 'Her face, from the side'): head and shoulders, never her
-  // front below them.
-  herFace: { name: 'Her face, from the side', eye: [0.62, 0.66, 0.85], target: [0.64, 0.44, 0.02], mm: 45 },
   overShoulder: { name: 'Over her back', eye: [-0.55, 1.2, 0.3], target: [0.2, 0.3, 0], mm: 26 },
 };
 
-/** The all-fours lenses a place changes again (the kitchen's side shot of her looked down onto the island, her face from it stood in it: from the wall's side). */
+/** The all-fours lenses a place changes again (the kitchen's side shot of her looked down onto the island). */
 const FOURS_PLACE_LENSES: Partial<Record<FloorPlace['id'], Partial<Record<FloorLensRole, Partial<FloorLens>>>>> = {
-  kitchen: { front: { eye: [-0.45, 0.95, 1.3] }, herFace: { eye: [0.64, 0.68, -0.62], target: [0.64, 0.44, -0.02] } },
+  kitchen: { front: { eye: [-0.45, 0.95, 1.3] } },
 };
 
+/** The all-fours station's roles (the floor's but her face). */
+export type FoursLensRole = Exclude<FloorLensRole, 'herFace'>;
+
 /** The place's lenses for her on all fours: the floor station, the all-fours changes, the place's own. */
-export function foursLenses(p: FloorPlace): Record<FloorLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }> {
-  const out = {} as Record<FloorLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }>;
+export function foursLenses(p: FloorPlace): Record<FoursLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }> {
+  const out = {} as Record<FoursLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }>;
   for (const [role, base] of Object.entries(FLOOR_LENSES) as Array<[FloorLensRole, FloorLens]>) {
+    if (role === 'herFace') continue;
     const l = { ...base, ...FOURS_LENSES[role], ...p.lenses[role], ...FOURS_PLACE_LENSES[p.id]?.[role] };
     out[role] = { name: l.name, eye: placeAt(p, l.eye), target: placeAt(p, l.target), mm: l.mm };
   }
@@ -95,7 +100,8 @@ export function floorFoursStage(o: StageInput): Stage {
   const shots = cameras(t, p);
   const settled = new Set<string>();
   return {
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { ...hisEyesAim(p), bone: 'spine_01', frame: [0, 0.2] }),
+    // His eyes up along her: her bottom over the frame's top, her back toward her head (straight up it was her alone).
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { ...hisEyesAim(p), bone: 'spine_02', frame: [0, 0.2] }),
     posture: 'lying', rider: her, riderY, focus: p.face, after: { ...p.after }, afterActivity: p.afterActivity,
     bare: [{ at: placeAt(p, [FOURS_HIPS.along, FOURS_HIPS.y, 0]), facing: [...p.feet], shoulderY: FOURS_HIPS.shoulderY }],
     settle: (from) => settle(t.doc, her, man, riderY, from, settled),
@@ -133,9 +139,9 @@ function aside(t: StageInput['t'], p: FloorPlace, g: CharacterEntity, slot: numb
 
 function cameras(t: StageInput['t'], p: FloorPlace): ShotSet {
   const l = foursLenses(p);
-  const cam = (k: FloorLensRole): CameraEntity => cam16(t, l[k].name, l[k].eye, l[k].target, l[k].mm);
+  const cam = (k: FoursLensRole): CameraEntity => cam16(t, l[k].name, l[k].eye, l[k].target, l[k].mm);
   return {
     wide: cam('wide'), twoShot: cam('twoShot'), profileL: cam('profileL'), profileTight: cam('profileTight'), face: cam('face'),
-    front: cam('front'), herFace: cam('herFace'), feet: cam('feet'), overShoulder: cam('overShoulder'),
+    front: cam('front'), feet: cam('feet'), overShoulder: cam('overShoulder'),
   };
 }
