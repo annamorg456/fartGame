@@ -30,6 +30,7 @@ import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { girlShift } from './girlFit.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { installRoamOffers, offerBoxAfterSniff } from './offers.ts';
 import { endPositionParts, followPositionParts, positionParts, sayStartLine } from './positionSession.ts';
@@ -420,6 +421,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         player = new ScenePlayer(w, w.him!, herChar);
         // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
         const p0 = player;
+        // E3B: every girl's own fit to the position (the parts are baked on Sophie).
+        if (!board) player.fit = (girl) => girlShift(girl, pos.id, run?.bare ? 'bare' : save.dress);
         const bench: Bench | null = board ? null : await makeBench({
           girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false,
         });

@@ -177,6 +177,9 @@ export class LeanCharacter {
       this.action.timeScale = o.speed ?? 1;
       return this.action;
     }
+    // Free roam and the cut scenes place her themselves.
+    this.shift.set(0, 0, 0);
+    this.shifted.set(0, 0, 0);
     const next = this.mixer.clipAction(clip);
     next.reset();
     next.setLoop(o.loop === false ? LoopOnce : LoopRepeat, Infinity);
@@ -193,8 +196,20 @@ export class LeanCharacter {
     return next;
   }
 
+  /** E3B: where a scene's clip is moved to fit this body (world metres; engine/girlFit.ts), and what is applied of it. */
+  readonly shift = new Vector3();
+  private readonly shifted = new Vector3();
+
   /** The clip at a given time (scene player: the scene's clock drives every character). */
   poseAt(clip: AnimationClip, time: number): void {
+    // Off before the mixer (it writes a track only when its value changed), on again after it.
+    this.group.position.sub(this.shifted);
+    this.poseClip(clip, time);
+    this.shifted.copy(this.shift);
+    this.group.position.add(this.shifted);
+  }
+
+  private poseClip(clip: AnimationClip, time: number): void {
     if (this.clip !== clip || !this.action) {
       this.mixer.stopAllAction();
       this.action = this.mixer.clipAction(clip);

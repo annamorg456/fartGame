@@ -8,6 +8,7 @@ import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import type { FillBox } from './clouds.ts';
+import type { GirlShift } from './girlFit.ts';
 import type { LeanWorld } from './world.ts';
 
 export interface ScenePart {
@@ -64,6 +65,8 @@ export class ScenePlayer {
   /** A position's own fart cloud (W4: the dutch oven's duvet puffs and leaks at its hems), else the cloud at her hips. */
   fartCloud: ((kind: string, size: number) => void) | null = null;
   run = 1;
+  /** E3B: how her body is moved to fit the position (engine/girlFit.ts), by her name. */
+  fit: ((girl: string) => GirlShift) | null = null;
   private fired = new Set<number>();
   /** E2B: the extra people of the parts by key (the board game's Luca and second girl), posed and their events fired. */
   readonly cast = new Map<string, LeanCharacter>();
@@ -116,6 +119,10 @@ export class ScenePlayer {
   private apply(): void {
     const p = this.part!;
     this.him.poseAt(p.him, this.t);
+    const fit = this.fit?.(this.her.name) ?? null;
+    if (fit) back.set(0, 0, 1).applyQuaternion(this.her.group.quaternion).setY(0).normalize().multiplyScalar(fit.ahead).setY(fit.up);
+    else back.set(0, 0, 0);
+    this.her.shift.copy(back);
     this.her.poseAt(p.her, this.t);
     for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
     const usePov = this.pov && p.pov;
