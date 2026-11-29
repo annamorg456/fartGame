@@ -303,6 +303,70 @@ try {
 
   }
 
+  // --- W4: bedtime on the lean runtime (the bed face-sit from her offer at the bed, the dutch oven) -----------------
+  if (LEAN) {
+  /** Presses the bar near its middle until he faints (a shot of the first beat), PASSED OUT, the card, Continue. */
+  const toFaint = async (name, position) => {
+    let presses = 0;
+    const deadline = Date.now() + 240_000;
+    while (Date.now() < deadline) {
+      const ui = await page.evaluate(() => window.passOut.session());
+      if (ui.phase === 'faint' || ui.phase === 'done' || (await state()).phase !== 'session') break;
+      if (ui.phase === 'ask') log('question:', await answerQuestion());
+      else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+        await page.evaluate(() => window.passOut.input.press('Space'));
+        presses++;
+        log(`${name}: bar press ${presses}, meter ${ui.meter.toFixed(1)}`);
+        if (presses === 1) {
+          await sleep(2600);
+          await snap(`${name}-beat`);
+        }
+        await sleep(300);
+      } else await sleep(20);
+    }
+    await waitFor(`${name}: PASSED OUT`, () => window.passOut.session().passedOut || window.passOut.state().phase === 'result', undefined, 60_000);
+    if (await page.evaluate(() => window.passOut.session().passedOut)) await snap(`${name}-passed-out`);
+    await waitFor(`${name}: the result card`, () => window.passOut.state().phase === 'result', undefined, 60_000);
+    await sleep(800);
+    await snap(`${name}-result`);
+    const result = await page.evaluate(() => window.passOut.session().result);
+    log(`${name}: ${JSON.stringify({ outcome: result.outcome, farts: result.record.farts, position })}`);
+    if (result.outcome !== 'fainted') throw new Error(`${name}: he did not faint (${result.outcome})`);
+    await page.click('[data-testid="result-continue"]');
+    await waitFor(`${name}: free roam after`, () => window.passOut.state().phase === 'roam', undefined, 120_000);
+  };
+  /** Her gas full, his meter near the edge (a short session: a few farts to the faint). */
+  const ready = () => page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, meter: 72, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90, mood: 80 } } })));
+
+  await step('W4: bedtime, her offer at the bed, the bed face-sit to the faint', async () => {
+    await ready();
+    await page.evaluate(() => window.passOut.clockTo(22 * 60 + 30));
+    await page.evaluate(() => window.passOut.teleport(-0.25, 1.6, 0));
+    await waitFor('the bed prompt', () => window.passOut.state().prompt?.label === 'Go to bed', undefined, 30_000);
+    await snap('w4-01-go-to-bed');
+    await page.evaluate(() => window.passOut.input.press('KeyE'));
+    await waitFor('her offer', () => !!window.passOut.state().dialog?.text, undefined, 30_000);
+    await waitFor('her offer\'s choices', () => !document.querySelector('[data-testid="choice-bed_facesit"]')?.hasAttribute('disabled'), undefined, 30_000);
+    await snap('w4-02-bed-offer');
+    await page.click('[data-testid="choice-bed_facesit"]');
+    await waitFor('the bed session', () => window.passOut.state().phase === 'session' && window.passOut.session().position === 'bed_facesit', undefined, 120_000);
+    await sleep(1500);
+    await snap('w4-03-bed-session');
+    await toFaint('w4-04-bed', 'bed_facesit');
+  });
+
+  await step('W4: the dutch oven to the faint', async () => {
+    await ready();
+    await page.evaluate(() => window.passOut.sessionNow({ situation: 'bedtime', position: 'dutch_oven', girls: ['sophie'] }));
+    await waitFor('the dutch oven', () => window.passOut.state().phase === 'session' && window.passOut.session().position === 'dutch_oven', undefined, 120_000);
+    await sleep(1500);
+    await snap('w4-05-dutch-oven');
+    await toFaint('w4-06-dutch', 'dutch_oven');
+    await sleep(1200);
+    await snap('w4-07-roam-after');
+  });
+  }
+
   await step('continue from the save', async () => {
     const before = (await state()).save;
     await page.reload();

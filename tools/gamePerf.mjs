@@ -2,7 +2,8 @@
 // Serves the production build (`dist/`, `vite preview`) and plays the core loop in headless Chrome on the GPU at
 // 1920x1080 with real frame sync (`?perf&benchSync`: a gl.finish after every frame, so a frame costs CPU + GPU):
 //   cold: a fresh Chrome profile (no HTTP or shader cache): the title, New game, the creator's Start, free roam;
-//   then free roam (idle and walking), a forced fart and the Sniff cut scene, the floor face-sit session (Auto timing);
+//   then free roam (idle and walking), a forced fart and the Sniff cut scene, the floor face-sit session (Auto timing),
+//   W4's bed face-sit and dutch oven (its duvet over them);
 //   warm: the same profile again (caches warm): the title, Continue, free roam.
 // It reads the page's own numbers (window.passOut.perf(): draw calls, triangles, GPU programs, texture memory), the
 // frame times (requestAnimationFrame deltas, p50 / p95), the JS the page loaded (gzip) and the first download (bytes,
@@ -12,7 +13,7 @@
 //   --engine lean|studio   the runtime (game.html?engine=…)
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
-//   --scenes roam,cutscene,session   which scenes to measure (default all three)
+//   --scenes roam,cutscene,session,bed,dutch   which scenes to measure (default all)
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
 //   --out FILE             the report (default docs/perf/game-perf-<engine>.json)
 /* global window, requestAnimationFrame */
@@ -33,7 +34,7 @@ const option = (name, fallback) => {
   return i >= 0 ? (args[i + 1] ?? fallback) : fallback;
 };
 const ENGINE = option('engine', 'lean');
-const SCENES = option('scenes', 'roam,cutscene,session').split(',');
+const SCENES = option('scenes', 'roam,cutscene,session,bed,dutch').split(',');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
 const PORT = Number(process.env.GAME_PORT) || 5190;
@@ -276,6 +277,20 @@ async function coldRun(report) {
       report.scenes.session = await measureScene(page, 'the floor face-sit session', 12000);
       await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
       await waitFor(page, 'free roam after the session', () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
+    }
+    // W4: bedtime on the bed (Auto timing), the face-sit and the dutch oven.
+    for (const [key, position, name] of [['bed', 'bed_facesit', 'the bed face-sit'], ['dutch', 'dutch_oven', 'the dutch oven']]) {
+      if (!SCENES.includes(key)) continue;
+      await page.evaluate((pos) => {
+        window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90, mood: 80 } } }));
+        window.passOut.autoBar(true);
+        window.passOut.sessionNow({ situation: 'bedtime', position: pos, girls: ['sophie'] });
+      }, position);
+      await waitFor(page, name, () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
+      await waitQuiet(page, TIMEOUT_MIN * 60_000, 800);
+      report.scenes[key] = await measureScene(page, name, 12000);
+      await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
+      await waitFor(page, `free roam after ${name}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
     }
     const end = await perf(page);
     report.programsAtEnd = end?.programs ?? null;
