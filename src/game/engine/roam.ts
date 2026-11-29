@@ -48,8 +48,12 @@ const NEAR_HER = 1.7;
 const EAT_SECONDS = 6;
 /** How much free space the roam camera's lens wants around it (m): less than the 0.15 m it keeps from the walls. */
 const LENS_ROOM = 0.1;
-/** Seconds of free roam before the upper floor starts loading in the background (the first load stays the ground floor). */
-const UPSTAIRS_AFTER = 4;
+/**
+ * The upper floor loads in the background when he walks toward the stairs (the corridor, the entrance hall) or after
+ * this many seconds of free roam: the first load stays the ground floor.
+ */
+const UPSTAIRS_AFTER = 20;
+const NEAR_STAIRS: ReadonlySet<string> = new Set(['corridor', 'entrance']);
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 export interface LastFart {
@@ -76,8 +80,9 @@ export class LeanRoam {
   /** The storey he is on (0 the ground floor, 1 upstairs). */
   level: Level = 0;
   readonly stairs: StairsTransit;
-  /** Seconds of free roam so far (the upper floor loads after UPSTAIRS_AFTER). */
+  /** Seconds of free roam so far (the upper floor loads after UPSTAIRS_AFTER, or sooner near the stairs). */
   private played = 0;
+  private upstairsAsked = false;
 
   constructor(private readonly w: LeanWorld, readonly him: LeanCharacter, private readonly himSet: ClipSet, save: SaveState) {
     this.player = new Player(HIM_START.at[0], HIM_START.at[2], rad(HIM_START.yaw));
@@ -158,7 +163,10 @@ export class LeanRoam {
     const p = this.player;
     const house = this.w.house!;
     this.played += dt;
-    if (this.played > UPSTAIRS_AFTER) void this.ensureLevel(1);
+    if (!this.upstairsAsked && (this.played > UPSTAIRS_AFTER || NEAR_STAIRS.has(house.roomAt(p.x, p.z, 0)?.id ?? ''))) {
+      this.upstairsAsked = true;
+      void this.ensureLevel(1);
+    }
     const floorY = LEVEL_Y[this.level];
     const downstairs = this.level === 0;
     const speedOf = (clip: string): number => (this.himSet.meta[this.clipFor(clip)]?.speed as number | undefined) ?? 1.4;
