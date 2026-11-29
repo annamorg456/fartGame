@@ -46,6 +46,8 @@ const FRIDGE = { x: -7.42, z: -4.25 };
 const NEAR_FRIDGE = 1.3;
 const NEAR_HER = 1.7;
 const EAT_SECONDS = 6;
+/** How much free space the roam camera's lens wants around it (m): less than the 0.15 m it keeps from the walls. */
+const LENS_ROOM = 0.1;
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 export interface LastFart {
@@ -171,7 +173,7 @@ export class LeanRoam {
       x: p.x, z: p.z, moving: p.moving, eye: this.him.eyePosition(this.eye),
       collide: (from, to) => house.clearDistance(from, to),
       bodies: downstairs ? [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }] : [],
-      rooms: house.rects, floorY, ceiling: CEILING,
+      rooms: house.rects, floorY, ceiling: CEILING, room: (at) => house.roomAround(at, LENS_ROOM),
     });
     // Only the rooms the lens sees through the openings are drawn (a view across the house drew every room).
     house.cull(this.w.camera, { x: p.x, z: p.z });

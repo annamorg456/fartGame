@@ -7,10 +7,10 @@
 // raycasts only meet what is shown. In free roam only the rooms the lens can see through the openings are drawn
 // (engine/portals.ts): a view across the house drew every room.
 import {
-  Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, type Texture,
-  Vector3,
+  Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
+  type Texture, Vector3,
 } from 'three';
-import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh';
+import { acceleratedRaycast, computeBoundsTree, type MeshBVH } from 'three-mesh-bvh';
 import { NavGrid } from '../core/nav.ts';
 import type { RoomId } from '../core/contracts.ts';
 import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
@@ -35,6 +35,8 @@ export interface RoomState {
 
 const ray = new Raycaster();
 ray.firstHitOnly = true;
+const probe = new Sphere();
+const local = new Vector3();
 
 /** The storey a height is on (a point a little under the upper floor still counts as below it). */
 export const levelAtY = (y: number): Level => (y > UPPER_Y - 0.3 ? 1 : 0);
@@ -64,6 +66,8 @@ export class LeanHouse {
   private allowed = new Set<string>();
   private portals: Portal[] = [];
   private readonly viewProj = new Matrix4();
+  /** Each room mesh's world-to-local matrix (the meshes never move). */
+  private readonly toLocal = new Map<Mesh, Matrix4>();
 
   static async load(period = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
@@ -231,6 +235,25 @@ export class LeanHouse {
   /** The floor height of the storey shown. */
   get floorY(): number {
     return LEVEL_Y[this.level];
+  }
+
+  /** True when no surface of what is shown comes within `r` of `p` (the roam camera's lens needs a little room). */
+  roomAround(p: Vector3, r: number): boolean {
+    for (const m of this.shownMeshes) {
+      const tree = (m.geometry as unknown as { boundsTree?: MeshBVH }).boundsTree;
+      if (!tree) continue;
+      let inv = this.toLocal.get(m);
+      if (!inv) {
+        inv = m.matrixWorld.clone().invert();
+        this.toLocal.set(m, inv);
+      }
+      local.copy(p).applyMatrix4(inv);
+      const bs = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere);
+      if (bs && local.distanceTo(bs.center) > bs.radius + r) continue;
+      probe.set(local, r);
+      if (tree.intersectsSphere(probe)) return false;
+    }
+    return true;
   }
 
   /** Clear distance from `from` toward `to` (walls and furniture of what is shown), as the studio's collide.ts. */

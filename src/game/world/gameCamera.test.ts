@@ -91,6 +91,17 @@ describe('the free-roam camera', () => {
     expect(cam.position.distanceTo({ x: -0.34, y: 1.5, z: 0 } as Vector3)).toBeLessThanOrEqual(1.0 + 1e-6);
   });
 
+  it('comes in front of a pole the room\'s edge stops the lens at', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // The rays meet nothing; his room's back wall stops the lens 1.6 m behind him, where a pole stands in the corner.
+    const room = (p: Vector3): boolean => Math.hypot(p.x + 0.34, p.z + 1.6) > 0.25;
+    const rooms = [[-2, -1.75, 2, 2]];
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], rooms, room });
+    expect(Math.hypot(cam.position.x + 0.34, cam.position.z + 1.6)).toBeGreaterThan(0.25);
+    expect(cam.position.z).toBeGreaterThan(-1.6);
+  });
+
   it('hides a girl right at his shoulder (no room in front of her)', () => {
     const cam = new PerspectiveCamera();
     const c = new GameCamera(0);

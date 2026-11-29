@@ -56,6 +56,11 @@ export interface CameraInputs {
   floorY?: number;
   /** The rooms' ceiling height above that floor (m): the lens stays under it. Absent: no limit. */
   ceiling?: number;
+  /**
+   * True when the lens at `p` has a little room around it (no wall, piece of furniture or pole within a few cm): a lens
+   * the room's edge stops right at a coat rack comes in front of it. Absent: not checked.
+   */
+  room?: (p: Vector3) => boolean;
 }
 
 /**
@@ -164,10 +169,12 @@ export class GameCamera {
     if (room !== null) clear = Math.min(clear, room);
     // Under the ceiling (the stairwell's hole lets the raycasts through).
     if (o.ceiling !== undefined && dir.y > 1e-6) clear = Math.min(clear, Math.max(0, (floor + o.ceiling - CEILING_MARGIN - this.pivot.y) / dir.y));
-    // Out of every body and in front of any girl between the lens and him: pull in along the ray until clear.
+    // Out of every body, in front of any girl between the lens and him, clear of what stands right at it: pull in along
+    // the ray until it is.
     for (let d = clear; d > MIN_DIST; d -= 0.1) {
       const p = this.want.copy(this.pivot).addScaledVector(dir, d);
-      if (!o.bodies.some((b) => (p.y - floor < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius) || inLine(b, this.chest, p, SIGHT, floor))) break;
+      const body = o.bodies.some((b) => (p.y - floor < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius) || inLine(b, this.chest, p, SIGHT, floor));
+      if (!body && (!o.room || o.room(p))) break;
       clear = d - 0.1;
     }
     clear = Math.max(MIN_DIST, clear);
