@@ -47,6 +47,8 @@ const FREEZE_HOLD = 2.6;
 const TURN_FARTS = 2;
 /** E3A: the least gas a girl brings to a rated round (two acts of hers are judged whatever she ate). */
 const RATE_GAS = 36;
+/** E3A: the most a rated round brings his meter to. */
+const RATE_METER = 97;
 const TURN_BREAK = 2.2;
 
 interface Pending { reachAt: number; stink: number }
@@ -177,6 +179,8 @@ export class LeanSessionRun {
       this.pending.splice(this.pending.indexOf(p), 1);
       this.meter = addFart(this.meter, p.stink, POSITION_STINK[this.position], save.tolerance);
     }
+    // E3A: a rated round is for rating, not for fainting (GAME_PLAN 8): every girl gets to do her acts.
+    if (this.modes.mode === 'rate') this.meter = { ...this.meter, meter: Math.min(RATE_METER, this.meter.meter) };
     if (this.faintPredicted && this.faintBeat && this.player.t >= (this.player.part?.meta.reachAt ?? 0)) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
     else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
@@ -205,7 +209,7 @@ export class LeanSessionRun {
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
         else if (fainted(this.meter) && this.pending.length === 0) this.buildUpFaint();
-        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && !this.nextTurn()) this.nextBar();
+        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && (this.modes.roundOver || !this.nextTurn())) this.nextBar();
         break;
       case 'break':
         this.breakLeft -= dt;
@@ -376,7 +380,7 @@ export class LeanSessionRun {
     const felt = trained(stink);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
-    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r, zone);
+    const answer = this.faintPredicted ? 'none' : answerFor(this.modes.mode === 'rate' ? Math.min(RATE_METER, after) : after, this.r, zone);
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     let reachAt: number;
