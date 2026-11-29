@@ -46,7 +46,7 @@ import type { LeanWorld } from './world.ts';
 export const SNIFF_WINDOW = 14;
 /** Seconds between the cloud's puffs while a fart sounds, and between the wisps of the trail after it. */
 const PUFF_EVERY = 0.6;
-const WISP_EVERY = 0.14;
+const WISP_EVERY = 0.09;
 /** The clock's speed while T is held (one game hour in five seconds). */
 const FAST_FORWARD = 12;
 /** The longest "Wait for gas" skip, in game minutes. */
@@ -119,7 +119,7 @@ export class LeanRoam {
     this.girls = new RoamGirls(w, {
       time: () => game.get().save?.time ?? 0,
       him: () => ({ x: this.player.x, z: this.player.z }),
-      sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey }),
+      sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey, shown: !!w.sophie?.group.visible }),
     }, save.seed);
     this.sophie.spotTaken = (key) => this.girls.household.taken(key);
     this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);

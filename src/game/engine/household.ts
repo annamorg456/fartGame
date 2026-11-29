@@ -29,7 +29,7 @@ export interface HouseholdCtx {
   /** His floor spot (the girls keep clear of him). */
   him: () => { x: number; z: number };
   /** Sophie's floor spot and the spot she holds or walks to (its key), or null. */
-  sophie: () => { x: number; z: number; spot: string | null } | null;
+  sophie: () => { x: number; z: number; spot: string | null; shown?: boolean } | null;
   /** Loads a girl's character (dressed for free roam, in the scene, hidden) and her clip set. */
   load: (id: GirlId) => Promise<{ c: LeanCharacter; set: ClipSet }>;
 }
@@ -121,8 +121,10 @@ export class LeanHousehold {
 
   /** Takes a spot for a girl (false when another girl or Sophie has it). */
   private claim(girl: GirlId, key: string): boolean {
-    if (this.ctx.sophie()?.spot === key) return false;
-    for (const [other, k] of this.claims) if (other !== girl && k === key) return false;
+    // (E3A: in a scene a girl out of the shot does not keep her seat from one who watches from it.)
+    const s = this.ctx.sophie();
+    if (s?.spot === key && !(this.frozen && s.shown === false)) return false;
+    for (const [other, k] of this.claims) if (other !== girl && k === key && !(this.frozen && !this.girls.get(other)?.c.group.visible)) return false;
     this.claims.set(girl, key);
     return true;
   }
@@ -284,6 +286,8 @@ export class LeanHousehold {
   thaw(): void {
     this.frozen = false;
     const w = this.world();
+    // E3A: a watcher may have sat in someone's seat: spots are claimed again, whoever finds hers taken goes elsewhere.
+    this.claims.clear();
     for (const g of this.girls.values()) {
       if (!g.present) {
         // (A girl a scene loaded who is not in the house.)
@@ -291,6 +295,11 @@ export class LeanHousehold {
         continue;
       }
       g.c.setVisible(true);
+      if (g.spot && !this.claim(g.id, g.spot.key)) {
+        const plan = w.next(g.id, w.time, g.activity);
+        if (!g.settle(w, plan.id, w.time + plan.minutes)) g.settle(w, 'phone', w.time + 20);
+        continue;
+      }
       g.resume(w);
     }
   }

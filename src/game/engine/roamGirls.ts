@@ -28,7 +28,7 @@ export interface RoamSide {
   time: () => number;
   him: () => { x: number; z: number };
   /** Sophie's floor spot and the spot key she holds or walks to. */
-  sophie: () => { x: number; z: number; spot: string | null };
+  sophie: () => { x: number; z: number; spot: string | null; shown?: boolean };
 }
 
 /** A girl's fart as free roam stages it (the cloud from her hips, drifting off her back). */

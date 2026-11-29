@@ -234,13 +234,14 @@ export class WalkIn {
     const f = { x: Math.sin(d), z: Math.cos(d) };
     const from = new Vector3(this.x, 1.5, this.z);
     let best: { eye: Vector3; room: number } | null = null;
-    for (const side of [0.7, -0.7]) {
-      const eye = new Vector3(this.x - f.x * 2 - f.z * side, 1.7, this.z - f.z * 2 + f.x * side);
+    // Straight behind her first; a wall there: round to her side (never past it).
+    for (const turn of [0.35, -0.35, 0.75, -0.75, 1.15, -1.15]) {
+      const eye = new Vector3(this.x - Math.sin(d + turn) * 2.1, 1.7, this.z - Math.cos(d + turn) * 2.1);
       const len = v.copy(eye).sub(from).length();
       const clear = this.w.house?.clearDistance(from, eye) ?? len;
       const room = Math.min(len, Math.max(0.35, clear - 0.18));
       eye.copy(from).addScaledVector(v.copy(eye).sub(from).normalize(), room);
-      if (!best || room > best.room + 0.1) best = { eye, room };
+      if (!best || room > best.room + 0.35) best = { eye, room };
     }
     return { eye: best!.eye, target: new Vector3(p.stand.x + f.x * 0.2, 0.8, p.stand.z + f.z * 0.2), fov: 52 };
   }
