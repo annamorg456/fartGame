@@ -24,6 +24,8 @@ export interface StageInput {
   guys: readonly GuyId[];
   /** The session timeline's length (blocks that run the whole session). */
   duration: number;
+  /** Where the position happens when it has several places (the floor face-sit: 'rug', 'kitchen'; stages/floorPlaces.ts). */
+  place?: string;
 }
 
 export interface Stage {

@@ -46,6 +46,8 @@ export interface SessionInput {
   guys?: readonly GuyId[];
   /** Guys who only watch and rate (the contest's judge): standing by the stage, never on the floor. */
   judges?: readonly GuyId[];
+  /** Where the position happens when it has several places (the floor face-sit: 'rug', 'kitchen'). */
+  place?: string;
 }
 
 export class LiveSession {
@@ -74,7 +76,9 @@ export class LiveSession {
     this.r = rand(o.seed);
     this.position = o.position ?? 'floor_facesit';
     const girls = o.girls?.length ? o.girls : [o.girl ?? 'sophie'];
-    this.stage = stageFor(this.position, o.guys ?? [])({ t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION });
+    this.stage = stageFor(this.position, o.guys ?? [])({
+      t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION, ...(o.place ? { place: o.place } : {}),
+    });
     placeJudges(t, this.stage, this.position, o.judges ?? []);
     parkOthers(t, girls, o.dress);
     this.man = this.stage.man;
@@ -243,7 +247,7 @@ export class LiveSession {
  * The film camera rule with Bare: the stage's lenses that would see a girl's front below the shoulders are dropped (the
  * wide and his face are always kept: every stage places them beside or behind her; a warning if one is not).
  */
-function bareShots(stage: Stage): ShotSet {
+export function bareShots(stage: Stage): ShotSet {
   const hers = stage.bare ?? [];
   if (!hers.length) return stage.shots;
   const out: ShotSet = { ...stage.shots };
