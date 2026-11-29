@@ -43,6 +43,8 @@ export interface SniffScene {
   opening: CameraEntity;
   /** Where he stands at the end (free roam carries on from here). */
   endAt: { x: number; z: number; yaw: number };
+  /** When he sniffs (s; the standing stagings): the probe measures his face there. */
+  sniffAt?: number;
 }
 
 export type Cam = (name: string, eye: Vec3, target: Vec3, mm: number) => CameraEntity;
