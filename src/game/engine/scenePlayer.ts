@@ -120,6 +120,8 @@ export class ScenePlayer {
     // The light: the room of the stage (her hips).
     this.her.hipsPosition(hips);
     this.w.focus.copy(hips);
+    // W1: only the rooms the lens sees through the openings (from its room and from the stage's).
+    this.w.house?.cullScene(cam, hips);
     // His body hides behind his own eyes.
     this.him.setVisible(!usePov);
   }

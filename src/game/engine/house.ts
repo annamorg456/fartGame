@@ -4,9 +4,9 @@
 // (core/nav.ts from the baked inputs), BVH raycasts for the roam camera, and each room's light probe for the people.
 // W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus the room
 // seen through the stairwell from it: data/upstairs.ts SEEN_THROUGH), each has its own walking grid, and the camera's
-// raycasts only meet what is shown. In free roam only the rooms the lens can see through the openings are drawn
-// (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the upper floor loads
-// when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
+// raycasts only meet what is shown. In free roam, cut scenes and sessions only the rooms the lens can see through the
+// openings are drawn (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the
+// upper floor loads when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
 import {
   Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
   type Texture, Vector3,
@@ -238,10 +238,29 @@ export class LeanHouse {
    */
   cull(camera: PerspectiveCamera, fallback: { x: number; z: number }): void {
     const at = camera.position;
-    const start = this.roomAt(at.x, at.z, levelAtY(at.y)) ?? this.roomAt(fallback.x, fallback.z);
-    if (!start || !this.allowed.has(start.id)) return;
-    this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    const seen = visibleRooms(start.id, this.portals, this.viewProj, this.allowed);
+    this.cullFrom(camera, [this.roomAt(at.x, at.z, levelAtY(at.y)) ?? this.roomAt(fallback.x, fallback.z)]);
+  }
+
+  /**
+   * Cut scenes and sessions: the same culling, from the room the film camera is in and from the stage's room (her
+   * hips), so a camera standing in a wall's thickness never hides the stage. A camera looking across the house from the
+   * living room drew every room behind its walls (145 draw calls, the budget is 150).
+   */
+  cullScene(camera: PerspectiveCamera, stage: Vector3): void {
+    const at = camera.position;
+    this.cullFrom(camera, [this.roomAt(at.x, at.z, levelAtY(at.y)), this.roomAt(stage.x, stage.z, levelAtY(stage.y))]);
+  }
+
+  /** Draws the rooms seen through the openings from any of `starts` (of those setLevel shows); none: all of those. */
+  private cullFrom(camera: PerspectiveCamera, starts: ReadonlyArray<RoomState | null>): void {
+    const ids = new Set(starts.filter((r): r is RoomState => !!r && this.allowed.has(r.id)).map((r) => r.id));
+    let seen: ReadonlySet<string> = this.allowed;
+    if (ids.size) {
+      this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const all = new Set<string>();
+      for (const id of ids) for (const room of visibleRooms(id, this.portals, this.viewProj, this.allowed)) all.add(room);
+      seen = all;
+    }
     for (const r of this.rooms.values()) r.object.visible = seen.has(r.id);
     const living = this.rooms.get('living')?.object.visible ?? true;
     for (const m of this.movable.values()) m.object.visible = this.movableShown && this.level === 0 && living;
