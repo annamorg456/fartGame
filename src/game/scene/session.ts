@@ -76,7 +76,7 @@ export class LiveSession {
     this.r = rand(o.seed);
     this.position = o.position ?? 'floor_facesit';
     const girls = o.girls?.length ? o.girls : [o.girl ?? 'sophie'];
-    this.stage = stageFor(this.position, o.guys ?? [])({
+    this.stage = stageFor(this.position, o.guys ?? [], o.place)({
       t, him: o.him, dress: o.dress, position: this.position, girls, guys: o.guys ?? [], duration: SESSION_DURATION, ...(o.place ? { place: o.place } : {}),
     });
     placeJudges(t, this.stage, this.position, o.judges ?? []);

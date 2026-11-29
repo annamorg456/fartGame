@@ -17,7 +17,12 @@ const FACE: Vec3 = [3.22, 0.27, 2.9];
 /** In front of the box (south), her back to it: where she sits down from. */
 const STAND: Vec3 = [3.22, 0, 3.45];
 const WAIT: Vec3 = [3.75, 0, 1.75];
-const BOX_LIE: Vec3 = [0, 0, -0.1];
+/**
+ * His lie on the box's anchor: 7 cm further in than it, his head under the hole (W5: 10 cm put his shoulders 1 to 1.5 cm
+ * past the box's neck-side frame, inside the glass; tools/gameProbe.ts --position fart_box: his nose 2 to 8.4 cm off
+ * the hole's centre, radius 11 cm).
+ */
+const BOX_LIE: Vec3 = [0, 0, -0.07];
 
 export function boxStage(o: StageInput): Stage {
   const t = o.t;

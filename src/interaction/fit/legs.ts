@@ -257,7 +257,8 @@ export function kneelTarget(ctx: LegContext, baseHalfWidth: number, groundY: num
     return { ankle, pole: [x * 1.1, hip[1] - 0.1, hip[2] + thigh], foot: 'flat' };
   }
   const kneeZ = hip[2] + ahead;
-  const ankle: Vec3 = [x * 0.97, groundY + shinRadius * 0.9, kneeZ - shin * 0.95];
+  // W5: the ankle 1.15 shin radii up (0.9 put the tips of toes pointing back along the floor 2.2 cm under it).
+  const ankle: Vec3 = [x * 0.97, groundY + shinRadius * 1.15, kneeZ - shin * 0.95];
   return { ankle, pole: [x * 1.15, kneeY - 0.1, kneeZ + thigh], foot: 'local' };
 }
 

@@ -6,11 +6,13 @@
 // (the big one while a camera inside is on air, its front wall gone when the camera stands at it; the small one from the
 // room), applied to the live camera track after every write. The farts fill the small closet. One girl at a time in
 // there (no turns): the others wait in the bedroom.
-import type { Vec3 } from '../../../document/types.ts';
+import type { Attachment } from '../../../interaction/attachment/model.ts';
+import type { CharacterEntity, Vec3 } from '../../../document/types.ts';
 import {
-  CLOSET_CENTRE, CLOSET_FRONT, CLOSET_YAW, closetCameras, FACE, intoCloset, RIDER_Y, SHELL_CENTRE, toWorld,
+  CLOSET_CENTRE, CLOSET_FRONT, CLOSET_YAW, closetCameras, FACE, intoCloset, SHELL_CENTRE, toWorld,
 } from '../../../../tools/longFilms/hideAndSeekSet.ts';
 import { LongFilm } from '../../../../tools/longFilms/kit.ts';
+import type { HisLook } from '../../core/types.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
 import { povCamera } from './pov.ts';
@@ -18,6 +20,43 @@ import type { Stage, StageInput } from './types.ts';
 
 /** The game's day presets are brighter than the film's night: a little less dark inside than its −2.6 EV. */
 const CLOSET_EV = -1.4;
+
+/**
+ * W5, the game's fit over the film's (its Liam is not the game's him; tools/gameProbe.ts --position all_fours): her seat
+ * height on his spine (the film's RIDER_Y is 0.28) and how far along it toward his feet (+) or his head (−), metres in
+ * her kneeling frame (the film's values left his nose 4.2 to 5.5 cm from her; these 0.5 to 1.8 cm, never in); and
+ * per body type of his how far his frame moves toward the closet's foot end (the recline's mix of two clips lands each
+ * body elsewhere: the skinny one's head went 20 cm through the back wall, the built one's feet 14 cm through the foot
+ * end; with these every body spans the closet's middle 1.42 m, 11 cm clear of each end).
+ */
+export const CLOSET_FIT = { riderY: 0.25, ahead: -0.03, him: { normal: 0, skinny: 0.315, built: -0.245, fit: 0.02 } as Record<HisLook['body'], number> };
+
+/** Every attachment of a character (its own and its keys'), changed once each. */
+function eachAttachment(t: StageInput['t'], c: CharacterEntity, f: (a: Attachment) => void): void {
+  const seen = new Set<Attachment>();
+  const visit = (a: Attachment | null | undefined): void => {
+    if (!a || seen.has(a)) return;
+    seen.add(a);
+    f(a);
+  };
+  visit(c.attachment);
+  for (const k of t.doc.timeline.tracks[c.id]?.attachKeys ?? []) visit(k.value.attachment);
+}
+
+/** The game's fit (CLOSET_FIT) on the film's placement: him along the closet per body type, her seat on him. */
+function gameFit(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity, body: HisLook['body']): void {
+  const r = (v: number): number => Math.round(v * 10000) / 10000;
+  const along = CLOSET_FIT.him[body] ?? 0;
+  eachAttachment(t, man, (a) => {
+    if (a.target.type !== 'object' || !along) return;
+    a.offset = [a.offset[0], a.offset[1], r(a.offset[2] + along)];
+  });
+  eachAttachment(t, her, (a) => {
+    if (a.target.type === 'character') a.offset = [a.offset[0], CLOSET_FIT.riderY, r(a.offset[2] + CLOSET_FIT.ahead)];
+  });
+  for (const k of t.doc.timeline.tracks[her.id]?.params?.['attachment.offset.y'] ?? []) k.value = CLOSET_FIT.riderY;
+  t.riderY = CLOSET_FIT.riderY;
+}
 
 export function closetStage(o: StageInput): Stage {
   const t = o.t;
@@ -28,6 +67,7 @@ export function closetStage(o: StageInput): Stage {
   const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
   const her = girls[0]!;
   const pair = intoCloset(t, closet, man, her, 0, o.duration, [[2.7, 0, 3.3], [2.65, 0, 2.75]]);
+  gameFit(t, man, her, o.him.body);
   girls.slice(1).forEach((g, i) => {
     const spot: Vec3 = [2.2 + i * 0.6, 0, 2.1];
     g.attachment = null;
@@ -50,10 +90,10 @@ export function closetStage(o: StageInput): Stage {
   const frontIds = new Set(cams.atFront.map((c) => c.id));
   const settled = new Set<string>();
   return {
-    man, girls, guys: [], shots: cams.shots, opening: cams.shots.wide, pov, posture: 'lying', rider: her, riderY: RIDER_Y,
+    man, girls, guys: [], shots: cams.shots, opening: cams.shots.wide, pov, posture: 'lying', rider: her, riderY: CLOSET_FIT.riderY,
     box: shell, focus: FACE, after: { x: 2.4, z: 2.4, yaw: 90 }, afterActivity: 'phone',
     bare: [{ at: toWorld([-0.65, 0.7, 0.03]), facing: [0, 0, 1], shoulderY: 0.95 }],
-    settle: (from) => settle(t.doc, her, man, RIDER_Y, from, settled),
+    settle: (from) => settle(t.doc, her, man, CLOSET_FIT.riderY, from, settled),
     // Half lying, half sitting (the reactions' lying moves are for a man flat on his back): his face and his voice,
     // sniffing first, as the film answers in here.
     react: (b, _event, answer) => {
