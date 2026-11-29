@@ -180,7 +180,7 @@ export class Duvet {
       this.timers.push(window.setTimeout(() => {
         const at = new Vector3(h[0]!, h[1]! + 0.03, h[2]!);
         const out = new Vector3(h[3] ?? 0, 0.35, h[4] ?? 0).normalize();
-        this.world.clouds.burst(at, out, kind === 'silent' ? 'silent' : kind, big ? 0.55 : 0.4, 0);
+        this.world.clouds.burst(at, out, kind === 'silent' ? 'silent' : kind, big ? 0.95 : 0.7, 0);
       }, delay * 1000));
     }
   }

@@ -158,8 +158,9 @@ export function dutchOvenStage(o: StageInput): Stage {
   t.expression(her, 'expr_smirk', 0.6, 2.0, 0.8);
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   const shots: ShotSet = {
-    // North of the desk chair (from beyond it the chair's back filled a corner of the frame; W4: further north still).
-    wide: cam('Under the covers', [2.25, 2.0, 2.9], [-0.4, 0.6, 3.05], 22),
+    // North of the desk chair (from beyond it the chair's back filled a corner of the frame; W4: from the room's north-east
+    // corner, the chair just out of the frame's left edge).
+    wide: cam('Under the covers', [1.9, 1.95, 1.75], [-0.45, 0.62, 3.1], 22),
     herFace: cam('Her face', [-0.55, 1.0, 4.45], HER_SIDE_FACE, 40),
     face: cam('His face on her hip', [-0.2, 1.05, 4.15], HIP, 34),
     profileL: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),
