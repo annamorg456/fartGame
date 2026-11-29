@@ -6471,7 +6471,7 @@
    "glb": "anims/cut-normal.glb",
    "clips": {
     "stove.enjoy/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": true,
@@ -6482,7 +6482,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -6495,17 +6495,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -6513,13 +6513,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -6527,13 +6527,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.533,
+       "t": 5.467,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -6541,25 +6541,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.enjoy/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.enjoy/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": false,
@@ -6570,7 +6570,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -6583,17 +6583,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -6601,13 +6601,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -6615,13 +6615,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.633,
+       "t": 5.567,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -6629,25 +6629,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.cough/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "fridge.enjoy/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": true,
@@ -6658,7 +6658,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -6671,17 +6671,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -6689,13 +6689,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -6703,13 +6703,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.567,
+       "t": 5.5,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -6717,25 +6717,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.enjoy/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.enjoy/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": false,
@@ -6746,7 +6746,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -6759,17 +6759,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -6777,13 +6777,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -6791,13 +6791,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.667,
+       "t": 5.6,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -6805,22 +6805,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.cough/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "couch.enjoy/him": {
      "duration": 10.2,
@@ -7009,7 +7009,7 @@
      "duration": 10.2
     },
     "couch_up.enjoy/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": true,
@@ -7020,7 +7020,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -7033,17 +7033,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -7051,13 +7051,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -7065,13 +7065,13 @@
        "weight": 0.8
       },
       {
-       "t": 4.933,
+       "t": 4.967,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -7079,25 +7079,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.enjoy/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.enjoy/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": false,
@@ -7108,7 +7108,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -7121,17 +7121,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -7139,13 +7139,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -7153,13 +7153,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.033,
+       "t": 5.067,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -7167,22 +7167,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.cough/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     }
    }
   },
@@ -7882,7 +7882,7 @@
    "glb": "anims/cut-skinny.glb",
    "clips": {
     "stove.enjoy/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": true,
@@ -7893,7 +7893,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -7906,17 +7906,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -7924,13 +7924,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -7938,13 +7938,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.533,
+       "t": 5.467,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -7952,25 +7952,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.enjoy/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.enjoy/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": false,
@@ -7981,7 +7981,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -7994,17 +7994,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8012,13 +8012,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -8026,13 +8026,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.633,
+       "t": 5.567,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8040,25 +8040,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.cough/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "fridge.enjoy/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": true,
@@ -8069,7 +8069,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -8082,17 +8082,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8100,13 +8100,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -8114,13 +8114,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.567,
+       "t": 5.5,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8128,25 +8128,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.enjoy/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.enjoy/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": false,
@@ -8157,7 +8157,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -8170,17 +8170,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8188,13 +8188,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -8202,13 +8202,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.667,
+       "t": 5.6,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8216,22 +8216,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.cough/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "couch.enjoy/him": {
      "duration": 10.2,
@@ -8420,7 +8420,7 @@
      "duration": 10.2
     },
     "couch_up.enjoy/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": true,
@@ -8431,7 +8431,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -8444,17 +8444,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8462,13 +8462,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -8476,13 +8476,13 @@
        "weight": 0.8
       },
       {
-       "t": 4.933,
+       "t": 4.967,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8490,25 +8490,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.enjoy/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.enjoy/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": false,
@@ -8519,7 +8519,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -8532,17 +8532,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8550,13 +8550,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -8564,13 +8564,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.033,
+       "t": 5.067,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8578,22 +8578,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.cough/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     }
    }
   },
@@ -8601,7 +8601,7 @@
    "glb": "anims/cut-built.glb",
    "clips": {
     "stove.enjoy/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": true,
@@ -8612,7 +8612,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -8625,17 +8625,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8643,13 +8643,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -8657,13 +8657,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.533,
+       "t": 5.467,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8671,25 +8671,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.enjoy/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.enjoy/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": false,
@@ -8700,7 +8700,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -8713,17 +8713,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8731,13 +8731,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -8745,13 +8745,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.633,
+       "t": 5.567,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8759,25 +8759,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.cough/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "fridge.enjoy/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": true,
@@ -8788,7 +8788,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -8801,17 +8801,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8819,13 +8819,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -8833,13 +8833,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.567,
+       "t": 5.5,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8847,25 +8847,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.enjoy/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.enjoy/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": false,
@@ -8876,7 +8876,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -8889,17 +8889,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -8907,13 +8907,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -8921,13 +8921,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.667,
+       "t": 5.6,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8935,22 +8935,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.cough/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "couch.enjoy/him": {
      "duration": 10.2,
@@ -9139,7 +9139,7 @@
      "duration": 10.2
     },
     "couch_up.enjoy/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": true,
@@ -9150,7 +9150,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -9163,17 +9163,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9181,13 +9181,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -9195,13 +9195,13 @@
        "weight": 0.8
       },
       {
-       "t": 4.933,
+       "t": 4.967,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9209,25 +9209,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.enjoy/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.enjoy/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": false,
@@ -9238,7 +9238,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -9251,17 +9251,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9269,13 +9269,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -9283,13 +9283,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.033,
+       "t": 5.067,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9297,22 +9297,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.cough/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     }
    }
   },
@@ -9320,7 +9320,7 @@
    "glb": "anims/cut-fit.glb",
    "clips": {
     "stove.enjoy/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": true,
@@ -9331,7 +9331,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -9344,17 +9344,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9362,13 +9362,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -9376,13 +9376,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.533,
+       "t": 5.467,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9390,25 +9390,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.enjoy/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.enjoy/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/him": {
-     "duration": 8.933333333333334,
+     "duration": 8.866666666666667,
      "staging": "stove",
      "activity": "cook",
      "enjoy": false,
@@ -9419,7 +9419,7 @@
      },
      "endAt": {
       "x": -6.74,
-      "z": -3.7,
+      "z": -3.6,
       "yaw": 180
      },
      "events": [
@@ -9432,17 +9432,17 @@
        "deadly": false
       },
       {
-       "t": 1.69,
+       "t": 1.63,
        "kind": "cut",
        "camera": "Sniff · stove · her hips"
       },
       {
-       "t": 2.69,
+       "t": 2.63,
        "kind": "cut",
        "camera": "Sniff · stove · his face"
       },
       {
-       "t": 2.94,
+       "t": 2.88,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9450,13 +9450,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.34,
+       "t": 5.28,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -9464,13 +9464,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.633,
+       "t": 5.567,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9478,25 +9478,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.84,
+       "t": 5.78,
        "kind": "cut",
        "camera": "Sniff · stove · she looks back"
       },
       {
-       "t": 6.84,
+       "t": 6.78,
        "kind": "cut",
        "camera": "Sniff · stove · after"
       }
      ]
     },
     "stove.cough/her": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "stove.cough/camera": {
-     "duration": 8.933333333333334
+     "duration": 8.866666666666667
     },
     "fridge.enjoy/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": true,
@@ -9507,7 +9507,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -9520,17 +9520,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9538,13 +9538,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -9552,13 +9552,13 @@
        "weight": 0.8
       },
       {
-       "t": 5.567,
+       "t": 5.5,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9566,25 +9566,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.enjoy/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.enjoy/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/him": {
-     "duration": 8.966666666666667,
+     "duration": 8.9,
      "staging": "fridge",
      "activity": "fridge",
      "enjoy": false,
@@ -9595,7 +9595,7 @@
      },
      "endAt": {
       "x": -7.42,
-      "z": -3.65,
+      "z": -3.55,
       "yaw": 180
      },
      "events": [
@@ -9608,17 +9608,17 @@
        "deadly": false
       },
       {
-       "t": 1.7,
+       "t": 1.64,
        "kind": "cut",
        "camera": "Sniff · fridge · her hips"
       },
       {
-       "t": 2.7,
+       "t": 2.64,
        "kind": "cut",
        "camera": "Sniff · fridge · his face"
       },
       {
-       "t": 2.95,
+       "t": 2.89,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9626,13 +9626,13 @@
        "weight": 0.9
       },
       {
-       "t": 3.2,
+       "t": 3.133,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 5.35,
+       "t": 5.29,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -9640,13 +9640,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.667,
+       "t": 5.6,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9654,22 +9654,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.85,
+       "t": 5.79,
        "kind": "cut",
        "camera": "Sniff · fridge · she looks back"
       },
       {
-       "t": 6.85,
+       "t": 6.79,
        "kind": "cut",
        "camera": "Sniff · fridge · after"
       }
      ]
     },
     "fridge.cough/her": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "fridge.cough/camera": {
-     "duration": 8.966666666666667
+     "duration": 8.9
     },
     "couch.enjoy/him": {
      "duration": 10.2,
@@ -9858,7 +9858,7 @@
      "duration": 10.2
     },
     "couch_up.enjoy/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": true,
@@ -9869,7 +9869,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -9882,17 +9882,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9900,13 +9900,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_relief",
@@ -9914,13 +9914,13 @@
        "weight": 0.8
       },
       {
-       "t": 4.933,
+       "t": 4.967,
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9928,25 +9928,25 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.enjoy/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.enjoy/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/him": {
-     "duration": 8.333333333333334,
+     "duration": 8.366666666666667,
      "staging": "couch_up",
      "activity": "phone",
      "enjoy": false,
@@ -9957,7 +9957,7 @@
      },
      "endAt": {
       "x": -4.11,
-      "z": 3.05,
+      "z": 3.15,
       "yaw": 180
      },
      "events": [
@@ -9970,17 +9970,17 @@
        "deadly": false
       },
       {
-       "t": 1.08,
+       "t": 1.13,
        "kind": "cut",
        "camera": "Sniff · couch · her hips"
       },
       {
-       "t": 2.08,
+       "t": 2.13,
        "kind": "cut",
        "camera": "Sniff · couch · his face"
       },
       {
-       "t": 2.33,
+       "t": 2.38,
        "kind": "face",
        "who": "him",
        "expr": "expr_sniff",
@@ -9988,13 +9988,13 @@
        "weight": 0.9
       },
       {
-       "t": 2.567,
+       "t": 2.633,
        "kind": "voice",
        "who": "him",
        "sound": "lib.sniff"
       },
       {
-       "t": 4.73,
+       "t": 4.78,
        "kind": "face",
        "who": "him",
        "expr": "expr_disgusted",
@@ -10002,13 +10002,13 @@
        "weight": 0.85
       },
       {
-       "t": 5.033,
+       "t": 5.067,
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -10016,22 +10016,22 @@
        "weight": 0.9
       },
       {
-       "t": 5.23,
+       "t": 5.28,
        "kind": "cut",
        "camera": "Sniff · couch · she looks back"
       },
       {
-       "t": 6.23,
+       "t": 6.28,
        "kind": "cut",
        "camera": "Sniff · couch · after"
       }
      ]
     },
     "couch_up.cough/her": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     },
     "couch_up.cough/camera": {
-     "duration": 8.333333333333334
+     "duration": 8.366666666666667
     }
    }
   },
