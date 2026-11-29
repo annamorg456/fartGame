@@ -54,6 +54,16 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'dutch_oven':
       void startSession({ situation: 'bedtime', position: choice.scenario, girls: ['sophie'] });
       break;
+    // E2B: the real sit on the bed, the seat box in the game room, the gas mask on the bed's edge.
+    case 'real_sit':
+      void startSession({ situation: 'bedtime', position: 'real_sit', girls: ['sophie'] });
+      break;
+    case 'seat_box':
+      void startSession({ situation: 'gaming', position: 'seat_box', girls: ['sophie'] });
+      break;
+    case 'gas_mask':
+      void startSession({ situation: 'finale', position: 'gas_mask', girls: ['sophie'] });
+      break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);
       roam.resume(AT_COUCH);

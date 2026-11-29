@@ -8,7 +8,9 @@ import type { DressLevel, ToleranceId } from './types.ts';
 export type ScenarioId =
   | 'facesit_floor' | 'facesit_kitchen' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'roam_loaded'
   | 'couch_sit' | 'bed_facesit' | 'dutch_oven' | 'fart_box' | 'seat_box' | 'dinner_chair' | 'hide_seek' | 'board_game'
-  | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls';
+  | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls'
+  // E2B: the real sit on the bed.
+  | 'real_sit';
 
 export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
 
@@ -27,8 +29,9 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'couch_sit', group: 'Sessions', title: 'Real sit on the couch', detail: 'Movie night: your head on the couch, her full weight on it.', ready: true },
   { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: true },
   { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: true },
+  { id: 'real_sit', group: 'Sessions', title: 'Real sit on the bed', detail: 'Across the bed, your head at its edge: she sits on your face like on a seat.', ready: true },
   { id: 'fart_box', group: 'Sessions', title: 'The fart box', detail: 'Your head in the glass box. Weaker, but it builds up.', ready: false },
-  { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'Under her gaming chair.', ready: false },
+  { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'In the game room: your head in the seat box under her chair, your wrists cuffed under the bench.', ready: true },
   { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'She eats at the table, you are on all fours behind her chair.', ready: true },
   { id: 'hide_seek', group: 'Sessions', title: 'Hide and seek: the closet', detail: 'She finds you in the closet. On all fours.', ready: false },
   { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and a friend.', ready: false },
@@ -37,7 +40,7 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'sniff_stove', group: 'Moments', title: 'Sniff: cooking at the stove', detail: 'She farts while she cooks. Sniff it (F).', ready: true },
   { id: 'roam_loaded', group: 'Moments', title: 'Free roam, fully loaded', detail: 'The house as usual, but she starts with all the gas you set.', ready: true },
   { id: 'board_game', group: 'Games', title: 'Board game on faces', detail: 'With Luca.', ready: false },
-  { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: the mask and the hose.', ready: false },
+  { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: you on the edge of the bed in the mask, the hose on her hips.', ready: true },
   { id: 'duel', group: 'Games', title: 'Tolerance duel', detail: 'You and Luca side by side. Who passes out first?', ready: false },
   { id: 'contest', group: 'Games', title: 'Contest training', detail: 'Rate her farts for the contest.', ready: false },
   { id: 'guess_food', group: 'Games', title: 'Guess what I ate', detail: 'Sniff and guess.', ready: false },
