@@ -8,7 +8,7 @@ import { audioContext, preloadSounds } from './audio.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipSet } from './clips.ts';
 import { Clouds } from './clouds.ts';
-import { LeanHouse, levelAtY } from './house.ts';
+import { type HousePeriod, LeanHouse, levelAtY } from './house.ts';
 import { LIGHT } from './materials.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
@@ -27,6 +27,8 @@ const KEY = 0.75;
  * 2026-11-29: "sophie has almost the same color of the wall"). Night now reads a little dimmer than day.
  */
 const NIGHT_EXPOSURE = 0.6;
+/** Each period's exposure. */
+const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 1, day: 1 };
 const HEAD_A = new Vector3();
 const HEAD_B = new Vector3();
 
@@ -119,7 +121,7 @@ export class LeanWorld {
 
   /** The people's light: the probe of the room the focus is in (the creator: a studio light). */
   updateLight(): void {
-    LIGHT.exposure.value = !this.creator && this.house?.night ? NIGHT_EXPOSURE : 1;
+    LIGHT.exposure.value = (this.creator || !this.house ? 1 : EXPOSURE[this.house.period]) * LIGHT.dim.value;
     const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z, levelAtY(this.focus.y)) ?? null;
     const sh = room?.sh;
     // A single probe in the middle of a room sees mostly the dim floor and ceiling, so its light alone left faces

@@ -13,7 +13,7 @@ import type { LeanWorld } from '../world.ts';
 const SKIP = /(^|:)glass$/i;
 
 /** A copy of a geometry in its holder's space, all on bone 0 (the cloth program's skinned variant). */
-function boneGeometry(src: BufferGeometry, rel: Matrix4): BufferGeometry {
+export function boneGeometry(src: BufferGeometry, rel: Matrix4): BufferGeometry {
   const g = src.clone();
   g.applyMatrix4(rel);
   const n = g.getAttribute('position').count;

@@ -37,10 +37,7 @@ export async function positionParts(w: LeanWorld, set: ClipSet, req: SessionRequ
   const placements = Array.isArray(setup?.props) ? (setup.props as PropPlacement[]) : [];
   let props: SessionProps | null = null;
   if (placements.length) {
-    // Lit by the room the stage is in (its focus: his face).
-    const focus = (setup?.focus as [number, number, number] | undefined) ?? placements[0]!.at;
-    const room = w.house?.roomAt(focus[0], focus[2], 0);
-    props = await SessionProps.load(placements, (setup?.inside as InsideBox | undefined) ?? null, room?.lightMean ?? 0.2);
+    props = await SessionProps.load(placements, (setup?.inside as InsideBox | undefined) ?? null);
     w.scene.add(props.group);
   }
   current = { lean, props, fours: null };

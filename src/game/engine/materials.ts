@@ -1,6 +1,6 @@
 // The lean runtime's fixed material set (docs/EFFICIENCY_PLAN.md §4.2): a handful of programs, all compiled behind the
 // loading screen, none created during play.
-//   room    lightmapped surfaces: albedo map x baked light (sqrt-encoded BC1) x exposure; alpha cut-out by uniform; a
+//   room    lightmapped surfaces: albedo map x baked light (hue and level, BC3) x exposure; alpha cut-out by uniform; a
 //           floor under the baked light (0; W3: a session lifts the baked shadow of a piece it hides)
 //   basic   unlit maps (window views, blob shadows): three's MeshBasicMaterial
 //   skin    skinned + expression morphs + the outfit's mask cells; light from the room's probe (L2 SH) and one key light
@@ -20,6 +20,8 @@ export const LIGHT = {
   keyDir: { value: new Vector3(0.3, 0.8, 0.5).normalize() },
   keyColor: { value: new Color(0.6, 0.58, 0.55) },
   exposure: { value: 1 },
+  /** A scene's own share of the exposure (the closet's inside: engine/sessionProps.ts); the world multiplies it in. */
+  dim: { value: 1 },
   /** The camera-side fill (a share of the key). */
   fill: { value: 0.3 },
 };
@@ -67,8 +69,9 @@ varying vec2 vUv1;
 void main() {
 	vec4 albedo = texture2D( map, vUv ) * vec4( color, 1.0 );
 	if ( albedo.a < alphaCut ) discard;
-	vec3 lm = texture2D( lightMap, vUv1 ).rgb;
-	vec3 light = max( lm * lm * lightScale, vec3( lightFloor ) );
+	// The hue in the colour, the level in the alpha, both as square roots (game-pack house encodeLightmap).
+	vec4 lm = texture2D( lightMap, vUv1 );
+	vec3 light = max( lm.rgb * lm.rgb * ( lm.a * lm.a * lightScale ), vec3( lightFloor ) );
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>

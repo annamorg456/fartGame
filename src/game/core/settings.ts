@@ -6,8 +6,8 @@ import type { DressLevel } from './types.ts';
 
 export type QualityLevel = 'low' | 'medium' | 'high';
 /** The house's light in free roam: the night with the lamps on (the default; the user, 2026-11-29: "make the default run
- * on night, not day") or daylight. */
-export type LightingLook = 'night' | 'day';
+ * on night, not day"), the evening (a low golden sun and a few lamps) or daylight. */
+export type LightingLook = 'night' | 'evening' | 'day';
 
 export interface Settings {
   version: 1;
@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const DRESS: readonly DressLevel[] = ['dressed', 'underwear', 'bare'];
 const QUALITY: readonly QualityLevel[] = ['low', 'medium', 'high'];
-const LIGHTING: readonly LightingLook[] = ['night', 'day'];
+const LIGHTING: readonly LightingLook[] = ['night', 'evening', 'day'];
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const num = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
