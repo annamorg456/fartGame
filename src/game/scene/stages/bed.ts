@@ -85,11 +85,13 @@ export function bedStage(o: StageInput): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    // His eyes: above his brow toward the pillow (behind her, she faces his feet), up her back to her head.
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: FACE, offset: [-0.14, 0.12, 0], bone: 'head' }),
+    // His eyes (W4, as W6 aims the floor's): her seat covers his face, so the lens rides 0.55 m along him toward his
+    // feet and looks up at her face, her face in the frame's upper half (off with Bare: it sees her front).
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.55, 0.14, 0], bone: 'head', frame: [0, 0.25], mm: 28 }),
     posture: 'lying', rider, riderY: seatY - FACE_DEEPER,
     focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
-    bare: [{ at: [-0.98, 0.85, 2.57], facing: [1, 0, 0], shoulderY: 1.28 }],
+    // Her hips on his face and her shoulders (measured on the F41 seat: pelvis (-0.97, 1.04), clavicles at 1.49).
+    bare: [{ at: [-0.97, 1.04, 2.57], facing: [1, 0, 0], shoulderY: 1.49 }],
     settle: (from) => settle(t.doc, rider, man, seatY - FACE_DEEPER, from, settled),
     swap: (g, at) => {
       if (g === rider) return;
@@ -103,18 +105,24 @@ export function bedStage(o: StageInput): Stage {
   return stage;
 }
 
-/** South of her, north of her, or above and behind her (west); her face head-and-shoulders from in front. */
+/**
+ * South of her, north of her, or above and behind her (west); her face head-and-shoulders from in front. W4: re-aimed
+ * for the F41 seat (her eyes at about (-0.65, 1.72), her clavicles at 1.49, her hips (-0.97, 1.04), his face under them
+ * at (-1.06, 0.9): measured): the side profiles higher and further back (over her feet beside his head), the side
+ * shots with her head in the frame, her face above her shoulders (a 60 mm lens on her eyes).
+ */
 function faceSitCameras(t: StageInput['t']): ShotSet {
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   return {
     wide: cam('The bed · wide, from the south', [-0.55, 1.75, 4.95], [-0.5, 0.7, 2.7], 20),
-    profileR: cam('His side profile', [-1.0, 0.92, 3.45], [-1.05, 0.8, 2.57], 40),
-    profileL: cam('His side profile, north', [-1.02, 0.86, 1.86], [-1.05, 0.8, 2.57], 50),
-    face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.8, 2.57], 30),
-    front: cam('Her, from the side', [-0.95, 1.2, 4.0], [-0.95, 0.98, 2.57], 30),
-    herFace: cam('Her face', [-0.05, 1.47, 2.72], [-0.95, 1.42, 2.57], 50),
+    profileR: cam('His side profile', [-1.0, 1.2, 3.62], [-1.0, 0.98, 2.57], 40),
+    profileL: cam('His side profile, north', [-1.0, 1.18, 1.55], [-1.0, 0.96, 2.57], 40),
+    profileTight: cam('His side profile, tight', [-1.0, 1.1, 1.85], [-1.0, 0.93, 2.57], 45),
+    face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.85, 2.57], 30),
+    front: cam('Her, from the side', [-0.82, 1.42, 4.05], [-0.85, 1.3, 2.57], 30),
+    herFace: cam('Her face', [0.25, 1.58, 2.7], [-0.68, 1.7, 2.57], 60),
     feet: cam('His legs', [-0.6, 0.95, 4.25], [0.2, 0.6, 2.57], 32),
-    twoShot: cam('Side on', [-0.4, 1.05, 4.6], [-0.6, 0.75, 2.6], 26),
+    twoShot: cam('Side on', [-0.35, 1.32, 4.75], [-0.55, 1.02, 2.6], 26),
     overShoulder: cam('Over her shoulder', [-1.32, 1.62, 2.72], [-0.55, 0.7, 2.57], 26),
     top: cam('From above', [-1.15, 2.35, 2.62], [-0.6, 0.7, 2.57], 24),
   };
@@ -124,7 +132,8 @@ export function dutchOvenStage(o: StageInput): Stage {
   const t = o.t;
   const man = makeHim(t, o.him, o.dress, 'session');
   const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
-  const blanket = t.blanket('Bed', 0.95);
+  // W4: up to her neck (at 0.95 its hem crossed her chest: with Bare her front showed above it in her face's shot).
+  const blanket = t.blanket('Bed', 1.05);
   blanket.leak = 0.35;
   blanket.cutawaySide = 'r';
   t.keys(blanket.id, 'blanket.cutaway', [[0, 0]]);
@@ -149,8 +158,8 @@ export function dutchOvenStage(o: StageInput): Stage {
   t.expression(her, 'expr_smirk', 0.6, 2.0, 0.8);
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   const shots: ShotSet = {
-    // North of the desk chair (from beyond it the chair's back filled a corner of the frame).
-    wide: cam('Under the covers', [2.35, 1.8, 3.85], [-0.4, 0.6, 3.0], 22),
+    // North of the desk chair (from beyond it the chair's back filled a corner of the frame; W4: further north still).
+    wide: cam('Under the covers', [2.25, 2.0, 2.9], [-0.4, 0.6, 3.05], 22),
     herFace: cam('Her face', [-0.55, 1.0, 4.45], HER_SIDE_FACE, 40),
     face: cam('His face on her hip', [-0.2, 1.05, 4.15], HIP, 34),
     profileL: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),
@@ -159,9 +168,9 @@ export function dutchOvenStage(o: StageInput): Stage {
     top: cam('From above', [-0.2, 2.3, 2.9], [-0.4, 0.7, 3.1], 24),
   };
   return {
-    // His view: his head lies on its side on her hip (a lens at his eyes saw his own hair), so just over it, along the duvet
-    // to her face on the pillow.
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { eyes: HIP, offset: [-0.04, 0.2, 0], bone: 'head', mm: 24 }),
+    // His view: his head lies on its side on her hip (a lens at his eyes saw his own hair), so just over it and the duvet,
+    // a little to her front (W4: from straight over his head it saw the back of her head), to her face on the pillow.
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { eyes: HIP, offset: [-0.06, 0.24, 0.28], bone: 'head', mm: 24 }),
     posture: 'lying', rider: null, riderY: 0,
     focus: HIP, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     // Lying on his front with his cheek on her hip (the reactions' lying moves are for a man on his back): his face,
