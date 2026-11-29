@@ -56,6 +56,8 @@ export async function preloadSounds(categories: readonly string[], perCategory =
 
 /** Plays one file of a category `delay` seconds from now (never the same file twice running); `gain` 0–1. */
 export async function playSound(category: string, delay = 0, gain = 1): Promise<number> {
+  // The planned start, taken before any load: a file fetched and decoded on first use still lands on its beat.
+  const when = (audioContext()?.currentTime ?? 0) + Math.max(0, delay);
   const pack = await loadPack();
   const files = pack.sounds?.[category];
   if (!files?.length) return 0;
@@ -71,7 +73,7 @@ export async function playSound(category: string, delay = 0, gain = 1): Promise<
   const g = c.createGain();
   g.gain.value = gain;
   src.connect(g).connect(master);
-  src.start(c.currentTime + Math.max(0, delay));
+  src.start(Math.max(c.currentTime, when));
   return buf.duration;
 }
 
