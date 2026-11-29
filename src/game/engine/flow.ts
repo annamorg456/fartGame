@@ -52,6 +52,11 @@ let sessionStarted = 0;
 let stage: PositionStage | null = null;
 let sessionAfter: AfterSession | null = null;
 let offersOn = false;
+/** E2A: every session's default hooks (lane LA's escalation questions), set through the bridge. */
+let defaultHooks: ((req: SessionRequest) => SessionHooks) | null = null;
+export function setDefaultHooks(fn: ((req: SessionRequest) => SessionHooks) | null): void {
+  defaultHooks = fn;
+}
 let warmed = false;
 
 function setHook(fn: FrameHook | null): void {
@@ -360,7 +365,8 @@ async function sessionClips(save: { him: SaveState['him'] }, place: string): Pro
  * the couch real sit, dinner behind her chair; W4: the bed face-sit, the dutch oven), the floor face-sit where it happens
  * (W6: SessionRequest.room picks the rug or the kitchen floor), each opened by its intro cut scene when its set has one.
  */
-export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Promise<SessionOutcome> {
+export function startSession(req: SessionRequest, given: SessionHooks = {}): Promise<SessionOutcome> {
+  const hooks: SessionHooks = { ...(defaultHooks?.(req) ?? {}), ...given };
   return new Promise((resolve) => {
     void (async () => {
       const w = leanWorld();

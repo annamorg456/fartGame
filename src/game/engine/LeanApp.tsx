@@ -11,6 +11,8 @@ import { FreePlay } from '../ui/FreePlay.tsx';
 import { FridgeMenu } from '../ui/FridgeMenu.tsx';
 import { GameSound } from '../ui/GameSound.tsx';
 import { Hud } from '../ui/Hud.tsx';
+import { LogicOverlays } from '../ui/LogicOverlays.tsx';
+import { installLogic } from '../ui/logic/runtime.ts';
 import { ResultCard } from '../ui/ResultCard.tsx';
 import { SessionHud } from '../ui/SessionHud.tsx';
 import { Title } from '../ui/Title.tsx';
@@ -103,6 +105,10 @@ export function LeanApp() {
     return () => game.set({ paused: false });
   }, [picking]);
 
+  // E2A: lane LA's runtime (the story, the director, the requests, the phone, the hints) on the lean host; this page
+  // keeps its own Esc menu and settings (keys: false).
+  useEffect(() => installLogic({ keys: false }), []);
+
   useEffect(() => {
     if (!host.current) return;
     const w = createWorld(host.current);
@@ -150,6 +156,7 @@ export function LeanApp() {
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
       {picking && (phase === 'title' || phase === 'roam') && <FreePlay onStart={(c) => void startFreePlay(c)} onBack={closeFreePlay} />}
+      <LogicOverlays pause={false} />
       <TutorialCoach />
       <LeanPause onQuit={quitFromMenu} />
       <GameSound />

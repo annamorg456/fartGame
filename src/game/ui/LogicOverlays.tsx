@@ -75,7 +75,8 @@ function EscalationBox() {
   );
 }
 
-export function LogicOverlays() {
+/** `pause: false` (the lean page): its own Esc menu (ui/menus/LeanPause.tsx) instead of LA's. */
+export function LogicOverlays({ pause = true }: { pause?: boolean } = {}) {
   const phase = useGame((s) => s.phase);
   const inGame = phase !== 'boot' && phase !== 'title' && phase !== 'creator';
   return (
@@ -83,7 +84,7 @@ export function LogicOverlays() {
       {inGame && <HintBar />}
       {inGame && <ChapterBanner />}
       <EscalationBox />
-      <PauseMenu />
+      {pause && <PauseMenu />}
       <PhoneApp />
       <RequestScreen />
     </>

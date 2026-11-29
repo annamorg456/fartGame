@@ -17,6 +17,9 @@ import { setCardCoverage } from '../character/materials/cutout.ts';
 import { mixer } from '../app/audioActions.ts';
 import { playback } from '../app/playback.ts';
 import { bridge } from './world/bridge.ts';
+import { createSceneHost } from './world/sceneHost.ts';
+import { dropSession, setDefaultSessionHooks } from './world/sessionFlow.ts';
+import { setGameQuality } from './world/quality.ts';
 
 installGameQuality();
 // Hair, brows and lashes as a plain cut-out: the real-time frame is single-sampled (no dithered card edges).
@@ -27,13 +30,26 @@ installPresetLightSync();
 installViewStyle();
 installInput();
 // The shared screens' services on this runtime: the mixer's bus, the replay of the best hit (the session's timeline
-// sought back a little before it, played for 5.6 s), who is home (world/roam.ts).
+// sought back a little before it, played for 5.6 s), who is home (world/roam.ts); E2A: the scene host and the session
+// hooks for LA's director, the pause menu's hold and Save and quit, the volume and the quality (two levels: Low, and High
+// for Medium and High; the engine's adaptive ladder steps down further).
 bridge.set({
   audio: () => {
     const ctx = mixer.context();
     const out = mixer.output;
     return ctx && out ? { ctx, out } : null;
   },
+  createHost: (story) => createSceneHost(story),
+  setDefaultSessionHooks,
+  holdPlayback: (on) => {
+    const playing = playback.get().playing;
+    if (on && playing) playback.pause();
+    else if (!on) playback.play();
+    return playing;
+  },
+  dropSession,
+  setVolume: (v) => mixer.setVolume(v),
+  setQuality: (q) => setGameQuality(q === 'low' ? 'low' : 'high'),
   replay: (bestAt) => new Promise<void>((done) => {
     playback.seek(Math.max(0, bestAt - 1.3));
     playback.play();
