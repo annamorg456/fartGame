@@ -13,6 +13,8 @@ attribute vec4 iBirth;   // xyz start, w birth time
 attribute vec4 iVel;     // xyz velocity, w life (s)
 attribute vec4 iColor;   // rgb, a: size
 uniform float time;
+/** The faces nearby (his and hers): a puff fades out where it reaches one (no flat sprite cutting through a head). */
+uniform vec3 heads[ 2 ];
 varying vec2 vUv;
 varying vec4 vColor;
 varying float vAlpha;
@@ -29,7 +31,9 @@ void main() {
 	mv.xy += position.xy * size;
 	gl_Position = projectionMatrix * mv;
 	vColor = iColor;
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) );
+	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
+	float dHead = min( distance( p, heads[ 0 ] ), distance( p, heads[ 1 ] ) );
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( 0.25, 0.9, -mv.z ) * smoothstep( 0.1, 0.38, dHead );
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -70,7 +74,7 @@ export class Clouds {
     geo.setAttribute('iVel', this.vel);
     geo.setAttribute('iColor', this.color);
     this.material = new ShaderMaterial({
-      name: 'cloud', uniforms: { time: { value: 0 }, opacity: { value: 0.32 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      name: 'cloud', uniforms: { time: { value: 0 }, opacity: { value: 0.32 }, heads: { value: [new Vector3(0, -50, 0), new Vector3(0, -50, 0)] } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
       transparent: true, depthWrite: false, blending: NormalBlending,
     });
     this.mesh = new InstancedMesh(geo, this.material, MAX);
@@ -97,6 +101,15 @@ export class Clouds {
     this.birth.needsUpdate = true;
     this.vel.needsUpdate = true;
     this.color.needsUpdate = true;
+  }
+
+  /** The faces puffs fade near (call every frame; null: none). */
+  setHeads(a: Vector3 | null, b: Vector3 | null): void {
+    const h = this.material.uniforms.heads!.value as Vector3[];
+    if (a) h[0]!.copy(a);
+    else h[0]!.set(0, -50, 0);
+    if (b) h[1]!.copy(b);
+    else h[1]!.set(0, -50, 0);
   }
 
   update(dt: number): void {

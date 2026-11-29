@@ -63,6 +63,8 @@ export class Renderer {
   private last = 0;
   private lastDrawn = 0;
   readonly stats: FrameStats = { calls: 0, triangles: 0, programs: 0, textureBytes: 0, geometryBytes: 0, frameMs: 0 };
+  /** `?benchSync` (the perf gate): wait for the GPU after every frame, so headless frame times are CPU + GPU (no run-ahead). */
+  private readonly sync = new URLSearchParams(window.location.search).has('benchSync');
 
   constructor(parent: HTMLElement) {
     this.canvas = document.createElement('canvas');
@@ -134,6 +136,7 @@ export class Renderer {
       this.post.material.uniforms.tDiffuse!.value = this.target.texture;
       this.gl.render(this.post.scene, this.post.camera);
     } else this.gl.render(scene, this.camera);
+    if (this.sync) this.gl.getContext().finish();
     this.stats.calls = info.render.calls;
     this.stats.triangles = info.render.triangles;
     this.stats.programs = info.programs?.length ?? 0;

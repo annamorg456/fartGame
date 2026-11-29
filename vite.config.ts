@@ -28,7 +28,8 @@ export default defineConfig({
   define: {
     __SS_WORK_DIR__: JSON.stringify(workDir ? workDir.replace(/\\/g, '/') : ''),
   },
-  // The game page (game.html).
+  // The game fork: the build holds both pages, the studio editor (index.html) and the game (game.html); GAME_ONLY=1
+  // (npm run game, tools/gameServe.mjs) builds the game page alone (E1: the game-only bundle).
   build: {
     rolldownOptions: {
       input: { game: join(root, 'game.html') },

@@ -16,6 +16,12 @@ import { sophieParts } from './cast.ts';
 
 export type FrameHook = (dt: number) => void;
 
+/** The people's light over the probe: the ambient share and the key's strength (x the room's baked mean light). */
+const AMBIENT = 1.6;
+const KEY = 2.2;
+const HEAD_A = new Vector3();
+const HEAD_B = new Vector3();
+
 /** A neutral studio light for the creator (no room): soft from above, a little from the front. */
 const STUDIO_SH: number[] = [2.4, 2.35, 2.3, 0.9, 0.88, 0.86, 0.35, 0.34, 0.33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.1, -0.1, -0.1];
 
@@ -62,6 +68,7 @@ export class LeanWorld {
       const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
       this.last = now;
       for (const h of this.hooks) h(dt);
+      this.clouds.setHeads(this.him?.eyePosition(HEAD_A) ?? null, this.sophie?.eyePosition(HEAD_B) ?? null);
       this.clouds.update(dt);
       this.updateLight();
       this.renderer.render(this.scene, now);
@@ -99,16 +106,21 @@ export class LeanWorld {
     const sh = room?.sh;
     for (let k = 0; k < 9; k++) {
       const v = LIGHT.sh.value[k]!;
-      if (sh) v.copy(sh[k]!);
+      if (sh) v.copy(sh[k]!).multiplyScalar(AMBIENT);
       else v.set(STUDIO_SH[k * 3]!, STUDIO_SH[k * 3 + 1]!, STUDIO_SH[k * 3 + 2]!);
     }
-    // The key: the probe's strongest direction (its L1 band), a modest share of its light, for shape and highlights.
+    // The key: from the probe's strongest direction (its L1 band) lifted toward the windows' height, as strong as the
+    // light on the room's surfaces (its baked mean): a single probe in the middle of a room sees mostly the dim floor and
+    // ceiling, so without it faces read several times darker than the walls beside them (and light skin read dark).
     const lum = (i: number): number => LIGHT.sh.value[i]!.x * 0.3 + LIGHT.sh.value[i]!.y * 0.59 + LIGHT.sh.value[i]!.z * 0.11;
     const dir = new Vector3(lum(3), lum(1), lum(2));
-    const len = dir.length();
-    if (len > 1e-4) LIGHT.keyDir.value.copy(dir.divideScalar(len));
-    const base = LIGHT.sh.value[0]!;
-    LIGHT.keyColor.value.setRGB(base.x * 0.9, base.y * 0.9, base.z * 0.9);
+    if (dir.length() > 1e-4) {
+      dir.normalize();
+      dir.y = Math.max(dir.y, 0.35);
+      LIGHT.keyDir.value.copy(dir.normalize());
+    }
+    const k = room ? room.lightMean * Math.PI * KEY : 0.9;
+    LIGHT.keyColor.value.setRGB(k, k * 0.96, k * 0.9);
   }
 
   /** Download and memory numbers for the perf gate. */

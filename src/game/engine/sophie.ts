@@ -39,6 +39,8 @@ export class LeanSophie {
   private eatLeft = 0;
   private readonly r: Rand;
   private wanted: ActivityId | null = null;
+  /** Seconds she has waited for him to clear her way. */
+  private blocked = 0;
 
   constructor(private readonly c: LeanCharacter, private readonly set: ClipSet, seed: number) {
     this.r = rand(seed ^ 0x3c6ef372);
@@ -129,8 +131,19 @@ export class LeanSophie {
         const dx = next.x - this.x;
         const dz = next.z - this.z;
         const d = Math.hypot(dx, dz);
-        // He is in the way: wait (she never walks through him).
-        if (Math.hypot(him.x - (this.x + (dx / (d || 1)) * 0.3), him.z - (this.z + (dz / (d || 1)) * 0.3)) < 0.45) break;
+        // He is in the way: she waits, then steps round him (a waypoint to the side away from him), and after 3 s
+        // walks on (a game never sticks on it).
+        if (this.blocked < 3 && Math.hypot(him.x - (this.x + (dx / (d || 1)) * 0.3), him.z - (this.z + (dz / (d || 1)) * 0.3)) < 0.45) {
+          this.blocked += dt;
+          if (this.blocked > 1 && this.blocked - dt <= 1) {
+            const side = (dx * (him.z - this.z) - dz * (him.x - this.x)) > 0 ? -1 : 1;
+            const px = this.x + (-dz / (d || 1)) * 0.55 * side;
+            const pz = this.z + (dx / (d || 1)) * 0.55 * side;
+            if (!nav || nav.walkable(px, pz)) this.path.unshift({ x: px, z: pz });
+          }
+          break;
+        }
+        this.blocked = 0;
         const want = Math.atan2(dx, dz);
         const turn = turnDelta(this.yaw, want);
         // Sharp corners are turned on the spot (no sliding feet).
