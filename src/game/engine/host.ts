@@ -20,11 +20,20 @@ export const leanHost: SceneHost = {
     const room = r ? leanWorld()?.house?.roomAt(r.player.x, r.player.z, r.level)?.id ?? null : null;
     return {
       time, day: Math.floor(time / 1440) + 1, weekday: Math.floor(time / 1440) % 7, timeOfDay: timeOfDay(time), chapter: 1, flags: [],
-      girls: GIRL_IDS.map((id) => ({
-        id, home: id === 'sophie', activity: id === 'sophie' ? (r?.sophie.activity ?? null) : null,
-        room: id === 'sophie' ? (ROOM_OF[r?.sophie.activity ?? ''] ?? null) : null,
-        gas: save?.girls[id].gas ?? 0, mood: save?.girls[id].mood ?? 50, flavour: save?.girls[id].flavour ?? null,
-      })),
+      // E2A: Sophie from her own day, the sister and the friends from the household.
+      girls: GIRL_IDS.map((id) => {
+        if (id === 'sophie') {
+          return {
+            id, home: true, activity: r?.sophie.activity ?? null, room: ROOM_OF[r?.sophie.activity ?? ''] ?? null,
+            gas: save?.girls[id].gas ?? 0, mood: save?.girls[id].mood ?? 50, flavour: save?.girls[id].flavour ?? null,
+          };
+        }
+        const g = r?.girls.here(id) ?? null;
+        return {
+          id, home: !!g, activity: g?.activity ?? null, room: g ? leanWorld()?.house?.roomAt(g.x, g.z, 0)?.id ?? null : null,
+          gas: save?.girls[id].gas ?? 0, mood: save?.girls[id].mood ?? 50, flavour: save?.girls[id].flavour ?? null,
+        };
+      }),
       him: { room, meter: save?.meter ?? 0, asleep: false },
     };
   },

@@ -4,7 +4,7 @@
 // with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
 import {
   AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
-  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial,
+  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
@@ -62,6 +62,8 @@ export class LeanCharacter {
   private skeleton: Skeleton | null = null;
   private action: AnimationAction | null = null;
   private clip: AnimationClip | null = null;
+  /** The playing clip places the character itself (a `__group` track: seated activities, transitions, scene clips). */
+  private clipPlaced = false;
   private readonly morphMeshes: SkinnedMesh[] = [];
   private faces: FaceEnvelope[] = [];
   private faceClock = 0;
@@ -180,6 +182,7 @@ export class LeanCharacter {
     else if (this.action && this.action !== next) this.action.stop();
     this.action = next;
     this.clip = clip;
+    this.clipPlaced = placesItself(clip);
     return next;
   }
 
@@ -192,6 +195,7 @@ export class LeanCharacter {
       this.action.clampWhenFinished = true;
       this.action.play();
       this.clip = clip;
+      this.clipPlaced = placesItself(clip);
     }
     this.action.time = Math.min(time, clip.duration);
     this.action.paused = false;
@@ -200,6 +204,24 @@ export class LeanCharacter {
 
   get playing(): AnimationClip | null {
     return this.clip;
+  }
+
+  /** The playing clip places the character in the world itself (its `__group` track); otherwise the game does. */
+  get placed(): boolean {
+    return this.clipPlaced;
+  }
+
+  /** A clip played once (`loop: false`) has reached its end (it holds its last frame). */
+  get finished(): boolean {
+    const a = this.action;
+    return !!a && !!this.clip && a.loop === LoopOnce && a.time >= this.clip.duration - 1e-3;
+  }
+
+  /** Every texture this character draws with (uploaded ahead of time when she comes in: no hitch on screen). */
+  textures(): Texture[] {
+    const out: Texture[] = [];
+    for (const m of this.materials) for (const u of Object.values(m.uniforms)) if ((u.value as Texture | null)?.isTexture) out.push(u.value as Texture);
+    return out;
   }
 
   /** Face envelopes from now on (seconds from now). */
@@ -276,6 +298,9 @@ export class LeanCharacter {
     this.shadow.visible = on;
   }
 }
+
+/** Whether a clip places the character itself (a `__group` track). */
+const placesItself = (clip: AnimationClip): boolean => clip.tracks.some((t) => t.name.startsWith('__group.'));
 
 /** The studio's face presets (timeline blocks) as the baked expression targets. */
 const EXPR_OF: Record<string, string> = {

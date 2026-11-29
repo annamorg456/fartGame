@@ -13,12 +13,13 @@ import { setPlaySettings } from '../world/playSettings.ts';
 import { audioBus, setVolume } from './audio.ts';
 import { afterFrame, installLeanDevHooks } from './devHooks.ts';
 import { LeanApp } from './LeanApp.tsx';
-import { replayBest } from './flow.ts';
+import { replayBest, roamNow } from './flow.ts';
 import { saveTier } from './quality.ts';
 import { leanWorld } from './world.ts';
 
 installInput();
-bridge.set({ home: () => ['sophie'], audio: () => audioBus(), replay: () => replayBest() });
+// Who is home (E2A): Sophie and the household's girls in the house now (the HUD, the fridge's "for whom").
+bridge.set({ home: () => ['sophie', ...(roamNow()?.girls.present().map((g) => g.id) ?? [])], audio: () => audioBus(), replay: () => replayBest() });
 
 // The settings the lean runtime reads (the studio runtime's are in ui/logic/adapters.ts). Scripted browsers start with
 // the story's events and hints off (LA D13), as on the studio runtime.

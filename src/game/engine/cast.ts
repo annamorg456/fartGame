@@ -3,7 +3,9 @@
 // Dressed and Underwear; Bare falls back to Underwear (E2 bakes Bare with its camera guard). Pure lookups.
 import type { GamePack, GirlPack, HimPack } from './assets.ts';
 import type { CharacterParts } from './character.ts';
+import type { GirlId } from '../core/contracts.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { effectiveDress, type Stage } from '../core/dress.ts';
 
 export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
@@ -14,6 +16,24 @@ export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'r
   const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
   return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
 }
+
+/**
+ * Any girl's parts (E2A: the household) for a dress level on a stage. The sister is always dressed (data/girlLooks.ts
+ * alwaysDressed; never Bare, never in a session). A level without its parts falls back toward more covered.
+ */
+export function girlParts(pack: GamePack, id: GirlId, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
+  const s = pack.chars?.[id] as GirlPack | undefined;
+  if (!s) throw new Error(`${id} is not baked (npm run pipeline -- game-pack chars --only ${id})`);
+  const worn = GIRL_LOOKS[id].alwaysDressed ? 'dressed' : effectiveDress(dress, stage);
+  const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
+}
+
+/** Whether a girl is baked (her character parts in the pack). */
+export const girlBaked = (pack: GamePack, id: GirlId): boolean => !!pack.chars?.[id];
+
+/** A girl's roam clip set: Sophie's own (E1's names), the others' (E2A: animRoam.ts's `act:`, `sit:`, `rise:` clips). */
+export const roamSetOf = (id: GirlId): string => `roam-${id}`;
 
 const FACES = 4;
 
@@ -44,5 +64,5 @@ export const himSets = (look: HisLook): { roam: string; cut: string; session: st
  */
 export const sessionSet = (look: HisLook, place: string): string => (place === 'kitchen' ? `session-kitchen-${look.body}` : `session-${look.body}`);
 
-/** Whether her Bare outfit is baked (going bare in a session needs it: W6, docs/GAME_FEEDBACK.md 7). */
-export const bareBaked = (pack: GamePack): boolean => !!(pack.chars?.sophie as GirlPack | undefined)?.clothes.bare;
+/** Whether her Bare outfit is baked (going bare in a session needs it: W6, docs/GAME_FEEDBACK.md 7); E2A: any girl's. */
+export const bareBaked = (pack: GamePack, id: GirlId = 'sophie'): boolean => !!(pack.chars?.[id] as GirlPack | undefined)?.clothes.bare;

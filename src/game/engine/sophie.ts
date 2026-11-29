@@ -9,6 +9,7 @@ import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { NavGrid, Point } from '../core/nav.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { ACTIVITY_RULES, GIRL_LIKES, isWeekend } from '../core/schedule.ts';
+import { ACTIVITIES } from '../data/activities.ts';
 import { turnDelta } from '../world/player.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
@@ -34,6 +35,9 @@ interface Stand {
 
 const UP = new Vector3(0, 1, 0);
 
+/** Her activities' spots (roam-sophie bakes each at its first spot: anims.ts bakeRoam). */
+const spotKeyOf = (a: ActivityId): string => ACTIVITIES[a].spots[0]?.key ?? a;
+
 const hourOf = (time: number): number => Math.floor((((time % 1440) + 1440) % 1440) / 60);
 
 export class LeanSophie {
@@ -54,6 +58,8 @@ export class LeanSophie {
   held = false;
   /** The last clip made by heldClip (its cached action is dropped when the next one is made). */
   private lastHeld: AnimationClip | null = null;
+  /** E2A: a spot another girl holds (Sophie picks another activity rather than share it). */
+  spotTaken: ((spotKey: string) => boolean) | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
   private stand: { phase: 'rise' | 'turn' | 'hold'; t: number; face: number; ready: (() => void) | null } | null = null;
 
@@ -93,7 +99,7 @@ export class LeanSophie {
   private pick(time: number): ActivityId {
     const h = hourOf(time);
     const weekend = isWeekend(time);
-    const rows = STAGED.map((id) => [id, id === this.activity ? 0 : ACTIVITY_RULES[id].weight(h, weekend) * (GIRL_LIKES.sophie[id] ?? 1)] as const);
+    const rows = STAGED.map((id) => [id, id === this.activity || this.spotTaken?.(spotKeyOf(id)) ? 0 : ACTIVITY_RULES[id].weight(h, weekend) * (GIRL_LIKES.sophie[id] ?? 1)] as const);
     const total = rows.reduce((s, [, w]) => s + w, 0);
     let x = this.r() * (total || 1);
     for (const [id, w] of rows) {
@@ -250,6 +256,11 @@ export class LeanSophie {
       this.c.group.position.set(this.x, 0, this.z);
       this.c.group.rotation.set(0, this.yaw, 0);
     }
+  }
+
+  /** The spot she holds or walks to (its key in data/activities.ts: the other girls keep off it). */
+  get spotKey(): string | null {
+    return spotKeyOf(this.mode === 'walking' || this.mode === 'turning' ? (this.wanted ?? this.activity) : this.activity);
   }
 
   /** Whether her activity is a seated one (the couch). */

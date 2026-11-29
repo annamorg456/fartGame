@@ -158,6 +158,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     him.setVisible(true);
     roam = new LeanRoam(w, him, himSet, save);
     roam.onSniff = () => void startSniff();
+    // E2A: the sister and any friend whose visit is on, settled into their activities (loaded behind the loading screen).
+    await roam.girls.household.settleAll(save.time).catch((e: unknown) => console.warn('household', e));
     // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
     roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
     roam.frame(0);
@@ -205,6 +207,7 @@ function resumeRoam(at: { x: number; z: number; yaw: number }, activity?: 'tv' |
     if (free) at = { ...at, x: free.x, z: free.z };
   }
   roam.resume(at);
+  roam.girls.household.thaw();
   roam.active = true;
   setHook((dt) => roam?.frame(dt));
   game.set({ phase: 'roam', camMode: 'third', prompt: null });
@@ -226,6 +229,11 @@ export async function startSniff(): Promise<void> {
   const w = leanWorld();
   const save = game.get().save;
   if (!w || !roam || !save || !roam.lastFart) return;
+  // E2A: another girl's Sniff (her own baked part); until it is baked, she shrugs it off.
+  if (roam.lastFart.girl && roam.lastFart.girl !== 'sophie') {
+    game.toast('She shrugs it off.');
+    return;
+  }
   try {
     const set = await clipSet(himSets(save.him).cut);
     const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
@@ -237,6 +245,7 @@ export async function startSniff(): Promise<void> {
     // "Want more?" may start the session where they are: its set loads while the cut scene plays.
     void clipSet(sessionSet(save.him, floorPlaceOfRoom(room))).catch(() => undefined);
     roam.active = false;
+    roam.girls.household.freeze();
     player = new ScenePlayer(w, w.him!, w.sophie!);
     w.him!.setVisible(true);
     w.sophie!.setVisible(true);
@@ -314,6 +323,7 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       }
       try {
         roam.active = false;
+        roam.girls.household.freeze();
         const pack = await loadPack();
         const pos = leanPosition(req.position);
         const [set] = await Promise.all([
