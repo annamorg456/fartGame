@@ -68,6 +68,25 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       roam.sophie.place('cook', t, 180);
       fartSoon();
       break;
+    // E2A: two girls taking turns (Sophie first, Kiki watching from the couch, then they swap: engine/sessionTurns.ts).
+    case 'two_girls':
+      game.patchSave((s) => withGirl(s, 'kiki', (g) => ({ ...g, gas: choice.gas })));
+      void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie', 'kiki'], room: 'living' });
+      break;
+    // E2A: the friends in the house, loaded, at their activities (the household's own days from here).
+    case 'friends_over': {
+      game.patchSave((s) => ['kiki', 'elena', 'maya'].reduce((v, id) => withGirl(v, id as 'kiki', (g) => ({ ...g, gas: choice.gas })), s));
+      const h = roam.girls.household;
+      const w = (): ReturnType<typeof h.world> => h.world();
+      const spots: Array<['kiki' | 'elena' | 'maya', 'tv' | 'wash_up' | 'read' | 'window']> = [['kiki', 'tv'], ['elena', 'wash_up'], ['maya', 'window']];
+      for (const [id, activity] of spots) {
+        void h.ensure(id).then((g) => {
+          if (g && !g.present) g.settle(w(), activity, t + 120);
+        });
+      }
+      game.toast('Your friends are over. Talk to them (E), feed them, sniff (F).', 4.5);
+      break;
+    }
     default:
       game.toast('Free roam: she starts with the gas you set. Hold T to fast-forward.', 4);
       break;

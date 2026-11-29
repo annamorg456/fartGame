@@ -13,12 +13,28 @@ import { setPlaySettings } from '../world/playSettings.ts';
 import { audioBus, setVolume } from './audio.ts';
 import { afterFrame, installLeanDevHooks } from './devHooks.ts';
 import { LeanApp } from './LeanApp.tsx';
-import { replayBest } from './flow.ts';
+import { abortSession, replayBest, roamNow, setDefaultHooks } from './flow.ts';
+import { createLeanHost } from './host.ts';
 import { saveTier } from './quality.ts';
 import { leanWorld } from './world.ts';
 
 installInput();
-bridge.set({ home: () => ['sophie'], audio: () => audioBus(), replay: () => replayBest() });
+// Who is home (E2A): Sophie and the household's girls in the house now (the HUD, the fridge's "for whom").
+bridge.set({ home: () => ['sophie', ...(roamNow()?.girls.present().map((g) => g.id) ?? [])], audio: () => audioBus(), replay: () => replayBest() });
+// E2A: lane LA's runtime on this page (ui/logic/runtime.ts, installed by LeanApp): the director's host, the sessions'
+// default hooks, the request screens' hold (the world holds through the store's pause), Save and quit, the volume and
+// the quality.
+bridge.set({
+  createHost: (story) => createLeanHost(story),
+  setDefaultSessionHooks: setDefaultHooks,
+  holdPlayback: () => false,
+  dropSession: abortSession,
+  setVolume,
+  setQuality: (q) => {
+    leanWorld()?.renderer.setTier(q);
+    saveTier(q);
+  },
+});
 
 // The settings the lean runtime reads (the studio runtime's are in ui/logic/adapters.ts). Scripted browsers start with
 // the story's events and hints off (LA D13), as on the studio runtime.

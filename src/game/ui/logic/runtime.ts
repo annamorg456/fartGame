@@ -15,8 +15,7 @@ import { loadProgress, writeProgress } from '../../world/progressSlot.ts';
 import { withGirl } from '../../core/gas.ts';
 import { onWorldEvent } from '../../world/events.ts';
 import { playSettings, setPlaySettings } from '../../world/playSettings.ts';
-import { createSceneHost, type GameSceneHost } from '../../world/sceneHost.ts';
-import { setDefaultSessionHooks } from '../../world/sessionFlow.ts';
+import { bridge, type GameSceneHost } from '../../world/bridge.ts';
 import { game, useGame } from '../../world/store.ts';
 import { runDuel, runRated, runRequest } from '../requests/run.ts';
 import { installAdapters } from './adapters.ts';
@@ -31,8 +30,12 @@ let loadedSeed: number | null = null;
 export const logicDirector = (): WorldDirector | null => director;
 export const logicHost = (): SceneHost | null => host;
 
+/** Free play and the tutorial count for nothing and run no director (the user: free play "gives no progress"). */
+const quiet = (): boolean => !!game.get().freePlay || !!game.get().tutorial;
+
 /** Counts a game event for the story. */
 export function noteForStory(ev: StoryEvent): void {
+  if (quiet()) return;
   logic.patchProgress((p) => noteStory(p, ev));
 }
 
@@ -86,7 +89,10 @@ async function playStory(id: string): Promise<void> {
 
 function makeDirector(save: SaveState, p: Progress): void {
   director?.stop();
-  const h = createSceneHost({ chapter: () => logic.get().progress?.chapter ?? 1, flags: () => logic.get().progress?.flags ?? [] });
+  // The running runtime's host (the studio's world/sceneHost.ts or the lean engine's: world/bridge.ts).
+  const create = bridge.get().createHost;
+  if (!create) return;
+  const h = create({ chapter: () => logic.get().progress?.chapter ?? 1, flags: () => logic.get().progress?.flags ?? [] });
   host = h;
   gameHost = h;
   director = new WorldDirector({
@@ -140,11 +146,23 @@ function diffStats(prev: SaveState, next: SaveState): void {
   if (Math.floor(next.time / 1440) > Math.floor(prev.time / 1440)) noteForStory({ kind: 'day' });
 }
 
-/** Installs LA's runtime (once per page); returns the uninstall. */
-export function installLogic(): () => void {
+/**
+ * Installs LA's runtime (once per page); returns the uninstall. `keys`: the runtime's own Esc and settings handling (the
+ * studio's); the lean page has its own (engine/boot.tsx, ui/menus/LeanPause.tsx) and takes only the phone key.
+ */
+export function installLogic(o: { keys?: boolean } = {}): () => void {
   const offs: Array<() => void> = [];
   offs.push(useGame.subscribe((s, prev) => {
     const save = s.save;
+    // E2A: free play and the tutorial (the lean page) get no director and no story.
+    if (quiet()) {
+      if (director) {
+        director.stop();
+        director = null;
+        loadedSeed = null;
+      }
+      return;
+    }
     if (save && save.seed !== loadedSeed && (s.phase === 'roam' || s.phase === 'loading')) void onSave(save);
     if (save && prev.save && save.seed === prev.save.seed && save !== prev.save) diffStats(prev.save, save);
     if (s.camMode === 'pov' && prev.camMode !== 'pov') noteForStory({ kind: 'pov' });
@@ -183,9 +201,9 @@ export function installLogic(): () => void {
     else noteForStory({ kind: 'session', outcome: e.outcome, situation: e.situation, position: e.position, girls: e.girls, also: e.positions });
   }));
   // Every session gets the escalation questions (the ones the world starts too: "want more?" after a sniff).
-  setDefaultSessionHooks((req) => (host ? hooksFor(req, host.view()) : {}));
-  offs.push(() => setDefaultSessionHooks(null));
-  offs.push(installAdapters());
+  bridge.get().setDefaultSessionHooks((req) => (host ? hooksFor(req, host.view()) : {}));
+  offs.push(() => bridge.get().setDefaultSessionHooks(null));
+  offs.push(installAdapters({ keys: o.keys ?? true }));
   offs.push(installHints());
   return () => {
     for (const off of offs) off();

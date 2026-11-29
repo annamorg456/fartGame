@@ -101,7 +101,8 @@ export interface SoundPack {
 export interface GamePack {
   version: number;
   house?: Record<string, HousePack>;
-  chars?: { sophie?: GirlPack; him?: HimPack };
+  /** E2A: every girl (Sophie, Kiki, Elena, Maya, the sister) by id, and him. */
+  chars?: { sophie?: GirlPack; him?: HimPack } & Partial<Record<'chiara' | 'kiki' | 'elena' | 'maya', GirlPack>>;
   anims?: Record<string, unknown>;
   sounds?: Record<string, string[]>;
   cameras?: Record<string, unknown>;

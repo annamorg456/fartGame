@@ -10,9 +10,10 @@
 // room is drawn, seen down the stairwell), she does not fart and there is nothing to say to her.
 import { Vector3 } from 'three';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
+import type { FartGirlId, GirlId } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
 import { afterRoamFart, rollFart } from '../core/farts.ts';
-import { advance, feed, restock, withGirl } from '../core/gas.ts';
+import { advance, restock, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
@@ -28,11 +29,13 @@ import { input } from '../world/input.ts';
 import { IDLE_CLIP, Player, SNEAK_CLIP } from '../world/player.ts';
 import { playSettings } from '../world/playSettings.ts';
 import { game } from '../world/store.ts';
-import { lineFor, setTalkFartHook, talkTo } from '../world/talk.ts';
+import { setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
 import { playFart } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
+import type { LeanGirl } from './girl.ts';
+import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
 import { LeanSophie } from './sophie.ts';
 import { StairsTransit } from './stairs.ts';
 import type { LeanWorld } from './world.ts';
@@ -61,6 +64,10 @@ const NEAR_STAIRS: ReadonlySet<string> = new Set(['corridor', 'entrance']);
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 export interface LastFart {
+  /** E2A: who farted (Sophie when missing). */
+  girl?: FartGirlId;
+  /** Her spot's key (data/activities.ts), when she was at one. */
+  spot?: string | null;
   /** She had got up from her seat for it (the Sniff cut scene's standing couch staging). */
   stood?: boolean;
   at: number;
@@ -74,6 +81,8 @@ export class LeanRoam {
   readonly player: Player;
   readonly camera: GameCamera;
   readonly sophie: LeanSophie;
+  /** E2A: the sister and the friends (engine/household.ts through roamGirls.ts). */
+  readonly girls: RoamGirls;
   private carry = 0;
   private sniffLeft = 0;
   private lastFartTime = -999;
@@ -102,13 +111,19 @@ export class LeanRoam {
     this.sophie = new LeanSophie(w.sophie!, w.sophieSet!, save.seed);
     this.r = rand(save.seed ^ 0x5bd1e995);
     this.sophie.place('cook', save.time);
+    this.girls = new RoamGirls(w, {
+      time: () => game.get().save?.time ?? 0,
+      him: () => ({ x: this.player.x, z: this.player.z }),
+      sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey }),
+    }, save.seed);
+    this.sophie.spotTaken = (key) => this.girls.household.taken(key);
     this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);
     // A new game or Continue starts on the ground floor (the house may still show the upper floor from before).
     w.house?.setLevel(0);
     him.floorY = 0;
     him.play(clipOf(himSet, 'idle'), { fade: 0 });
     // The end of a talk with gas (world/talk.ts): she gets up, turns her back to him and farts.
-    setTalkFartHook((girl) => girl === 'sophie' && this.talkFart());
+    setTalkFartHook((girl) => (girl === 'sophie' ? this.talkFart() : this.talkFartBy(girl)));
     // The HUD's "Wait for gas" (the user: "there are times where i just wait for sophie or others to get gas").
     setWaitHook(() => this.waitForGas());
   }
@@ -139,16 +154,15 @@ export class LeanRoam {
   }
 
   /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound). */
-  private keepPuffing(seconds: number, kind: string): void {
+  private keepPuffing(seconds: number, kind: string, src: FartSource): void {
     // Through the sound, then a thinner trail from her hips while his Sniff prompt lasts (GAME_FEEDBACK 4).
     const puffs = Math.floor(Math.max(0, Math.max(seconds, SNIFF_WINDOW - 1) - 0.4) / PUFF_EVERY);
     for (let i = 1; i <= puffs; i++) {
       const t = 0.35 + i * PUFF_EVERY;
       window.setTimeout(() => {
-        const w = this.w.sophie;
-        if (!w || !this.active || game.get().phase !== 'roam') return;
+        if (!src.c.group.visible || !this.active || game.get().phase !== 'roam') return;
         if (t > seconds && game.get().prompt?.kind !== 'sniff') return;
-        this.w.clouds.burst(w.hipsPosition(new Vector3()), this.sophie.back(new Vector3()), kind, t > seconds ? 0.3 : 0.55, 0);
+        this.w.clouds.burst(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind, t > seconds ? 0.3 : 0.55, 0);
       }, t * 1000);
     }
   }
@@ -197,7 +211,7 @@ export class LeanRoam {
     const floorY = LEVEL_Y[this.level];
     const downstairs = this.level === 0;
     const speedOf = (clip: string): number => (this.himSet.meta[this.clipFor(clip)]?.speed as number | undefined) ?? 1.4;
-    const others = downstairs ? [{ x: this.sophie.x, z: this.sophie.z }] : [];
+    const others = downstairs ? [{ x: this.sophie.x, z: this.sophie.z }, ...this.girls.others()] : [];
     const changed = p.update(dt, { forward, right, sneak, camYaw: this.camera.yaw }, house.navOf(this.level), speedOf, this.camera.mode === 'pov', others);
     if (changed) this.him.play(clipOf(this.himSet, this.clipFor(p.clip)), { fade: 0.2, speed: p.rate });
     this.him.group.position.set(p.x, floorY, p.z);
@@ -205,15 +219,17 @@ export class LeanRoam {
     this.him.group.rotation.set(0, p.yaw, 0);
     this.him.setVisible(this.camera.mode !== 'pov');
     this.clock(dt);
-    this.sophie.held = !!game.get().dialog || game.get().prompt?.kind === 'sniff';
+    const held = !!game.get().dialog || game.get().prompt?.kind === 'sniff';
+    this.sophie.held = held;
     // Her walks are on the ground floor: upstairs he is never in her way.
     this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, downstairs ? { x: p.x, z: p.z } : { x: 1e4, z: 1e4 });
+    this.girls.tick(dt, () => held);
     this.him.update(dt);
     this.w.sophie!.update(dt);
     this.camera.apply(this.w.camera, dt, {
       x: p.x, z: p.z, moving: p.moving, eye: this.him.eyePosition(this.eye),
       collide: (from, to) => house.clearDistance(from, to),
-      bodies: downstairs ? [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }] : [],
+      bodies: downstairs ? [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }, ...this.girls.bodies()] : [],
       rooms: house.rects, floorY, ceiling: CEILING, room: (at) => house.roomAround(at, LENS_ROOM),
     });
     // Only the rooms the lens sees through the openings are drawn (a view across the house drew every room).
@@ -221,6 +237,7 @@ export class LeanRoam {
     // A girl the lens is inside of (right behind him) is hidden for those frames; upstairs she shows only when her room
     // is drawn (seen down the stairwell).
     this.w.sophie!.setVisible(downstairs ? !this.camera.blocking.includes('sophie') : !!house.roomAt(this.sophie.x, this.sophie.z, 0)?.object.visible);
+    this.girls.visibility(downstairs, this.camera.blocking, (x, z) => !!house.roomAt(x, z, 0)?.object.visible);
     this.w.focus.set(p.x, floorY + 1, p.z);
     this.interact();
     input.endFrame();
@@ -251,8 +268,12 @@ export class LeanRoam {
   private maybeFart(minutes: number): void {
     const save = game.get().save;
     // Upstairs (or on the stairs) he would neither see nor smell it: she keeps her gas for later.
-    if (!save || this.calm || this.level !== 0 || this.stairs.busy || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
-    if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
+    if (!save || this.calm || this.level !== 0 || this.stairs.busy || game.get().prompt?.kind === 'sniff') return;
+    if (this.sophie.mode !== 'doing' || !rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) {
+      // The other girls in the house (E2A): one of them may let one go instead.
+      this.girls.roll(minutes, (g, zone) => this.fartGirl(g, zone));
+      return;
+    }
     // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
     if (this.sophie.seated) {
       this.lastFartTime = save.time;
@@ -269,21 +290,57 @@ export class LeanRoam {
     return true;
   }
 
+  /** The end of a talk with another girl (E2A): she gets up (from a seat), turns and farts; false for the sister. */
+  private talkFartBy(id: GirlId): boolean {
+    const g = this.girls.here(id);
+    const save = game.get().save;
+    if (!g || !save || id === 'chiara') return false;
+    const zone: HitZone = save.girls[id].gas >= 60 ? 'strong' : 'normal';
+    if (!this.fartGirl(g, zone)) {
+      const src = this.girls.source(g);
+      if (src) this.release(src, zone);
+    }
+    return true;
+  }
+
+  /** Another girl farts (E2A): seated, she gets up first and turns to her seat; then the cloud, the sound, the prompt. */
+  fartGirl(g: LeanGirl, zone: HitZone): boolean {
+    return g.fartStanding(() => {
+      const src = this.girls.source(g);
+      if (src) this.release(src, zone);
+    });
+  }
+
+  /** Sophie as a fart source (her hips, her back, her activity's spot). */
+  private sophieSource(): FartSource {
+    return {
+      id: 'sophie', c: this.w.sophie!, back: (out) => this.sophie.back(out), activity: this.sophie.activity, spot: this.sophie.spotKey,
+      x: this.sophie.x, z: this.sophie.z, yaw: this.sophie.yaw, stood: this.sophie.mode === 'standing',
+    };
+  }
+
   /** Sophie farts now: the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
   fart(zone: HitZone = 'normal'): void {
+    if (!this.w.sophie) return;
+    this.release(this.sophieSource(), zone);
+  }
+
+  /** A girl's fart (Sophie, or E2A another): the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
+  release(src: FartSource, zone: HitZone = 'normal'): void {
     const save = game.get().save;
     // Upstairs, or on the stairs (the fade): nothing he could see or smell.
     if (!save || this.level !== 0 || this.stairs.busy) return;
-    this.lastFartTime = save.time;
-    const kind = kindFor(zone, save.girls.sophie.flavour, this.r);
+    if (src.id === 'sophie') this.lastFartTime = save.time;
+    else this.girls.noteFart(src.id, save.time);
+    const kind = kindFor(zone, save.girls[src.id].flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
-    const hips = this.w.sophie!.hipsPosition(new Vector3());
-    this.w.clouds.burst(hips, this.sophie.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
+    const hips = src.c.hipsPosition(new Vector3());
+    this.w.clouds.burst(hips, src.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
     // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.
-    void playFart(kind === 'long' || kind === 'deadly', run, 0.35).then((seconds) => this.keepPuffing(seconds, kind));
-    this.w.sophie!.addFaces([{ expr: 'expr_smirk', start: 0.75, length: 2.6, weight: 0.75 }]);
-    game.patchSave((s) => withGirl(s, 'sophie', afterRoamFart));
-    this.lastFart = { at: performance.now() / 1000, activity: this.sophie.activity, x: this.sophie.x, z: this.sophie.z, yaw: this.sophie.yaw, stood: this.sophie.mode === 'standing' };
+    void playFart(kind === 'long' || kind === 'deadly', run, 0.35).then((seconds) => this.keepPuffing(seconds, kind, src));
+    src.c.addFaces([{ expr: 'expr_smirk', start: 0.75, length: 2.6, weight: 0.75 }]);
+    game.patchSave((s) => withGirl(s, src.id, afterRoamFart));
+    this.lastFart = { girl: src.id, spot: src.spot, at: performance.now() / 1000, activity: src.activity, x: src.x, z: src.z, yaw: src.yaw, stood: src.stood };
     this.sniffLeft = SNIFF_WINDOW;
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }
@@ -299,9 +356,15 @@ export class LeanRoam {
       this.onSniff?.();
       return;
     }
-    const her = this.sophie;
     const downstairs = this.level === 0;
-    const nearHer = downstairs && (her.mode === 'doing' || her.mode === 'eating') ? Math.hypot(p.x - her.x, p.z - her.z) < NEAR_HER : false;
+    // Who E reaches: Sophie, or (E2A) another girl in the house, whichever he faces more.
+    const sophieNear = downstairs && (this.sophie.mode === 'doing' || this.sophie.mode === 'eating') && Math.hypot(p.x - this.sophie.x, p.z - this.sophie.z) < NEAR_HER;
+    const other = downstairs ? this.girls.nearest(p, NEAR_HER) : null;
+    const target: { id: GirlId; x: number; z: number } | null = sophieNear && (!other || reachScore(p, this.sophie) < reachScore(p, other))
+      ? { id: 'sophie', x: this.sophie.x, z: this.sophie.z } : other ? { id: other.id, x: other.x, z: other.z } : null;
+    const her = target ?? this.sophie;
+    const nearHer = !!target;
+    const name = GIRLS[target?.id ?? 'sophie'].name;
     const toFridge = Math.hypot(p.x - FRIDGE.x, p.z - FRIDGE.z);
     const nearFridge = downstairs && toFridge < NEAR_FRIDGE && (!nearHer || reachScore(p, FRIDGE) < reachScore(p, her));
     // The stairs, unless she or the fridge is the nearer thing he faces.
@@ -309,9 +372,9 @@ export class LeanRoam {
     if (stairs && (nearHer || nearFridge) && reachScore(p, stairs.target) >= reachScore(p, nearHer ? her : FRIDGE)) stairs = null;
     let label: string | null = null;
     if (stairs) label = stairs.label;
-    else if (nearHer && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to Sophie`;
+    else if (nearHer && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to ${name}`;
     else if (nearFridge) label = 'Open the fridge';
-    else if (nearHer) label = 'Talk to Sophie';
+    else if (nearHer) label = `Talk to ${name}`;
     // W4's spots (the bed at bedtime) are on the ground floor.
     const spot = label || !downstairs ? null : this.spots.reduce<ReturnType<LeanRoam['spots'][number]>>((found, f) => found ?? f(p, g.save?.time ?? 0), null);
     if (spot) label = spot.label;
@@ -324,29 +387,14 @@ export class LeanRoam {
     else if (spot) {
       game.set({ prompt: null });
       spot.use();
-    } else if (nearHer && g.carrying) this.give(g.carrying);
+    } else if (nearHer && g.carrying) this.give(g.carrying, target?.id ?? 'sophie');
     else if (nearFridge) game.set({ fridgeOpen: true, prompt: null });
-    else if (nearHer) talkTo('sophie');
+    else if (nearHer) talkTo(target?.id ?? 'sophie');
   }
 
-  private give(food: NonNullable<ReturnType<typeof game.get>['carrying']>): void {
-    const save = game.get().save;
-    if (!save) return;
-    const result = feed(save, food, GIRLS.sophie.taste, 'sophie');
-    if (!result.ok) {
-      game.set({ save: result.save });
-      if (result.reason === 'refused') {
-        const text = lineFor('refused', 'sophie', `${FOODS[food].name}? No way. Not even for you.`, { food: FOODS[food].name.toLowerCase() });
-        game.set({ dialog: { speaker: 'Sophie', text, choices: [{ id: 'ok', label: 'Fair enough.' }], onPick: () => undefined } });
-      } else game.set({ carrying: null });
-      return;
-    }
-    game.set({ save: result.save, carrying: null, prompt: null });
-    const f = FOODS[food];
-    const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
-    const said = lineFor(result.favourite ? 'fed_favourite' : 'fed', 'sophie', 'Thanks.', { food: f.name });
-    game.toast(`Sophie: "${said}" (+${f.gas} gas in ${hours}${result.favourite ? ', her favourite' : ''})`, 4.5);
-    this.sophie.eat(EAT_SECONDS);
+  /** E with the food near a girl (roamGirls.ts giveFood): she eats it, or says no. */
+  private give(food: NonNullable<ReturnType<typeof game.get>['carrying']>, id: GirlId = 'sophie'): void {
+    giveFood(food, id, (girl) => (girl === 'sophie' ? this.sophie.eat(EAT_SECONDS) : this.girls.here(girl)?.eat(EAT_SECONDS)));
   }
 
   /** A storey's rooms (loaded in the background; its textures go to the GPU as they come). */

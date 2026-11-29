@@ -9,7 +9,7 @@
 // the floor face-sit), hides or lifts the baked pieces the position names, and free roam picks up at the set's place;
 // her seated offers in free roam (seatedOffers.ts) start them.
 import { Vector3 } from 'three';
-import type { RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
+import type { FartGirlId, GirlId, RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
@@ -19,12 +19,13 @@ import { writeSlot } from '../world/saveSlot.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
+import { GIRLS } from '../data/girls.ts';
 import { loadPack } from './assets.ts';
 import { preloadSounds } from './audio.ts';
 import { floorPlaceOfRoom } from '../scene/stages/floorPlaces.ts';
-import { preloadBare } from './bareQuestion.ts';
+import { preloadBare, setBareRider } from './bareQuestion.ts';
 import { bedSpot } from './bedtime.ts';
-import { bareBaked, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
+import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
@@ -33,8 +34,8 @@ import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
 import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
-import { STAGED } from './sophie.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
+import { type Bench, makeBench } from './sessionTurns.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
@@ -42,13 +43,20 @@ let player: ScenePlayer | null = null;
 let run: LeanSessionRun | null = null;
 let hook: FrameHook | null = null;
 let himKey = '';
-let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId } | null = null;
+let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId; girl: FartGirlId } | null = null;
+/** E2A: the girl on him in this session when she is not Sophie (her character back in her roam dress after). */
+let rider: { id: GirlId; c: LeanCharacter } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
 /** W4: what the session's position set up in the house (undone at its end) and where free roam picks up. */
 let stage: PositionStage | null = null;
 let sessionAfter: AfterSession | null = null;
 let offersOn = false;
+/** E2A: every session's default hooks (lane LA's escalation questions), set through the bridge. */
+let defaultHooks: ((req: SessionRequest) => SessionHooks) | null = null;
+export function setDefaultHooks(fn: ((req: SessionRequest) => SessionHooks) | null): void {
+  defaultHooks = fn;
+}
 let warmed = false;
 
 function setHook(fn: FrameHook | null): void {
@@ -158,6 +166,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     him.setVisible(true);
     roam = new LeanRoam(w, him, himSet, save);
     roam.onSniff = () => void startSniff();
+    // E2A: the sister and any friend whose visit is on, settled into their activities (loaded behind the loading screen).
+    await roam.girls.household.settleAll(save.time).catch((e: unknown) => console.warn('household', e));
     // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
     roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
     roam.frame(0);
@@ -205,6 +215,7 @@ function resumeRoam(at: { x: number; z: number; yaw: number }, activity?: 'tv' |
     if (free) at = { ...at, x: free.x, z: free.z };
   }
   roam.resume(at);
+  roam.girls.household.thaw();
   roam.active = true;
   setHook((dt) => roam?.frame(dt));
   game.set({ phase: 'roam', camMode: 'third', prompt: null });
@@ -226,6 +237,11 @@ export async function startSniff(): Promise<void> {
   const w = leanWorld();
   const save = game.get().save;
   if (!w || !roam || !save || !roam.lastFart) return;
+  // E2A: another girl's Sniff (her own baked part at her spot's staging).
+  if (roam.lastFart.girl && roam.lastFart.girl !== 'sophie') {
+    await startGirlSniff(roam.lastFart.girl);
+    return;
+  }
   try {
     const set = await clipSet(himSets(save.him).cut);
     const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
@@ -237,13 +253,57 @@ export async function startSniff(): Promise<void> {
     // "Want more?" may start the session where they are: its set loads while the cut scene plays.
     void clipSet(sessionSet(save.him, floorPlaceOfRoom(room))).catch(() => undefined);
     roam.active = false;
+    roam.girls.household.freeze();
     player = new ScenePlayer(w, w.him!, w.sophie!);
     w.him!.setVisible(true);
     w.sophie!.setVisible(true);
     w.him!.clearFaces();
     w.sophie!.clearFaces();
     player.play(part, { silentFarts: true });
-    cut = { endAt: (part.meta.endAt as { x: number; z: number; yaw: number } | undefined) ?? { x: roam.player.x, z: roam.player.z, yaw: 0 }, room };
+    cut = { endAt: (part.meta.endAt as { x: number; z: number; yaw: number } | undefined) ?? { x: roam.player.x, z: roam.player.z, yaw: 0 }, room, girl: 'sophie' };
+    game.set({ phase: 'cutscene', prompt: null });
+    setHook((dt) => {
+      if (!player) return;
+      player.update(dt);
+      if (player.done) afterSniff();
+    });
+  } catch (error) {
+    console.error('sniff scene', error);
+    game.toast('She shrugs it off.');
+  }
+}
+
+/**
+ * E2A: the Sniff with another girl where she farted: the staging of her spot (world/sniffSpots.ts), his part and the
+ * camera from `cut-spots-<body>`, hers from `cut-her-<girl>` (her own body); the household holds (she stays, the others
+ * and Sophie are out of the shot). A spot with no staging, or a set not baked: she shrugs it off.
+ */
+async function startGirlSniff(girl: FartGirlId): Promise<void> {
+  const w = leanWorld();
+  const save = game.get().save;
+  const last = roam?.lastFart;
+  const g = roam?.girls.here(girl) ?? null;
+  if (!w || !roam || !save || !last || !g || !last.spot) {
+    game.toast('She shrugs it off.');
+    return;
+  }
+  try {
+    const key = `spot:${last.spot}.${save.meter + sniffGain(save.girls[girl], save.tolerance) < 55 ? 'enjoy' : 'cough'}`;
+    const [his, hers] = await Promise.all([clipSet(`cut-spots-${save.him.body}`), clipSet(`cut-her-${girl}`)]);
+    if (!his.clips.has(`${key}/him`) || !hers.clips.has(`${key}/her`)) throw new Error(`no Sniff staging ${key}`);
+    const part: ScenePart = { name: key, him: clipOf(his, `${key}/him`), her: clipOf(hers, `${key}/her`), camera: clipOf(his, `${key}/camera`), pov: null, meta: his.meta[`${key}/him`]! };
+    const room: RoomId = w.house?.roomAt(last.x, last.z, 0)?.id ?? 'living';
+    void clipSet(sessionSet(save.him, floorPlaceOfRoom(room))).catch(() => undefined);
+    roam.active = false;
+    roam.girls.household.freeze([girl]);
+    w.sophie!.setVisible(false);
+    player = new ScenePlayer(w, w.him!, g.c);
+    w.him!.setVisible(true);
+    g.c.setVisible(true);
+    w.him!.clearFaces();
+    g.c.clearFaces();
+    player.play(part, { silentFarts: true });
+    cut = { endAt: (part.meta.endAt as { x: number; z: number; yaw: number } | undefined) ?? { x: roam.player.x, z: roam.player.z, yaw: 0 }, room, girl };
     game.set({ phase: 'cutscene', prompt: null });
     setHook((dt) => {
       if (!player) return;
@@ -259,26 +319,28 @@ export async function startSniff(): Promise<void> {
 function afterSniff(): void {
   const endAt = cut?.endAt ?? { x: -3.3, z: 1.7, yaw: 0 };
   const room = cut?.room ?? 'living';
+  const girl: FartGirlId = cut?.girl ?? 'sophie';
+  const name = GIRLS[girl].name;
   cut = null;
   setHook(null);
   game.patchSave((s) => ({
-    ...withGirl(s, 'sophie', (g) => ({ ...g, mood: Math.min(100, g.mood + SNIFF_MOOD) })),
-    meter: Math.min(99, s.meter + sniffGain(s.girls.sophie, s.tolerance)),
+    ...withGirl(s, girl, (g) => ({ ...g, mood: Math.min(100, g.mood + SNIFF_MOOD) })),
+    meter: Math.min(99, s.meter + sniffGain(s.girls[girl], s.tolerance)),
     stats: { ...s.stats, sniffs: s.stats.sniffs + 1 },
   }));
   const save = game.get().save;
-  if (!save || !wantsMore(save.girls.sophie)) {
-    game.toast(`Sophie: "${lineFor('sniffed', 'sophie', 'Enjoy it.')}"`, 3.5);
+  if (!save || !wantsMore(save.girls[girl])) {
+    game.toast(`${name}: "${lineFor('sniffed', girl, 'Enjoy it.')}"`, 3.5);
     resumeRoam(endAt);
     return;
   }
   game.set({
     dialog: {
-      speaker: 'Sophie',
-      text: lineFor('want_more', 'sophie', 'Mm. You liked that. Want more?'),
+      speaker: name,
+      text: lineFor('want_more', girl, 'Mm. You liked that. Want more?'),
       choices: [{ id: 'yes', label: 'Yes. Lie me down.' }, { id: 'no', label: 'Not now.' }],
       onPick: (id) => {
-        if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room });
+        if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: [girl], room });
         else resumeRoam(endAt);
       },
     },
@@ -303,7 +365,8 @@ async function sessionClips(save: { him: SaveState['him'] }, place: string): Pro
  * the couch real sit, dinner behind her chair; W4: the bed face-sit, the dutch oven), the floor face-sit where it happens
  * (W6: SessionRequest.room picks the rug or the kitchen floor), each opened by its intro cut scene when its set has one.
  */
-export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Promise<SessionOutcome> {
+export function startSession(req: SessionRequest, given: SessionHooks = {}): Promise<SessionOutcome> {
+  const hooks: SessionHooks = { ...(defaultHooks?.(req) ?? {}), ...given };
   return new Promise((resolve) => {
     void (async () => {
       const w = leanWorld();
@@ -316,23 +379,43 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         roam.active = false;
         const pack = await loadPack();
         const pos = leanPosition(req.position);
+        // E2A: the girl on him (the request's first; never the sister). Another girl than Sophie plays Sophie's baked part
+        // on her own body (D6 in the notes: the beat libraries are baked on Sophie; her contacts are kept).
+        const lead = req.girls[0] ?? 'sophie';
+        const other = lead !== 'sophie' ? await roam.girls.household.ensure(lead) : null;
+        rider = other ? { id: lead, c: other.c } : null;
+        const herChar = rider?.c ?? w.sophie!;
+        roam.girls.household.freeze(req.girls.filter((g) => g !== 'sophie'));
+        setBareRider(rider);
         const [set] = await Promise.all([
-          pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'),
+          herChar.setParts(rider ? girlParts(pack, rider.id, save.dress, 'session') : sophieParts(pack, save.dress, 'session')),
         ]);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
-        w.sophie!.setVisible(true);
+        w.sophie!.setVisible(!rider || req.girls.includes('sophie'));
+        herChar.setVisible(true);
         w.him!.clearFaces();
-        w.sophie!.clearFaces();
-        player = new ScenePlayer(w, w.him!, w.sophie!);
+        herChar.clearFaces();
+        player = new ScenePlayer(w, w.him!, herChar);
+        // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
+        const p0 = player;
+        const bench: Bench | null = await makeBench({
+          girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false,
+        });
         // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
         stage = (await pos.enter?.({ world: w, set, player })) ?? null;
         sessionAfter = afterOf(pos, set.meta['setup/him']);
         // Going bare (W6): her Bare outfit and this set's Bare camera coverage baked.
         const setup = set.meta['setup/him'];
-        const canBare = bareBaked(pack) && (setup?.bare === 'same' || setup?.bare === 'own');
+        const canBare = bareBaked(pack, lead) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
         const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        if (bench) {
+          live.onTurn = (id) => void bench.turn(id).then(() => {
+            rider = bench.riderOther();
+          });
+        }
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
@@ -345,6 +428,7 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
           setHook((dt) => {
             run?.frame(dt);
             stage?.frame?.(dt);
+            bench?.tick(dt);
           });
         };
         if (!hasIntro(set)) begin();
@@ -387,8 +471,14 @@ export function endSession(): void {
     const save = game.get().save;
     if (w && save) {
       const pack = await loadPack();
-      await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
+      const r2 = rider;
+      await Promise.all([
+        ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam')),
+        r2 ? r2.c.setParts(girlParts(pack, r2.id, save.dress, 'roam')) : Promise.resolve(),
+      ]);
     }
+    rider = null;
+    setBareRider(null);
     resumeRoam(after.at, after.activity);
     const done = sessionDone;
     sessionDone = null;

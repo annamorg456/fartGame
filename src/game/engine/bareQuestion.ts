@@ -12,7 +12,9 @@ import { playSettings } from '../world/playSettings.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { loadGlb, loadPack } from './assets.ts';
-import { sophieParts } from './cast.ts';
+import type { GirlId } from '../core/contracts.ts';
+import { girlParts } from './cast.ts';
+import type { LeanCharacter } from './character.ts';
 import { fadeTo } from './fade.ts';
 import { leanWorld } from './world.ts';
 
@@ -29,7 +31,8 @@ export class BareQuestion {
   private s: BareAskState;
 
   /** `bareFromStart`: the dress level is Bare; `canBare`: her Bare outfit and the position's Bare coverage are baked. */
-  constructor(bareFromStart: boolean, private readonly canBare: boolean, private readonly girl: FartGirlId) {
+  /** `girl`: who asks (E2A: two girls taking turns: the one on him now). */
+  constructor(bareFromStart: boolean, private readonly canBare: boolean, public girl: FartGirlId) {
     this.s = freshBareAsk(bareFromStart);
   }
 
@@ -73,20 +76,27 @@ export function say(speaker: string, text: string, seconds: number): void {
   }, seconds * 1000);
 }
 
+/** E2A: the girl on him in this session (Sophie when not set): whose outfit comes off. */
+let rider: { id: GirlId; c: LeanCharacter } | null = null;
+export function setBareRider(r: { id: GirlId; c: LeanCharacter } | null): void {
+  rider = r;
+}
+
 /** Her Bare outfit loaded ahead (the switch then happens within the dip). */
-export async function preloadBare(): Promise<void> {
+export async function preloadBare(id: GirlId = rider?.id ?? 'sophie'): Promise<void> {
   const pack = await loadPack();
-  await loadGlb(sophieParts(pack, 'bare', 'session').clothes);
+  await loadGlb(girlParts(pack, id, 'bare', 'session').clothes);
 }
 
 /** "Take them off": a dip to black, her Bare parts under it, `under()` (the session's camera switch), back. */
 export async function goBare(under: () => void): Promise<void> {
   const w = leanWorld();
-  if (!w?.sophie) return;
+  const c = rider?.c ?? w?.sophie;
+  if (!c) return;
   const pack = await loadPack();
   await fadeTo(1, DIP);
   try {
-    await w.sophie.setParts(sophieParts(pack, 'bare', 'session'));
+    await c.setParts(girlParts(pack, rider?.id ?? 'sophie', 'bare', 'session'));
     under();
   } finally {
     await fadeTo(0, DIP);

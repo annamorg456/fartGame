@@ -60,7 +60,7 @@ export const isStanding = (s: SniffStaging): boolean => STANDING.includes(s);
 export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o: SniffInput, cam: Cam): StageResult {
   const s = o.spot;
   // Got up from a seat: she faces the seat, her back to the room (he kneels behind her, in the room).
-  const herYaw = o.stoodUp && s.seat ? s.stand.yaw + 180 : s.stand.yaw;
+  const herYaw = o.herYaw ?? (o.stoodUp && s.seat ? s.stand.yaw + 180 : s.stand.yaw);
   const herAt = o.aside ? add(s.stand.at, frame(herYaw).right, o.aside) : s.stand.at;
   // His side of her: straight behind, or turned round her where furniture is behind her (the world's angle); the
   // shots are laid out in that frame (his facing f, the way back from her, the room side right).

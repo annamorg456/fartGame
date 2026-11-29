@@ -37,6 +37,10 @@ const FREEZE_AFTER_CUT = 1.0;
 const FAINT_LEAD = 0.4;
 const FREEZE_HOLD = 2.6;
 
+/** E2A: farts a girl gives before the next takes her turn (two girls taking turns), and the swap's break (s). */
+const TURN_FARTS = 2;
+const TURN_BREAK = 2.2;
+
 /** The baked beats by his answer (tools/gamePack/anims.ts BEATS order). */
 const BEAT_OF: Record<string, number> = { sniff: 0, enjoy: 1, none: 2, gag: 3, protest: 4, tapout: 5 };
 
@@ -60,7 +64,12 @@ export class LeanSessionRun {
   private breakLeft = 0;
   private uiT = 0;
   private readonly auto = new AutoBar();
-  private readonly girl: { id: FartGirlId; gas: number; used: number };
+  private girl: { id: FartGirlId; gas: number; used: number };
+  /** E2A: the girls taking turns on him (one: no turns), their gas, and the current turn's farts. */
+  private readonly turns: Array<{ id: FartGirlId; gas: number; used: number }>;
+  private turnFarts = 0;
+  /** E2A: the next girl takes her turn (the world swaps the rider under a dip); set by the flow for two girls. */
+  onTurn: ((id: FartGirlId) => void) | null = null;
   private setupPart: ScenePart;
   /** Going bare (W6): the question's state and whether she is Bare now. */
   private readonly bareQ: BareQuestion;
@@ -75,7 +84,8 @@ export class LeanSessionRun {
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
     const id = req.girls[0] ?? 'sophie';
-    this.girl = { id, gas: save.girls[id].gas, used: 0 };
+    this.turns = (req.girls.length ? req.girls : [id]).map((g) => ({ id: g, gas: save.girls[g].gas, used: 0 }));
+    this.girl = this.turns[0]!;
     this.bareQ = new BareQuestion(save.dress === 'bare', o.canBare ?? false, id);
     this.setupPart = this.part('setup');
   }
@@ -144,7 +154,7 @@ export class LeanSessionRun {
         break;
       case 'aim':
         this.aimT += dt;
-        if (outOfGas(this.girl.gas) && this.pending.length === 0) this.finish('survived');
+        if (outOfGas(this.girl.gas) && this.pending.length === 0 && !this.nextTurn(true)) this.finish('survived');
         else if (pressed) this.hit(this.zoneNow(false), 1);
         break;
       case 'run':
@@ -154,7 +164,7 @@ export class LeanSessionRun {
         break;
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
-        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0) this.nextBar();
+        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && !this.nextTurn()) this.nextBar();
         break;
       case 'break':
         this.breakLeft -= dt;
@@ -216,6 +226,28 @@ export class LeanSessionRun {
     this.phaseT = 0;
   }
 
+  /**
+   * E2A, two girls taking turns: after TURN_FARTS of hers (or when she has no gas left), the next girl with gas takes
+   * her place: a short break while the world swaps the rider (onTurn). False when nobody else can.
+   */
+  private nextTurn(force = false): boolean {
+    if (this.turns.length < 2 || !this.onTurn || (!force && this.turnFarts < TURN_FARTS)) return false;
+    const i = this.turns.indexOf(this.girl);
+    for (let k = 1; k < this.turns.length; k++) {
+      const next = this.turns[(i + k) % this.turns.length]!;
+      if (outOfGas(next.gas)) continue;
+      this.girl = next;
+      this.bareQ.girl = next.id;
+      this.turnFarts = 0;
+      this.phase = 'break';
+      this.phaseT = 0;
+      this.breakLeft = TURN_BREAK;
+      this.onTurn(next.id);
+      return true;
+    }
+    return false;
+  }
+
   takeBreak(seconds: number): void {
     this.phase = 'break';
     this.phaseT = 0;
@@ -246,6 +278,7 @@ export class LeanSessionRun {
     // A run's follow-up that finishes him plays the tap-out beat like a first hit (W2: without it the faint waited for
     // a faint cut that never came and the session froze at 100).
     if (runIndex === 1 || answer === 'tapout') {
+      this.turnFarts++;
       const beat = this.part(`beat${BEAT_OF[answer] ?? 0}`);
       this.player.play(beat, { kind, run: 1 });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
@@ -326,7 +359,7 @@ export class LeanSessionRun {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const applied = applySession(save, this.rec, outcome, this.meter.meter, [{ id: this.girl.id, gasUsed: this.girl.used }], true);
+    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.turns.map((g) => ({ id: g.id, gasUsed: g.used })), true);
     const result: SessionResult = { ...applied.result, mode: 'faint' };
     game.set({ save: applied.save });
     useSessionUi.setState({ result, passedOut: false });
@@ -350,7 +383,7 @@ export class LeanSessionRun {
       gas: g.gas,
       farts: this.rec.farts,
       girl: g.id,
-      girls: [{ id: g.id, gas: g.gas }],
+      girls: this.turns.map((t) => ({ id: t.id, gas: t.gas })),
       position: this.req.position,
       pov: this.player.pov,
       povOff: false,

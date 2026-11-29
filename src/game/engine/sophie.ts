@@ -9,6 +9,7 @@ import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { NavGrid, Point } from '../core/nav.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { ACTIVITY_RULES, GIRL_LIKES, isWeekend } from '../core/schedule.ts';
+import { ACTIVITIES } from '../data/activities.ts';
 import { turnDelta } from '../world/player.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
@@ -34,6 +35,9 @@ interface Stand {
 
 const UP = new Vector3(0, 1, 0);
 
+/** Her activities' spots (roam-sophie bakes each at its first spot: anims.ts bakeRoam). */
+const spotKeyOf = (a: ActivityId): string => ACTIVITIES[a].spots[0]?.key ?? a;
+
 const hourOf = (time: number): number => Math.floor((((time % 1440) + 1440) % 1440) / 60);
 
 export class LeanSophie {
@@ -54,8 +58,10 @@ export class LeanSophie {
   held = false;
   /** The last clip made by heldClip (its cached action is dropped when the next one is made). */
   private lastHeld: AnimationClip | null = null;
+  /** E2A: a spot another girl holds (Sophie picks another activity rather than share it). */
+  spotTaken: ((spotKey: string) => boolean) | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
-  private stand: { phase: 'rise' | 'turn' | 'hold'; t: number; face: number; ready: (() => void) | null } | null = null;
+  private stand: { phase: 'rise' | 'turn' | 'hold' | 'back' | 'sit'; t: number; face: number; ready: (() => void) | null; baked: boolean } | null = null;
 
   constructor(private readonly c: LeanCharacter, private readonly set: ClipSet, seed: number) {
     this.r = rand(seed ^ 0x3c6ef372);
@@ -93,7 +99,7 @@ export class LeanSophie {
   private pick(time: number): ActivityId {
     const h = hourOf(time);
     const weekend = isWeekend(time);
-    const rows = STAGED.map((id) => [id, id === this.activity ? 0 : ACTIVITY_RULES[id].weight(h, weekend) * (GIRL_LIKES.sophie[id] ?? 1)] as const);
+    const rows = STAGED.map((id) => [id, id === this.activity || this.spotTaken?.(spotKeyOf(id)) ? 0 : ACTIVITY_RULES[id].weight(h, weekend) * (GIRL_LIKES.sophie[id] ?? 1)] as const);
     const total = rows.reduce((s, [, w]) => s + w, 0);
     let x = this.r() * (total || 1);
     for (const [id, w] of rows) {
@@ -105,7 +111,9 @@ export class LeanSophie {
 
   /** Puts her straight into an activity (the start of free roam, the dev hooks): its spot and loop at once. */
   place(a: ActivityId, time: number, minutes?: number): void {
-    const act = STAGED.includes(a) ? a : 'cook';
+    let act = STAGED.includes(a) ? a : 'cook';
+    // E2A: a spot another girl holds (a friend on that couch seat): another of hers.
+    if (this.spotTaken?.(spotKeyOf(act))) act = STAGED.find((x) => !this.spotTaken?.(spotKeyOf(x))) ?? act;
     const s = this.standOf(act);
     this.activity = act;
     this.x = s.at[0];
@@ -156,10 +164,31 @@ export class LeanSophie {
         }
         if (st.phase === 'rise') {
           st.t -= dt;
-          if (st.t <= 0) {
+          if (st.t <= 0 || (st.baked && this.c.finished)) {
             // Up: the plain idle from here (same pose, no placement track), so the game turns her.
             st.phase = 'turn';
-            this.c.play(this.clip('idle'), { fade: 0 });
+            this.c.play(this.clip('idle'), { fade: st.baked ? 0.15 : 0 });
+          }
+        } else if (st.phase === 'back') {
+          // E2A: turning back to her seat's stand facing, then the baked sit-down.
+          const want = (this.standOf(this.activity).yaw * Math.PI) / 180;
+          const turn = turnDelta(this.yaw, want);
+          this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 4 * dt);
+          if (Math.abs(turn) < 0.05) {
+            this.yaw = want;
+            st.phase = 'sit';
+            const sit = this.clip(`sit:${this.activity}`);
+            st.t = sit.duration;
+            this.c.play(sit, { fade: 0.2, loop: false });
+          }
+        } else if (st.phase === 'sit') {
+          st.t -= dt;
+          if (st.t <= 0 || this.c.finished) {
+            this.stand = null;
+            this.c.play(this.clip(this.activity), { fade: 0.3 });
+            const [lo, hi] = ACTIVITY_RULES[this.activity].minutes;
+            this.until = time + Math.round(lo + this.r() * (hi - lo));
+            this.mode = 'doing';
           }
         } else if (st.phase === 'turn') {
           const turn = turnDelta(this.yaw, st.face);
@@ -174,7 +203,10 @@ export class LeanSophie {
         } else {
           st.t -= dt;
           // Held (his Sniff prompt is up, or a talk): she waits standing for him, then goes back.
-          if (st.t <= 0 && !this.held) {
+          if (st.t <= 0 && !this.held && st.baked) {
+            // E2A: the baked way back: she turns to her seat and sits down (GAME_FEEDBACK 3).
+            st.phase = 'back';
+          } else if (st.t <= 0 && !this.held) {
             // Back to her activity: a blend from her held spot into its loop (seated: she sits back down).
             this.stand = null;
             this.c.play(this.heldClip('idle'), { fade: 0 });
@@ -252,6 +284,11 @@ export class LeanSophie {
     }
   }
 
+  /** The spot she holds or walks to (its key in data/activities.ts: the other girls keep off it). */
+  get spotKey(): string | null {
+    return spotKeyOf(this.mode === 'walking' || this.mode === 'turning' ? (this.wanted ?? this.activity) : this.activity);
+  }
+
   /** Whether her activity is a seated one (the couch). */
   get seated(): boolean {
     return this.mode === 'doing' && SEATED.includes(this.activity);
@@ -274,8 +311,12 @@ export class LeanSophie {
     // Her back to him: she faces the way from him to her.
     const face = Math.atan2(this.x - him.x, this.z - him.z);
     this.mode = 'standing';
-    this.stand = { phase: 'rise', t: seated ? 0.8 : 0.3, face, ready };
-    this.c.play(this.heldClip('idle'), { fade: seated ? 0.8 : 0.3 });
+    // E2A (GAME_FEEDBACK 3): from a couch seat, her baked stand-up (roam-sophie `rise:<activity>`); else the blend.
+    const rise = seated ? this.set.clips.get(`rise:${this.activity}`) : undefined;
+    const baked = !!rise && this.set.clips.has(`sit:${this.activity}`);
+    this.stand = { phase: 'rise', t: baked ? rise!.duration : seated ? 0.8 : 0.3, face, ready, baked };
+    if (baked) this.c.play(rise!, { fade: 0.25, loop: false });
+    else this.c.play(this.heldClip('idle'), { fade: seated ? 0.8 : 0.3 });
     return true;
   }
 

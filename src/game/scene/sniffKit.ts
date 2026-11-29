@@ -33,6 +33,8 @@ export interface SniffInput {
    * point, facing the seat (her back to the room), instead of the seated one.
    */
   stoodUp?: boolean;
+  /** Standing stagings: her facing (degrees) when the world picked it (E2A: world/sniffSpots.ts), else the spot's. */
+  herYaw?: number;
   /**
    * Standing, a step to her right (m, negative: her left) from the stand point: the couch's stand point has the coffee
    * table 0.3 m behind it (the user: "i get noclipped inside the table, and then i'm unable to move"); past the table's end

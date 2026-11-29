@@ -7,6 +7,7 @@ import { bedOffer, bedPrompt, bedReady } from '../core/bedtime.ts';
 import type { PositionId } from '../core/contracts.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
+import { sleepNight } from './dayEnd.ts';
 
 export type BedStart = (position: Extract<PositionId, 'bed_facesit' | 'dutch_oven'>) => void;
 
@@ -32,7 +33,11 @@ export function offerBed(moment: 'night' | 'morning', start: BedStart): void {
       choices: offer.choices.map((c) => ({ id: c.id, label: c.label })),
       onPick: (id) => {
         if (id === 'bed_facesit' || id === 'dutch_oven') start(id);
-        else if (moment === 'night') game.toast('Sophie: "Night, then."', 2.5);
+        else if (moment === 'night') {
+          // E2A: no session tonight: they sleep (the night passes, the morning comes: engine/dayEnd.ts).
+          game.toast('Sophie: "Night, then."', 2.5);
+          void sleepNight();
+        }
       },
     },
   });

@@ -5,7 +5,8 @@
 // holds the screen (the director waits). While the director runs (`driveVisits`), or from its first `visit`, the
 // friends come and go only when it says (the local visit plan is off).
 import { dayOf, timeOfDay } from '../core/clock.ts';
-import type { ChapterId, FartGirlId, GirlId, RoomId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
+import type { FartGirlId, GirlId, RoomId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
+import type { GameSceneHost, StoryState } from './bridge.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { sniffRunning } from './cutscene.ts';
 import { useDayEnd } from './dayEnd.ts';
@@ -16,17 +17,8 @@ import { emitWorld } from './events.ts';
 import { game } from './store.ts';
 import { playTalk, talkRunning } from './talkScene.ts';
 
-/** What the scene host cannot know (lane LA's progress): the chapter and the story flags. */
-export interface StoryState {
-  chapter: () => ChapterId;
-  flags: () => readonly string[];
-}
-
-/** The game's host: the contract's SceneHost plus who drives the friends' visits. */
-export interface GameSceneHost extends SceneHost {
-  /** On: the director brings and sends the friends (the local visit plan stays off); off: the local plan runs. */
-  driveVisits(on: boolean): void;
-}
+// The host's types live in bridge.ts (both runtimes make one).
+export type { GameSceneHost, StoryState };
 
 const ROOMS: readonly RoomId[] = ['living', 'kitchen', 'bedroom', 'bathroom', 'gameroom', 'corridor', 'entrance'];
 

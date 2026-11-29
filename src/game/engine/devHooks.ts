@@ -71,8 +71,19 @@ export function installLeanDevHooks(): void {
       r.player.yaw = (yaw * Math.PI) / 180;
       r.camera.yaw = r.player.yaw;
     },
-    forceFart(_girl: FartGirlId = 'sophie'): void {
-      roamNow()?.fart('strong');
+    forceFart(girl: FartGirlId = 'sophie'): void {
+      const r = roamNow();
+      if (!r) return;
+      if (girl === 'sophie') {
+        r.fart('strong');
+        return;
+      }
+      // E2A: another girl (seated: she gets up first).
+      const g = r.girls.here(girl);
+      if (g && !r.fartGirl(g, 'strong')) {
+        const src = r.girls.source(g);
+        if (src) r.release(src, 'strong');
+      }
     },
     stock(food: FoodId): void {
       game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));
@@ -84,17 +95,36 @@ export function installLeanDevHooks(): void {
       const r = roamNow();
       if (r) r.sophie.goTo(activity, leanWorld()?.house?.nav ?? null, game.get().save?.time ?? 0);
     },
-    girlTo(_girl: GirlId, activity: ActivityId): void {
-      api.sophieTo(activity);
+    girlTo(girl: GirlId, activity: ActivityId): void {
+      if (girl === 'sophie') {
+        api.sophieTo(activity);
+        return;
+      }
+      const r = roamNow();
+      r?.girls.here(girl)?.goTo(activity, r.girls.household.world());
     },
     /** Puts Sophie straight into an activity (no walk); null when the lean runtime has no staging for it (E1: 4). */
     girlPlace(girl: GirlId, activity: ActivityId): { x: number; z: number } | null {
       const r = roamNow();
+      if (r && girl !== 'sophie') {
+        // E2A: a girl in the house, straight into an activity at a free spot of it.
+        const g = r.girls.here(girl);
+        if (!g || !g.settle(r.girls.household.world(), activity, (game.get().save?.time ?? 0) + 60)) return null;
+        return { x: g.x, z: g.z };
+      }
       if (!r || girl !== 'sophie' || !STAGED.includes(activity)) return null;
       r.sophie.place(activity, game.get().save?.time ?? 0, 60);
       return { x: r.sophie.x, z: r.sophie.z };
     },
-    visit: (): Promise<void> => Promise.resolve(),
+    /** E2A: a girl comes in through the front door (resolves at her first activity) or leaves. */
+    visit: (girl: GirlId, arrive = true): Promise<void> => roamNow()?.girls.household.visit(girl, arrive) ?? Promise.resolve(),
+    /** E2A: a girl in the house now, settled at once (no walk from the door). */
+    async bringIn(girl: GirlId, activity: ActivityId): Promise<{ x: number; z: number } | null> {
+      const r = roamNow();
+      const g = r ? await r.girls.household.ensure(girl) : null;
+      if (!r || !g || !g.settle(r.girls.household.world(), activity, (game.get().save?.time ?? 0) + 120)) return null;
+      return { x: g.x, z: g.z };
+    },
     clockTo(minuteOfDay: number): void {
       const s = game.get().save;
       if (!s) return;
@@ -113,7 +143,10 @@ export function installLeanDevHooks(): void {
       return {
         phase: g.phase, camMode: g.camMode, prompt: g.prompt, dialog: g.dialog ? { speaker: g.dialog.speaker, text: g.dialog.text } : null,
         player: r ? { x: r.player.x, z: r.player.z, yaw: r.player.yaw, clip: r.player.clip, level: r.level, room: leanHost.view().him.room } : null,
-        sophie, girls: sophie ? [{ id: 'sophie', ...sophie, spot: null }] : [],
+        sophie, girls: [
+          ...(sophie ? [{ id: 'sophie', ...sophie, spot: r?.sophie.spotKey ?? null }] : []),
+          ...(r?.girls.present().map((g) => ({ id: g.id, x: g.x, z: g.z, state: g.mode, activity: g.activity, spot: g.spot?.key ?? null })) ?? []),
+        ],
         save: g.save, carrying: g.carrying, fridgeOpen: g.fridgeOpen, error: g.error,
         time: scenePlayer()?.t ?? 0, playing: !!scenePlayer(), session: !!sessionNow(),
       };
