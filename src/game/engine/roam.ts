@@ -46,7 +46,7 @@ import type { LeanWorld } from './world.ts';
 export const SNIFF_WINDOW = 14;
 /** Seconds between the cloud's puffs while a fart sounds, and between the wisps of the trail after it. */
 const PUFF_EVERY = 0.6;
-const WISP_EVERY = 0.24;
+const WISP_EVERY = 0.14;
 /** The clock's speed while T is held (one game hour in five seconds). */
 const FAST_FORWARD = 12;
 /** The longest "Wait for gas" skip, in game minutes. */

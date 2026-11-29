@@ -234,15 +234,15 @@ export class WalkIn {
     const f = { x: Math.sin(d), z: Math.cos(d) };
     const from = new Vector3(this.x, 1.5, this.z);
     let best: { eye: Vector3; room: number } | null = null;
-    for (const side of [0.55, -0.55]) {
-      const eye = new Vector3(this.x - f.x * 1.25 - f.z * side, 1.62, this.z - f.z * 1.25 + f.x * side);
+    for (const side of [0.7, -0.7]) {
+      const eye = new Vector3(this.x - f.x * 2 - f.z * side, 1.7, this.z - f.z * 2 + f.x * side);
       const len = v.copy(eye).sub(from).length();
       const clear = this.w.house?.clearDistance(from, eye) ?? len;
       const room = Math.min(len, Math.max(0.35, clear - 0.18));
       eye.copy(from).addScaledVector(v.copy(eye).sub(from).normalize(), room);
       if (!best || room > best.room + 0.1) best = { eye, room };
     }
-    return { eye: best!.eye, target: new Vector3(p.stand.x + f.x * 0.2, 0.75, p.stand.z + f.z * 0.2), fov: 50 };
+    return { eye: best!.eye, target: new Vector3(p.stand.x + f.x * 0.2, 0.8, p.stand.z + f.z * 0.2), fov: 52 };
   }
 }
 

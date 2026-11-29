@@ -19,14 +19,15 @@ export interface Judge {
 /** A rated session's guys watch and rate (they are never on the floor). */
 export const judging = (req: SessionRequest): boolean => req.mode === 'rate' && !!req.guys?.length;
 
-const RUG = { x: -7.05, z: 3.45 };
+const RUG = { x: -7.1, z: 2.4 };
 
 export async function placeJudge(w: LeanWorld, id: GuyId, player: HisLook, focus: readonly number[]): Promise<Judge> {
   const look = guyLookBeside(id, player);
   const [pack, set] = await Promise.all([loadPack(), clipSet(himSets(look).roam)]);
   const c = await LeanCharacter.load(id, himParts(pack, look, 'dressed', 'roam'));
   const rug = w.house?.roomAt(focus[0]!, focus[2]!, 0)?.id === 'living';
-  const at = rug ? RUG : { x: focus[0]! - 1.25, z: focus[2]! + 0.9 };
+  const want = rug ? RUG : { x: focus[0]! - 1.25, z: focus[2]! + 0.9 };
+  const at = w.house?.navOf(0)?.nearestWalkable(want.x, want.z) ?? want;
   c.group.position.set(at.x, 0, at.z);
   c.group.rotation.set(0, Math.atan2(focus[0]! - at.x, focus[2]! - at.z), 0);
   c.play(clipOf(set, 'idle'), { fade: 0 });

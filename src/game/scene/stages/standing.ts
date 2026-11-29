@@ -1,6 +1,6 @@
 // The hip sniff (docs/GAME_PLAN.md §5 "A passing fart … Hip sniff (standing)"; the films' standing hips-back pose,
 // "Game night" S2): in the living room's open floor she stands with her hips back (clip.stand_hips_back), facing the
-// window; he kneels behind her, his face at her hips. A passing fart that turns into a session plays here too. Cameras
+// window; he kneels close behind her, his face at her hips. A passing fart that turns into a session plays here too. Cameras
 // from her sides and from behind her; her face head-and-shoulders from in front.
 import type { CameraEntity, CharacterEntity, Vec3 } from '../../../document/types.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
@@ -10,9 +10,16 @@ import { makeGirl, makeHim } from '../cast.ts';
 import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
-/** Her spot (facing +Z, the south window), his knees behind her. */
+/** Her spot (facing +Z, the south window). */
 const HER: Vec3 = [-3.3, 0, 3.6];
-const HIS_KNEES: Vec3 = [-3.3, 0, 3.1];
+/**
+ * E3A: the Sniff's own kneel (clip.kneel_sniff), as close behind her (clip.kneel half a metre back left his nose 40 to
+ * 50 cm from her: tools/seatedProbe.ts --position hip_sniff), per his body.
+ */
+const HIS_CLIP = 'clip.kneel_sniff';
+export const KNEEL_BACK: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0.25, skinny: 0.25, built: 0.24, fit: 0.24 };
+/** The height he looks at (m). */
+const LOOK_Y = 1.2;
 const WAIT: Vec3 = [-2.35, 0, 2.6];
 
 export function standingStage(o: StageInput): Stage {
@@ -20,12 +27,13 @@ export function standingStage(o: StageInput): Stage {
   for (const name of ['Side table', 'Vase']) t.removePiece(name);
   const man = makeHim(t, o.him, o.dress, 'session');
   const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
-  const kneel = floorKneel(HIS_KNEES, [0, 0, 1], 'clip.kneel');
+  const knees: Vec3 = [HER[0], 0, Math.round((HER[2] - KNEEL_BACK[o.him.body]) * 1000) / 1000];
+  const kneel = floorKneel(knees, [0, 0, 1], HIS_CLIP);
   man.attachment = structuredClone(kneel);
-  man.pose.clipId = 'clip.kneel';
-  man.transform.position = [...HIS_KNEES];
-  t.attachAt(man, 0, kneel, pose(HIS_KNEES, 0), 'clip.kneel');
-  t.lookAt(man, [HER[0], 0.92, HER[2]]);
+  man.pose.clipId = HIS_CLIP;
+  man.transform.position = [...knees];
+  t.attachAt(man, 0, kneel, pose(knees, 0), HIS_CLIP);
+  t.lookAt(man, [HER[0], LOOK_Y, HER[2]]);
   const standThere = (her: CharacterEntity, at: number): void => {
     if (at < 0.05) {
       her.attachment = null;
@@ -68,10 +76,10 @@ export function standingStage(o: StageInput): Stage {
   shots.herFace!.lookAt = { targetId: girls[0]!.id, frame: [0, 0.2] };
   let current: CharacterEntity = girls[0]!;
   // His eyes are at her hips (a lens there would be in her shorts): just over his head, looking up her back to her head.
-  const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, HIS_KNEES[2] + 0.2], offset: [0, 0.17, -0.03], bone: 'head', mm: 22 });
+  const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, knees[2] + 0.1], offset: [0, 0.17, -0.03], bone: 'head', mm: 22 });
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'sitting', rider: null, riderY: 0,
-    focus: [HER[0], 0.95, HIS_KNEES[2] + 0.2], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',
+    focus: [HER[0], 0.95, knees[2] + 0.1], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',
     bare: [{ at: [HER[0], 0.9, HER[2]], facing: [0, 0, 1], shoulderY: 1.3 }],
     swap: (g, at) => {
       if (g === current) return;

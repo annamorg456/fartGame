@@ -2,7 +2,7 @@
 // mesh, a ring of 512 puffs, each a camera-facing quad with a soft round falloff, drifting and growing from where it was
 // born, fading out over its life. A cloud is a burst of puffs at her hips, tinted by the kind (greenish, brownish, a
 // faint yellow for the deadly ones). One program, no texture, no per-pixel noise. E3A (GAME_FEEDBACK 4): bursts
-// are fewer, bigger puffs (about 2.4 times wider, hanging 8 to 12 s) and `trail` is the
+// are fewer, bigger puffs (about 2.6 times wider, hanging 8 to 12 s) and `trail` is the
 // line of stink that keeps rising from her hips while his Sniff prompt is up. W5: a fart into a box (the glass head
 // box, the closet) fills it: its puffs spread from her hips to points inside the box and hang there (no rise, no fading
 // at the faces in it: a negative life marks them), longer, so the box hazes over as the gas builds up.
@@ -12,7 +12,7 @@ import {
 
 const MAX = 512;
 /** A puff's size (m, before it grows; the user: the clouds "way too small", two to three times E1's 0.16). */
-const PUFF = 0.38;
+const PUFF = 0.42;
 /** How long a trail's wisp lasts (s). */
 export const TRAIL_LIFE = 4.5;
 
@@ -54,7 +54,7 @@ void main() {
 	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
 	float dHead = min( distance( p, heads[ 0 ] ), distance( p, heads[ 1 ] ) );
 	// A held puff (a box's haze, filmed from close by) fades only right at the lens.
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near ) * mix( smoothstep( 0.12, 0.45, dHead ), 1.0, held );
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.55, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near ) * mix( smoothstep( 0.1, 0.38, dHead ), 1.0, held );
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -108,7 +108,7 @@ export class Clouds {
   /** A cloud at `at` (her hips), blown toward `back` (her back, unit floor vector), of `kind`, `size` 0.5–2. */
   burst(at: Vector3, back: Vector3, kind: string, size = 1, delay = 0): void {
     const tint = TINTS[kind] ?? TINTS.puff!;
-    const n = Math.round(6 + 7 * size);
+    const n = Math.round(7 + 8 * size);
     for (let i = 0; i < n; i++) {
       const k = this.next;
       this.next = (this.next + 1) % MAX;
@@ -131,8 +131,9 @@ export class Clouds {
     this.next = (this.next + 1) % MAX;
     const sway = Math.sin(this.time * 2.1) * 0.05;
     this.birth.setXYZW(k, at.x + back.x * 0.1, at.y + (Math.random() - 0.5) * 0.04, at.z + back.z * 0.1, this.time);
-    this.vel.setXYZW(k, back.x * 0.07 - back.z * sway, 0.15 + Math.random() * 0.05, back.z * 0.07 + back.x * sway, TRAIL_LIFE);
-    this.color.setXYZW(k, tint[0], tint[1], tint[2], 0.12 + Math.random() * 0.04);
+    this.vel.setXYZW(k, back.x * 0.06 - back.z * sway, 0.3 + Math.random() * 0.06, back.z * 0.06 + back.x * sway, TRAIL_LIFE);
+    // A shade deeper and greener than the cloud: the line reads against a wall.
+    this.color.setXYZW(k, tint[0] * 0.72, tint[1] * 0.9, tint[2] * 0.55, 0.1 + Math.random() * 0.04);
     this.birth.needsUpdate = true;
     this.vel.needsUpdate = true;
     this.color.needsUpdate = true;
