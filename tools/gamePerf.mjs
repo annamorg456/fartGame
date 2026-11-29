@@ -171,10 +171,15 @@ async function measureScene(page, name, ms, run) {
   const before = await perf(page);
   const frames = await Promise.all([collectFrames(page, ms), run?.() ?? Promise.resolve()]).then(([f]) => f);
   const after = await perf(page);
-  const stats = frameStats(frames);
+  // The frame time: the engine's own work per frame where it reports it (the lean runtime: logic + draw + the GPU's
+  // finish with benchSync); rAF intervals are capped at the display's 60 Hz in headless Chrome, so they read 16.7 ms
+  // for any frame that fits (kept as `interval`, with its hitches over 50 ms).
+  const work = await page.evaluate((n) => window.passOut?.frameWork?.(n) ?? null, frames.length);
+  const interval = frameStats(frames);
+  const stats = work?.length ? { ...frameStats(work), interval } : interval;
   const numbers = after ?? before;
   const out = { ...stats, calls: numbers?.calls ?? null, triangles: numbers?.triangles ?? null, programs: numbers?.programs ?? null, textureMB: numbers ? +(numbers.textureBytes / MB).toFixed(1) : null };
-  log(`  ${name}: p50 ${out.p50} ms, p95 ${out.p95} ms, max ${out.max} ms (${out.frames} frames, ${out.over50} over 50 ms), calls ${out.calls}, triangles ${out.triangles}, programs ${out.programs}, textures ${out.textureMB} MB`);
+  log(`  ${name}: p50 ${out.p50} ms, p95 ${out.p95} ms, max ${out.max} ms (${out.frames} frames, ${out.over50} over 50 ms)${work?.length ? ` [interval p50 ${interval.p50}, p95 ${interval.p95}, ${interval.over50} over 50 ms]` : ''}, calls ${out.calls}, triangles ${out.triangles}, programs ${out.programs}, textures ${out.textureMB} MB`);
   return out;
 }
 

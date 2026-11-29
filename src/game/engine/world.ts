@@ -2,7 +2,7 @@
 // the frame loop (the tier's frame cap; frame hooks for free roam, cut scenes and sessions), the people's light from the
 // probe of the room in focus, and the loading flow: the title shows first, the house, Sophie, the roam clips and the
 // core sounds load behind it, then every program compiles (compileAsync) behind the loading screen. No React.
-import { Color, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Color, type PerspectiveCamera, Scene, Vector3 } from 'three';
 import { initLoaders, loadPack, loadStats } from './assets.ts';
 import { audioContext, preloadSounds } from './audio.ts';
 import { LeanCharacter } from './character.ts';
@@ -42,6 +42,9 @@ export class LeanWorld {
   ready = false;
   /** The creator's stage (no house): him alone on a plain background. */
   creator = false;
+  /** The last 600 frames' work in ms (logic + draw + GPU finish with ?benchSync). */
+  readonly work = new Float32Array(600);
+  private workAt = 0;
   /** Called right after each drawn frame (the dev hooks' capture reads the canvas then). */
   onFrame: ((canvas: HTMLCanvasElement) => void) | null = null;
 
@@ -67,11 +70,14 @@ export class LeanWorld {
       if (!this.renderer.due(now)) return;
       const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
       this.last = now;
+      const t0 = performance.now();
       for (const h of this.hooks) h(dt);
       this.clouds.setHeads(this.him?.eyePosition(HEAD_A) ?? null, this.sophie?.eyePosition(HEAD_B) ?? null);
       this.clouds.update(dt);
       this.updateLight();
       this.renderer.render(this.scene, now);
+      // The frame's work: the world's logic, the draw and (with ?benchSync) the GPU's finish (the perf gate's frame time).
+      this.work[this.workAt++ % this.work.length] = performance.now() - t0;
       this.onFrame?.(this.renderer.canvas);
     };
     requestAnimationFrame(loop);
@@ -121,6 +127,14 @@ export class LeanWorld {
     }
     const k = room ? room.lightMean * Math.PI * KEY : 0.9;
     LIGHT.keyColor.value.setRGB(k, k * 0.96, k * 0.9);
+  }
+
+  /** The frame work of the last `n` frames (ms), oldest first. */
+  recentWork(n: number): number[] {
+    const count = Math.min(n, this.workAt, this.work.length);
+    const out: number[] = [];
+    for (let i = this.workAt - count; i < this.workAt; i++) out.push(this.work[i % this.work.length]!);
+    return out;
   }
 
   /** Download and memory numbers for the perf gate. */

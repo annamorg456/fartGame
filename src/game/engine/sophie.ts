@@ -3,7 +3,7 @@
 // the walk clip at its pace (no gliding), and plays the activity's baked loop where the game puts it (the stove, the
 // fridge, the couch seats: game-pack anims roam-sophie, placed by the clip's own world track). E1 stages cook, fridge,
 // TV and phone (the activities with baked loops); E2 adds the rest. Eating is a standing loop where she is.
-import { type AnimationClip, Vector3 } from 'three';
+import { type AnimationClip, type Vector3 } from 'three';
 import type { ActivityId } from '../core/contracts.ts';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { NavGrid, Point } from '../core/nav.ts';

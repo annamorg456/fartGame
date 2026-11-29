@@ -38,6 +38,8 @@ export function installLeanDevHooks(): void {
       captureWanted = resolve;
     }),
     perf: () => leanWorld()?.stats() ?? null,
+    /** The frame work (ms) of the last `n` frames: logic + draw + the GPU's finish with ?benchSync (the perf gate). */
+    frameWork: (n: number) => leanWorld()?.recentWork(n) ?? [],
     /** The lean world (debugging). */
     world: () => leanWorld(),
     /** The compiled GPU programs (name and the start of their cache key). */
