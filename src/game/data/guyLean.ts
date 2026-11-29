@@ -6,7 +6,7 @@ import type { GuyId } from '../core/contracts.ts';
 import type { HisLook } from '../core/types.ts';
 
 export const GUY_LEAN_LOOK: Readonly<Record<GuyId, HisLook>> = {
-  luca: { name: 'Luca', face: 2, hair: 'short', hairColor: '#6b3a22', body: 'fit', underwear: 'trunks', underwearColor: '#1f1f22' },
+  luca: { name: 'Luca', face: 2, hair: 'short', hairColor: '#4a2e1c', body: 'fit', underwear: 'trunks', underwearColor: '#1f1f22' },
   marco: { name: 'Marco', face: 3, hair: 'side_part', hairColor: '#2b1d14', body: 'built', underwear: 'boxer_briefs', underwearColor: '#2f3e5c' },
 };
 

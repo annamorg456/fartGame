@@ -13,6 +13,7 @@ import { noteBest, train } from '../core/progress.ts';
 import { rand, seedOf } from '../core/random.ts';
 import { asKind, drawRound, type RequestFart } from '../core/requests/farts.ts';
 import { guessSetup, rouletteSetup, sniffRounds } from '../core/requests/games.ts';
+import { pickLine } from '../core/director/lines.ts';
 import { noteStory } from '../core/story/story.ts';
 import type { SaveState } from '../core/types.ts';
 import { logic } from '../ui/logic/store.ts';
@@ -127,4 +128,23 @@ export function gameOfRequest(request: RequestId): LeanGame | null {
     laundry_roulette: 'roulette', truth_dare: 'truth_dare',
   };
   return map[request] ?? null;
+}
+
+const askMemory: Record<string, string> = {};
+
+/**
+ * A request the director drew, played on the lean runtime: her ask in the dialog box (yes / not now), then its game.
+ * False when it is not one of the lean games (the closet's hide and seek: W5). The lean replacement for
+ * ui/requests/run.ts runRequest (whose world hold brings the studio's timeline into the bundle).
+ */
+export async function runLeanRequest(request: RequestId, girl: FartGirlId): Promise<boolean> {
+  const which = gameOfRequest(request);
+  const save = game.get().save;
+  if (!which || !save) return false;
+  const r = rand(seedOf('lean-request', request, save.time, save.seed));
+  const text = pickLine(`req_${request}`, girl, r, askMemory, { him: save.him.name }) ?? 'Want to play a game?';
+  const room = leanHost.view().girls.find((g) => g.id === girl)?.room ?? 'living';
+  const pick = await leanHost.playTalk({ room, cast: [girl, 'him'], lines: [{ who: girl, text }], choices: [{ id: 'yes', label: 'Sure.' }, { id: 'no', label: 'Not now.' }] });
+  if (pick === 'yes') await playGame(which, girl);
+  return true;
 }

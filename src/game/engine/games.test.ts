@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { scenarioOf } from '../core/freeplay.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
 import { game } from '../world/store.ts';
-import { applyResult, gameOfRequest, groupFor } from './games.ts';
+import { applyResult, gameOfRequest, groupFor, runLeanRequest } from './games.ts';
 
 afterEach(() => game.set({ save: null, freePlay: false }));
 
@@ -22,6 +22,12 @@ describe('the lean games (E2B)', () => {
     expect(gameOfRequest('smell_clinic')).toBe('clinic');
     expect(gameOfRequest('laundry_roulette')).toBe('roulette');
     expect(gameOfRequest('hide_seek')).toBeNull();
+  });
+
+  it('leaves the requests it does not play to their own runtime (no ask shown)', async () => {
+    game.set({ save: newSave({ him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed', seed: 2 }) });
+    expect(await runLeanRequest('hide_seek', 'sophie')).toBe(false);
+    expect(game.get().dialog).toBeNull();
   });
 
   it('offers every game it plays in free play', () => {

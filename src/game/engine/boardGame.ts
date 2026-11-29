@@ -1,6 +1,6 @@
 // The board game on faces and the duel's stage on the lean runtime (E2B; boardSession.ts plays it): its baked set
 // `session-board-<body>` (tools/gamePack/boardGameSet.ts), the turned coffee table and the board as the set's props
-// (positions/props.ts; the rug, the side table and its vase hidden meanwhile), Luca drawn from the player's own modular
+// (positions/props.ts; the set's meta may name baked pieces to hide meanwhile), Luca drawn from the player's own modular
 // parts with his lean look (data/guyLean.ts: no bake of his own), and the second girl (the request's second girl: her
 // baked parts when she has them, else Sophie's, until every girl is baked). Both join the scene player as its extras
 // and leave with the session. No React.

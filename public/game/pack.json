@@ -30526,11 +30526,7 @@
        "table",
        "board"
       ],
-      "hide": [
-       "living:rug",
-       "living:side_table_01",
-       "living:ceramic_vase_01"
-      ]
+      "hide": []
      },
      "events": [
       {
@@ -31883,11 +31879,7 @@
        "table",
        "board"
       ],
-      "hide": [
-       "living:rug",
-       "living:side_table_01",
-       "living:ceramic_vase_01"
-      ]
+      "hide": []
      },
      "events": [
       {
@@ -33240,11 +33232,7 @@
        "table",
        "board"
       ],
-      "hide": [
-       "living:rug",
-       "living:side_table_01",
-       "living:ceramic_vase_01"
-      ]
+      "hide": []
      },
      "events": [
       {
@@ -34597,11 +34585,7 @@
        "table",
        "board"
       ],
-      "hide": [
-       "living:rug",
-       "living:side_table_01",
-       "living:ceramic_vase_01"
-      ]
+      "hide": []
      },
      "events": [
       {

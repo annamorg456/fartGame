@@ -402,6 +402,8 @@ export function endSession(): void {
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
       seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
+      // E2B: the duel's result (the story's runDuel counts it instead of playing its screen).
+      ...(res?.duel ? { duel: res.duel } : {}),
     });
   })();
 }
