@@ -37,7 +37,7 @@ export function FridgeMenu({ onTake }: { onTake: (food: FoodId) => void }) {
   return (
     <div className="fridge" data-testid="fridge">
       <div className="fridge-title">The fridge</div>
-      {fridge.length === 0 && <div className="fridge-empty">Empty. It restocks in the morning.</div>}
+      {fridge.length === 0 && <div className="fridge-empty">Empty. Someone will go shopping later.</div>}
       <div className="fridge-items">
         {fridge.map((id, i) => {
           const f = FOODS[id];

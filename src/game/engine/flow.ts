@@ -251,7 +251,7 @@ export async function startSniff(): Promise<void> {
   }
   try {
     const set = await clipSet(himSets(save.him).cut);
-    const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
+    const enjoy = roam.lastFart.kind !== 'deadly' && save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
     // Got up from the couch to fart: the standing staging there (she is standing, not seated, when he comes over).
     const stoodAtCouch = roam.lastFart.stood && STAGING[roam.lastFart.activity] === 'couch' && set.clips.has('couch_up.enjoy/him');
     const staging = stoodAtCouch ? 'couch_up' : (STAGING[roam.lastFart.activity] ?? 'stove');
@@ -295,7 +295,7 @@ async function startGirlSniff(girl: FartGirlId): Promise<void> {
     return;
   }
   try {
-    const key = `spot:${last.spot}.${save.meter + sniffGain(save.girls[girl], save.tolerance) < 55 ? 'enjoy' : 'cough'}`;
+    const key = `spot:${last.spot}.${last.kind !== 'deadly' && save.meter + sniffGain(save.girls[girl], save.tolerance) < 55 ? 'enjoy' : 'cough'}`;
     const [his, hers] = await Promise.all([clipSet(`cut-spots-${save.him.body}`), clipSet(`cut-her-${girl}`)]);
     if (!his.clips.has(`${key}/him`) || !hers.clips.has(`${key}/her`)) throw new Error(`no Sniff staging ${key}`);
     const part: ScenePart = { name: key, him: clipOf(his, `${key}/him`), her: clipOf(hers, `${key}/her`), camera: clipOf(his, `${key}/camera`), pov: null, meta: his.meta[`${key}/him`]! };

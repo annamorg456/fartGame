@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SOPHIE_TASTE } from '../data/foods.ts';
 import { affordable, cursorAt, kindFor, outOfGas, periodFor, startsRun, zoneAt, zonesFor } from './bar.ts';
 import { clockText, dayText, timeOfDay } from './clock.ts';
-import { advance, digest, feed, fridgeFor, pending, restock, stockDay } from './gas.ts';
+import { advance, dayRestock, dayRestocks, digest, feed, fridgeFor, pending, restock, stockDay } from './gas.ts';
 import { fartChancePerMinute, rollFart, sniffGain, WANT_MORE_GAS, wantsMore } from './farts.ts';
 import { rand, weighted } from './random.ts';
 import { DEFAULT_LOOK, newSave, parseSave } from './save.ts';
@@ -113,6 +113,31 @@ describe('food, gas and time (GAME_PLAN 6)', () => {
     const s = restock(save());
     expect(s.fridgeDay).toBe(1);
     expect(s.fridge.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('restocks again once or twice during the day, different foods, never more than six (GAME_FEEDBACK 5)', () => {
+    let twice = 0;
+    for (let d = 1; d <= 60; d++) {
+      const at = dayRestocks(d, 7);
+      expect(at.length === 1 || at.length === 2).toBe(true);
+      if (at.length === 2) {
+        twice++;
+        expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(120);
+      }
+      for (const m of at) expect(m >= 600 && m <= 1200).toBe(true);
+      expect(dayRestocks(d, 7)).toEqual(at);
+    }
+    expect(twice).toBeGreaterThan(10);
+    expect(twice).toBeLessThan(50);
+    const s = { ...restock(save()), time: 3 * 1440 + 1200, fridge: ['beans'] as ('beans' | 'curry')[] };
+    const full = dayRestock(s, 3 * 1440 + 599);
+    expect(full.restocked).toBe(true);
+    expect(full.save.fridge.length).toBeGreaterThanOrEqual(3);
+    expect(full.save.fridge.length).toBeLessThanOrEqual(6);
+    expect(new Set(full.save.fridge).size).toBe(full.save.fridge.length);
+    // No restock in the window, or a fridge already full: nothing.
+    expect(dayRestock(s, s.time).restocked).toBe(false);
+    expect(dayRestock({ ...s, fridge: ['beans', 'eggs', 'curry', 'shake', 'garlic', 'fizzy'] }, 3 * 1440 + 599).restocked).toBe(false);
   });
 
   it('feeds her: gas arrives after the delay, favourites lift her mood more, the refused food stays', () => {
