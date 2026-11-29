@@ -62,6 +62,8 @@ export class LeanHouse {
         if (!mesh.isMesh) return;
         const src = mesh.material as MeshStandardMaterial;
         const alpha = src.alphaTest > 0 ? src.alphaTest : src.transparent ? 0.5 : 0;
+        // The baked piece it is (the bake merges a room by material: 'living:throw_pillows_01'), for hideBaked.
+        mesh.userData.material = src.name;
         mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
         (mesh.geometry as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
         (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
@@ -145,5 +147,15 @@ export class LeanHouse {
   /** Free roam keeps the coffee table (and its books) where they stand; the floor session takes them away. */
   setMovable(visible: boolean): void {
     for (const m of this.movable.values()) m.object.visible = visible;
+  }
+
+  /**
+   * Hides (or shows again) a piece baked into a room, by its material (W3: the couch session hides the throw pillows
+   * under him, as the old stage and the films took them away). Its light stays in the bake around it.
+   */
+  hideBaked(material: string, hidden: boolean): void {
+    this.group.traverse((o) => {
+      if ((o as Mesh).isMesh && o.userData.material === material) o.visible = !hidden;
+    });
   }
 }

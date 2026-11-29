@@ -2,6 +2,9 @@
 // free roam (the house and Sophie loaded behind the title, him from the creator's parts, every program warmed behind the
 // loading screen), the Sniff cut scene (the baked staging of her activity, his answer by his meter, then "want more?"),
 // the floor face-sit session and back to free roam. The same store, phases and screens as the studio runtime.
+// W3: a session plays its position's baked set (engine/positions: the couch real sit, dinner behind her chair; any other
+// the floor face-sit), hides the baked pieces its set names, and free roam picks up at its place; her seated offers in
+// free roam (seatedOffers.ts) start them.
 import { Vector3 } from 'three';
 import type { SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import type { Stage } from '../core/dress.ts';
@@ -21,6 +24,8 @@ import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
+import { leanPosition, placeOf, positionSet, RUG_PLACE, type SessionPlace } from './positions/index.ts';
+import { offerFrame, resetOffers } from './seatedOffers.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
@@ -31,6 +36,9 @@ let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number } } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
+/** Where free roam picks up after the session, and the baked pieces it hid (W3). */
+let sessionPlace: SessionPlace = RUG_PLACE;
+let offersOn = false;
 let warmed = false;
 
 function setHook(fn: FrameHook | null): void {
@@ -150,6 +158,12 @@ export async function enterRoam(start: SaveState): Promise<void> {
     }
     roam.active = true;
     setHook((dt) => roam?.frame(dt));
+    // Her seated offers (W3): a hook of their own, once, looking at whichever free roam is on.
+    resetOffers();
+    if (!offersOn) {
+      offersOn = true;
+      w.hooks.add(() => offerFrame(roam, (req) => void startSession(req)));
+    }
     game.set({ phase: 'roam', camMode: 'third' });
     void writeSlot(save);
     // His voices in the cut scenes and sessions, fetched and decoded in the background once play starts (not on the
@@ -264,16 +278,20 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
+        // The position's baked set (W3: engine/positions), else the floor face-sit's.
+        const pos = leanPosition(req.position);
         const [set] = await Promise.all([
-          clipSet(himSets(save.him).session), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          clipSet(positionSet(req.position, save.him) ?? himSets(save.him).session), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
+        sessionPlace = placeOf(set);
         w.house!.setMovable(false);
+        for (const m of sessionPlace.hide) w.house!.hideBaked(m, true);
         w.him!.setVisible(true);
         w.sophie!.setVisible(true);
         w.him!.clearFaces();
         w.sophie!.clearFaces();
         player = new ScenePlayer(w, w.him!, w.sophie!);
-        run = new LeanSessionRun(player, set, { ...req, position: 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
+        run = new LeanSessionRun(player, set, { ...req, position: pos ? req.position : 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null });
@@ -289,7 +307,7 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
   });
 }
 
-/** The card's Continue (or a dropped session): back to free roam beside the rug, Sophie on the couch. */
+/** The card's Continue (or a dropped session): back to free roam at the session's place (the rug's: Sophie on the couch). */
 export function endSession(): void {
   const r = run;
   run = null;
@@ -302,12 +320,14 @@ export function endSession(): void {
       const pack = await loadPack();
       await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
     }
-    resumeRoam({ x: -4.3, z: 2.55, yaw: 180 }, 'tv');
+    const place = sessionPlace;
+    for (const m of place.hide) w?.house?.hideBaked(m, false);
+    resumeRoam(place.at, place.activity);
     const done = sessionDone;
     sessionDone = null;
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
-      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: 'floor_facesit',
+      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
     });
   })();
 }

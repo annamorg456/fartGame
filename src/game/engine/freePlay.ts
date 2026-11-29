@@ -38,6 +38,12 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'facesit_floor':
       void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] });
       break;
+    case 'couch_sit':
+      void startSession({ situation: 'movie_night', position: 'couch_sit', girls: ['sophie'] });
+      break;
+    case 'dinner_chair':
+      void startSession({ situation: 'dinner', position: 'behind_chair', girls: ['sophie'] });
+      break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);
       roam.resume(AT_COUCH);
