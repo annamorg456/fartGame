@@ -111,13 +111,16 @@ export class LeanRoam {
 
   /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound). */
   private keepPuffing(seconds: number, kind: string): void {
-    const puffs = Math.floor(Math.max(0, seconds - 0.4) / PUFF_EVERY);
+    // Through the sound, then a thinner trail from her hips while his Sniff prompt lasts (GAME_FEEDBACK 4).
+    const puffs = Math.floor(Math.max(0, Math.max(seconds, SNIFF_WINDOW - 1) - 0.4) / PUFF_EVERY);
     for (let i = 1; i <= puffs; i++) {
+      const t = 0.35 + i * PUFF_EVERY;
       window.setTimeout(() => {
         const w = this.w.sophie;
         if (!w || !this.active || game.get().phase !== 'roam') return;
-        this.w.clouds.burst(w.hipsPosition(new Vector3()), this.sophie.back(new Vector3()), kind, 0.55, 0);
-      }, (0.35 + i * PUFF_EVERY) * 1000);
+        if (t > seconds && game.get().prompt?.kind !== 'sniff') return;
+        this.w.clouds.burst(w.hipsPosition(new Vector3()), this.sophie.back(new Vector3()), kind, t > seconds ? 0.3 : 0.55, 0);
+      }, t * 1000);
     }
   }
 
