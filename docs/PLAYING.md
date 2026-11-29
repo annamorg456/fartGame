@@ -1,5 +1,8 @@
 # Playing "Pass Out"
 
+> **18+ adults only. This is a kink game** (fart-fetish humor, no explicit sexual content). The game opens with an
+> age confirmation; wherever it is hosted, the page must be marked adults only.
+
 A silly 3D browser game for adults (18+), mainly for PC with keyboard and mouse. You play the guy: the girls want to
 fart on him, and your job is to make it bigger (food, talk, the right situations) until he passes out. Every session
 ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surreal and dumb on purpose, never mean.
