@@ -317,7 +317,7 @@
 
 .dialog-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .dialog-speaker { font-size: 16px; font-weight: 800; color: #f7d36b; }
-.dialog-text { font-size: 22px; line-height: 1.35; min-height: 3em; }
+.dialog-text { font-size: 22px; line-height: 1.35; min-height: 3em; white-space: pre-line; }
 .dialog-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .dialog-choices.is-waiting { opacity: 0.35; }
 

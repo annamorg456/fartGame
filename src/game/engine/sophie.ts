@@ -18,7 +18,12 @@ export const STAGED: ReadonlyArray<ActivityId> = ['cook', 'fridge', 'tv', 'phone
 /** Her walk loop at 0.85 speed (indoors, calm). */
 const WALK_RATE = 0.85;
 
-export type SophieMode = 'walking' | 'turning' | 'doing' | 'eating';
+export type SophieMode = 'walking' | 'turning' | 'doing' | 'eating' | 'standing';
+
+/** Seconds she stays standing after a fart before going back to her activity (the cloud and the Sniff prompt). */
+const STAND_HOLD = 2.6;
+/** The activities she does seated (the couch): she gets up before a fart (docs/GAME_FEEDBACK.md 3). */
+const SEATED: ReadonlyArray<ActivityId> = ['tv', 'phone'];
 
 interface Stand {
   at: [number, number, number];
@@ -41,6 +46,10 @@ export class LeanSophie {
   private wanted: ActivityId | null = null;
   /** Seconds she has waited for him to clear her way. */
   private blocked = 0;
+  /** Held in place (a talk with him is open): her activity does not end. */
+  held = false;
+  /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
+  private stand: { phase: 'rise' | 'turn' | 'hold'; t: number; face: number; ready: (() => void) | null } | null = null;
 
   constructor(private readonly c: LeanCharacter, private readonly set: ClipSet, seed: number) {
     this.r = rand(seed ^ 0x3c6ef372);
@@ -112,8 +121,38 @@ export class LeanSophie {
   tick(dt: number, time: number, nav: NavGrid | null, him: { x: number; z: number }): void {
     switch (this.mode) {
       case 'doing':
-        if (time >= this.until) this.goTo(this.pick(time), nav, time);
+        if (time >= this.until && !this.held) this.goTo(this.pick(time), nav, time);
         break;
+      case 'standing': {
+        const st = this.stand;
+        if (!st) {
+          this.mode = 'doing';
+          break;
+        }
+        if (st.phase === 'rise') {
+          st.t -= dt;
+          if (st.t <= 0) st.phase = 'turn';
+        } else if (st.phase === 'turn') {
+          const turn = turnDelta(this.yaw, st.face);
+          this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 4 * dt);
+          if (Math.abs(turn) < 0.05) {
+            st.phase = 'hold';
+            st.t = STAND_HOLD;
+            const ready = st.ready;
+            st.ready = null;
+            ready?.();
+          }
+        } else {
+          st.t -= dt;
+          if (st.t <= 0) {
+            // Back to her activity: the turning step faces her spot's way and plays the loop (seated: she sits back).
+            this.stand = null;
+            this.wanted = this.activity;
+            this.mode = 'turning';
+          }
+        }
+        break;
+      }
       case 'eating':
         this.eatLeft -= dt;
         if (this.eatLeft <= 0) {
@@ -174,10 +213,37 @@ export class LeanSophie {
       }
     }
     // Walking and turning: the game places her; an activity's loop places her itself (its world track).
-    if (this.mode === 'walking' || this.mode === 'turning' || this.mode === 'eating') {
+    if (this.mode === 'walking' || this.mode === 'turning' || this.mode === 'eating' || this.mode === 'standing') {
       this.c.group.position.set(this.x, 0, this.z);
       this.c.group.rotation.set(0, this.yaw, 0);
     }
+  }
+
+  /** Whether her activity is a seated one (the couch). */
+  get seated(): boolean {
+    return this.mode === 'doing' && SEATED.includes(this.activity);
+  }
+
+  /**
+   * She gets up to fart (docs/GAME_FEEDBACK.md 3 and 8): from a seat she rises to her spot's stand point (a blend into
+   * the standing idle, until E2's baked rise and sit clips), turns her back to `him`, then `ready()` (the fart); after
+   * STAND_HOLD seconds she goes back to her activity (seated: she sits back down). False when she is walking or busy.
+   */
+  standToFart(him: { x: number; z: number }, ready: () => void): boolean {
+    if (this.mode !== 'doing' && this.mode !== 'eating') return false;
+    const seated = this.seated;
+    if (this.mode === 'doing') {
+      const s = this.standOf(this.activity);
+      this.x = s.at[0];
+      this.z = s.at[2];
+      this.yaw = (s.yaw * Math.PI) / 180;
+    }
+    // Her back to him: she faces the way from him to her.
+    const face = Math.atan2(this.x - him.x, this.z - him.z);
+    this.mode = 'standing';
+    this.stand = { phase: 'rise', t: seated ? 0.75 : 0.2, face, ready };
+    this.c.play(this.clip('idle'), { fade: seated ? 0.75 : 0.25 });
+    return true;
   }
 
   /** Her hips (clouds) and back direction (where the cloud drifts). */

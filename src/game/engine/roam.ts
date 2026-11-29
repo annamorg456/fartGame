@@ -22,7 +22,7 @@ import { input } from '../world/input.ts';
 import { IDLE_CLIP, Player, SNEAK_CLIP } from '../world/player.ts';
 import { playSettings } from '../world/playSettings.ts';
 import { game } from '../world/store.ts';
-import { lineFor, talkTo } from '../world/talk.ts';
+import { lineFor, setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
 import { playFart } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
@@ -66,6 +66,8 @@ export class LeanRoam {
     this.r = rand(save.seed ^ 0x5bd1e995);
     this.sophie.place('cook', save.time);
     him.play(clipOf(himSet, 'idle'), { fade: 0 });
+    // The end of a talk with gas (world/talk.ts): she gets up, turns her back to him and farts.
+    setTalkFartHook((girl) => girl === 'sophie' && this.talkFart());
   }
 
   private clipFor(id: string): string {
@@ -105,6 +107,7 @@ export class LeanRoam {
     this.him.group.rotation.set(0, p.yaw, 0);
     this.him.setVisible(this.camera.mode !== 'pov');
     this.clock(dt);
+    this.sophie.held = !!game.get().dialog;
     this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, { x: p.x, z: p.z });
     this.him.update(dt);
     this.w.sophie!.update(dt);
@@ -142,7 +145,21 @@ export class LeanRoam {
   private maybeFart(minutes: number): void {
     const save = game.get().save;
     if (!save || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
-    if (rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) this.fart('normal');
+    if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
+    // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
+    if (this.sophie.seated) {
+      this.lastFartTime = save.time;
+      this.sophie.standToFart(this.player, () => this.fart('normal'));
+    } else this.fart('normal');
+  }
+
+  /** The end of a talk (world/talk.ts): she gets up, turns her back to him and farts; the Sniff prompt follows. */
+  private talkFart(): boolean {
+    const save = game.get().save;
+    if (!save) return false;
+    const zone: HitZone = save.girls.sophie.gas >= 60 ? 'strong' : 'normal';
+    if (!this.sophie.standToFart(this.player, () => this.fart(zone))) this.fart(zone);
+    return true;
   }
 
   /** Sophie farts now: the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */

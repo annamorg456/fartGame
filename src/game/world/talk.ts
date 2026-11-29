@@ -1,15 +1,22 @@
-// Talking to a girl (docs/GAME_PLAN.md §4.1): a line that fits her gas, mood and personality (lane LA's line pools,
-// data/lines/**: never the same line twice in a row), two to three choices; the answers are small (a mood lift once in
-// a while, what she likes to eat). The sister talks too, never about gas.
+// Talking to a girl (docs/GAME_PLAN.md §4.1; docs/GAME_FEEDBACK.md 2 and 8): a short cycle in the dialog box. Her
+// opener fits her gas, mood and personality (the line pools, data/lines/**: never the same line twice in a row); his
+// replies fit what she said (data/lines/replies.ts, three of a set, varied); her answer follows the reply he picked;
+// then, with gas, "I have a storm coming" and his answer ("Don't worry, I won't get mad at a bit of gas", ...), her last
+// word, and she gets up and farts (the runtime's talk-fart hook: she stands, turns her back to him, farts, the Sniff
+// prompt shows). Without gas she says she is empty (feed her). The sister talks too, never about gas, never farts.
 import type { GirlId } from '../core/contracts.ts';
 import { pickLine, type LineMemory, type LineVars } from '../core/director/lines.ts';
 import { withGirl } from '../core/gas.ts';
-import { rand, seedOf } from '../core/random.ts';
+import { rand, seedOf, type Rand } from '../core/random.ts';
+import { endsInStorm, openerKey, pickReplies, topicFor, type ReplyNext, type ReplyOption, type TalkTopic } from '../core/talk.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
+import { REPLIES } from '../data/lines/replies.ts';
 import { game } from './store.ts';
 
-const lastCompliment = new Map<GirlId, number>();
+const lastLift = new Map<GirlId, number>();
+/** Game minutes between two mood lifts from talking to the same girl (no farming compliments). */
+const LIFT_COOLDOWN = 120;
 
 /** The world's line memory (talks, feeds, sniffs): no line twice in a row for the same case and girl. */
 export const lineMemory: LineMemory = {};
@@ -23,53 +30,106 @@ export function lineFor(key: string, girl: GirlId, fallback: string, vars: LineV
   return pickLine(key, girl, r, lineMemory, { him: save?.him.name || 'you', ...vars }) ?? fallback;
 }
 
-function opener(id: GirlId, gas: number, mood: number): string {
-  if (id === 'chiara') return lineFor(mood >= 65 ? 'talk' : 'greet', id, 'Hey.');
-  if (gas >= 45) return lineFor('talk_gassy', id, 'Something is brewing. Stand back. Or don\'t.');
-  if (mood >= 70) return lineFor('talk_happy', id, 'Good mood today.');
-  if (gas < 20) return lineFor('talk_hungry', id, 'I\'m hungry.');
-  return lineFor('greet', id, 'Hey you.');
+/** The runtime's "she gets up and farts now" at the end of a talk; returns false when it cannot (then nothing happens). */
+export type TalkFartHook = (girl: GirlId) => boolean;
+let talkFartHook: TalkFartHook | null = null;
+
+/** Set by the runtime that can stage the talk's fart (the lean free roam); null clears it. */
+export function setTalkFartHook(hook: TalkFartHook | null): void {
+  talkFartHook = hook;
 }
 
-/** Opens the talk with `id` (the dialog box). */
+function talkRand(id: GirlId): Rand {
+  return rand(seedOf('talk', id, game.get().save?.time ?? 0, draws++));
+}
+
+const OPENER_FALLBACK: Record<TalkTopic, string> = {
+  greet: 'Hey you.', hungry: 'I\'m hungry.', happy: 'Good mood today.', gassy: 'Something is brewing. Stand back. Or don\'t.',
+  sister: 'Hey.',
+};
+
+/** Shows her line with his replies; `then` gets the picked reply. */
+function say(id: GirlId, text: string, replies: ReplyOption[], then: (reply: ReplyOption) => void): void {
+  game.set({
+    dialog: {
+      speaker: GIRLS[id].name,
+      text,
+      choices: replies.map((o, i) => ({ id: String(i), label: o.label })),
+      onPick: (pick) => {
+        const reply = replies[Number(pick)];
+        if (reply) then(reply);
+      },
+    },
+  });
+}
+
+/** A small mood lift, at most once per LIFT_COOLDOWN game minutes per girl; true when it lifted. */
+function lift(id: GirlId, amount: number): boolean {
+  const now = game.get().save?.time ?? 0;
+  if (now - (lastLift.get(id) ?? -999) <= LIFT_COOLDOWN) return false;
+  lastLift.set(id, now);
+  game.patchSave((v) => withGirl(v, id, (g) => ({ ...g, mood: Math.min(100, g.mood + amount) })));
+  return true;
+}
+
+/** Her answer to his reply (day, compliment, tease, food). */
+function answerTo(id: GirlId, next: ReplyNext): string {
+  switch (next) {
+    case 'compliment': {
+      const lifted = lift(id, GIRLS[id].mood.compliment);
+      if (id === 'chiara') return lifted ? 'Aw. Okay, you\'re not the worst brother.' : 'You said that already. Still nice, though.';
+      return lineFor(lifted ? 'compliment' : 'compliment_again', id, lifted ? 'Smooth. Keep talking like that.' : 'You said that already. Still nice, though.');
+    }
+    case 'tease':
+      return lineFor('talk_tease_back', id, 'Careful.');
+    case 'food': {
+      const taste = GIRLS[id].taste;
+      const likes = taste.favourites.map((f) => FOODS[f].name.toLowerCase()).join(' or ');
+      const line = lineFor('talk_food', id, `${likes}.`, { food: likes });
+      return `${line.charAt(0).toUpperCase()}${line.slice(1)} Never ${FOODS[taste.refuses].name.toLowerCase()}.`;
+    }
+    default:
+      return lineFor('talk_day', id, 'Not bad.');
+  }
+}
+
+/** The storm: her warning, his replies, her last word, then she gets up and farts. `before` is her line ahead of it. */
+function storm(id: GirlId, before = ''): void {
+  const warning = lineFor('storm', id, 'I have a storm coming.');
+  say(id, before ? `${before}\n${warning}` : warning, pickReplies(REPLIES.storm!, talkRand(id)), (reply) => {
+    const dare = reply.next === 'storm_dare';
+    if (!dare) lift(id, Math.max(1, Math.round(GIRLS[id].mood.compliment / 2)));
+    const last = lineFor(dare ? 'storm_dare' : 'storm_ok', id, dare ? 'You asked for it.' : 'Good. Here it comes.');
+    game.set({ dialog: null });
+    game.toast(`${GIRLS[id].name}: "${last}"`, 3.5);
+    talkFartHook?.(id);
+  });
+}
+
+/** The end without a storm: her answer (and, with no gas, that she is empty), then his closing reply. */
+function close(id: GirlId, answer: string): void {
+  const low = id === 'chiara' ? '' : lineFor('talk_low', id, 'Feed me and come back later.');
+  say(id, low ? `${answer}\n${low}` : answer, pickReplies(REPLIES.close!, talkRand(id), 2), () => {
+    game.set({ dialog: null });
+    if (id === 'chiara') game.toast(`Chiara: "${lineFor('talk_bye', id, 'Later.')}"`, 3);
+  });
+}
+
+/** Opens the talk with `id` (the dialog box): the whole cycle. */
 export function talkTo(id: GirlId): void {
   const save = game.get().save;
   if (!save) return;
   const s = save.girls[id];
-  const name = GIRLS[id].name;
-  const taste = GIRLS[id].taste;
-  const likes = taste.favourites.map((f) => FOODS[f].name.toLowerCase()).join(' or ');
-  game.set({
-    dialog: {
-      speaker: name,
-      text: opener(id, s.gas, s.mood),
-      choices: [
-        { id: 'food', label: 'What do you feel like eating?' },
-        { id: 'nice', label: id === 'chiara' ? 'Glad you’re staying with us.' : 'You look nice today.' },
-        { id: 'bye', label: 'Later.' },
-      ],
-      onPick: (pick) => {
-        if (pick === 'food') {
-          game.set({
-            dialog: {
-              speaker: name, text: `${likes[0]!.toUpperCase()}${likes.slice(1)}. Never ${FOODS[taste.refuses].name.toLowerCase()}. The fridge is right there.`,
-              choices: [{ id: 'ok', label: 'On it.' }], onPick: () => undefined,
-            },
-          });
-        } else if (pick === 'nice') {
-          const now = game.get().save?.time ?? 0;
-          const lifted = now - (lastCompliment.get(id) ?? -999) > 120;
-          if (lifted) {
-            lastCompliment.set(id, now);
-            const lift = GIRLS[id].mood.compliment;
-            game.patchSave((v) => withGirl(v, id, (g) => ({ ...g, mood: Math.min(100, g.mood + lift) })));
-          }
-          const text = id === 'chiara'
-            ? (lifted ? 'Aw. Okay, you’re not the worst brother.' : lineFor('compliment_again', id, 'You said that already. Still nice, though.'))
-            : lineFor(lifted ? 'compliment' : 'compliment_again', id, lifted ? 'Smooth. Keep talking like that.' : 'You said that already. Still nice, though.');
-          game.set({ dialog: { speaker: name, text, choices: [{ id: 'ok', label: 'Smirk back.' }], onPick: () => undefined } });
-        }
-      },
-    },
+  const topic = topicFor(id, s.gas, s.mood);
+  const opener = lineFor(openerKey(topic, s.mood), id, OPENER_FALLBACK[topic]);
+  say(id, opener, pickReplies(REPLIES[topic]!, talkRand(id)), (reply) => {
+    if (reply.next === 'storm') {
+      storm(id);
+      return;
+    }
+    const answer = answerTo(id, reply.next);
+    const gas = game.get().save?.girls[id].gas ?? 0;
+    if (endsInStorm(id, gas)) storm(id, answer);
+    else close(id, answer);
   });
 }

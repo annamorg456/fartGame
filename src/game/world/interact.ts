@@ -12,10 +12,19 @@ import type { Girl } from './girl.ts';
 import { input } from './input.ts';
 import { roamWorld } from './roam.ts';
 import { game } from './store.ts';
-import { lineFor, talkTo } from './talk.ts';
+import { lineFor, setTalkFartHook, talkTo } from './talk.ts';
 import { canSleep } from './dayEnd.ts';
 import { emitWorld } from './events.ts';
 import { reachScore } from './reach.ts';
+
+// The end of a talk with gas (world/talk.ts) on the studio runtime: she farts where she is (the lean runtime stands her
+// up first and sets its own hook when its free roam starts).
+setTalkFartHook((girl) => {
+  const w = roamWorld();
+  if (!w || girl === 'chiara') return false;
+  w.day.fart(girl);
+  return true;
+});
 
 /** The fridge's front, where he stands to open it. */
 const FRIDGE = { x: -7.42, z: -4.25 };
