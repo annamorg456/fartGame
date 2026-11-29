@@ -5,7 +5,7 @@ describe('free play (pick a scenario, no progress)', () => {
   it('lists each scenario once, with what the lean runtime can stage now', () => {
     const ids = SCENARIOS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(['facesit_floor', 'facesit_kitchen', 'talk_storm', 'sniff_couch', 'sniff_stove', 'roam_loaded']);
+    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(['facesit_floor', 'facesit_kitchen', 'fart_box', 'hide_seek', 'talk_storm', 'sniff_couch', 'sniff_stove', 'roam_loaded']);
     expect(scenarioOf(DEFAULT_CHOICE.scenario).ready).toBe(true);
   });
 

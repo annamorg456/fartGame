@@ -10,6 +10,7 @@ import { closeFreePlay, setLeaveHook } from '../world/freePlayUi.ts';
 import { loadSlot } from '../world/saveSlot.ts';
 import { game } from '../world/store.ts';
 import { enterRoam, leaveRoam, roamNow, startSession } from './flow.ts';
+import { BOX_REQUEST, HIDE_REQUEST } from './offers.ts';
 
 /** Where he stands for the couch scenarios (in front of her seat, facing it; degrees). */
 const AT_COUCH = { x: -5.1, z: 3.55, yaw: 180 };
@@ -42,6 +43,13 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       // W6: the session where she is: she cooks, the floor face-sit on the kitchen floor (its lie-down cut scene first).
       roam.sophie.place('cook', t, 180);
       void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'kitchen' });
+      break;
+    // W5: his head in the glass box in the bedroom; hide and seek, she finds him in the bedroom closet.
+    case 'fart_box':
+      void startSession(BOX_REQUEST);
+      break;
+    case 'hide_seek':
+      void startSession(HIDE_REQUEST);
       break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);
