@@ -30,6 +30,14 @@ export function floorKneel(position: Vec3, forward: Vec3, clipId = 'clip.all_fou
   return { ...createAttachment({ type: 'floor' }, 'kneel', { position: [position[0], 0, position[2]], normal: UP, forward: flat(forward) }), clipId };
 }
 
+/**
+ * Sitting cross-legged on the floor (`clip.sit_cross_legged`, the floor's 'sit-cross-legged' frame), facing `forward`:
+ * the game's Sniff (src/game/scene/sniffStanding.ts), his eyes about 0.8 m up, at a bent-over girl's hips.
+ */
+export function floorSit(position: Vec3, forward: Vec3, clipId = 'clip.sit_cross_legged'): Placed {
+  return { ...createAttachment({ type: 'floor' }, 'sit-cross-legged', { position: [position[0], 0, position[2]], normal: UP, forward: flat(forward) }), clipId };
+}
+
 /** Lying on the back on the floor (§49.6 `clip.lie_back`): the frame point is his pelvis, his feet toward `forward`. */
 export function floorLayBack(position: Vec3, forward: Vec3, clipId = 'clip.lie_back'): Placed {
   return { ...createAttachment({ type: 'floor' }, 'lay-back', { position: [position[0], 0, position[2]], normal: UP, forward: flat(forward) }), clipId };
