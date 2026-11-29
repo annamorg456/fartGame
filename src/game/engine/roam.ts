@@ -32,7 +32,9 @@ import { type ClipSet, clipOf } from './clips.ts';
 import { LeanSophie } from './sophie.ts';
 import type { LeanWorld } from './world.ts';
 
-export const SNIFF_WINDOW = 4.2;
+// The user: "keep that line of stink coming from the back hips for a while, and i can still click stink on it" (GAME_FEEDBACK 4):
+// the Sniff prompt stays this long; she waits standing (held) meanwhile.
+export const SNIFF_WINDOW = 10;
 /** Seconds between the cloud's puffs while a fart sounds. */
 const PUFF_EVERY = 0.5;
 /** The clock's speed while T is held (one game hour in five seconds). */

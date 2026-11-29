@@ -8,13 +8,15 @@ import type { GirlId } from '../core/contracts.ts';
 import { pickLine, type LineMemory, type LineVars } from '../core/director/lines.ts';
 import { withGirl } from '../core/gas.ts';
 import { rand, seedOf, type Rand } from '../core/random.ts';
-import { endsInStorm, openerKey, pickReplies, topicFor, type ReplyNext, type ReplyOption, type TalkTopic } from '../core/talk.ts';
+import { endsInStorm, openerKey, pickReplies, STORM_GAS, topicFor, type ReplyNext, type ReplyOption, type TalkTopic } from '../core/talk.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
 import { REPLIES } from '../data/lines/replies.ts';
 import { game } from './store.ts';
 
 const lastLift = new Map<GirlId, number>();
+/** Game minute of each girl's last talk storm (core/talk.ts STORM_COOLDOWN). */
+const lastStorm = new Map<GirlId, number>();
 /** Game minutes between two mood lifts from talking to the same girl (no farming compliments). */
 const LIFT_COOLDOWN = 120;
 
@@ -97,7 +99,14 @@ function answerTo(id: GirlId, next: ReplyNext): string {
 function storm(id: GirlId, before = ''): void {
   const warning = lineFor('storm', id, 'I have a storm coming.');
   say(id, before ? `${before}\n${warning}` : warning, pickReplies(REPLIES.storm!, talkRand(id)), (reply) => {
+    if (reply.next === 'storm_hold') {
+      // He asked her to hold it: she does (no fart now; the gas stays in her).
+      game.set({ dialog: null });
+      game.toast(`${GIRLS[id].name}: "${lineFor('storm_hold', id, 'Fine. Later.')}"`, 3.5);
+      return;
+    }
     const dare = reply.next === 'storm_dare';
+    lastStorm.set(id, game.get().save?.time ?? 0);
     if (!dare) lift(id, Math.max(1, Math.round(GIRLS[id].mood.compliment / 2)));
     const last = lineFor(dare ? 'storm_dare' : 'storm_ok', id, dare ? 'You asked for it.' : 'Good. Here it comes.');
     game.set({ dialog: null });
@@ -108,7 +117,9 @@ function storm(id: GirlId, before = ''): void {
 
 /** The end without a storm: her answer (and, with no gas, that she is empty), then his closing reply. */
 function close(id: GirlId, answer: string): void {
-  const low = id === 'chiara' ? '' : lineFor('talk_low', id, 'Feed me and come back later.');
+  // "Feed me" only when she really is low (with gas and no storm this time, the talk just ends).
+  const gas = game.get().save?.girls[id].gas ?? 0;
+  const low = id === 'chiara' || gas >= STORM_GAS ? '' : lineFor('talk_low', id, 'Feed me and come back later.');
   say(id, low ? `${answer}\n${low}` : answer, pickReplies(REPLIES.close!, talkRand(id), 2), () => {
     game.set({ dialog: null });
     if (id === 'chiara') game.toast(`Chiara: "${lineFor('talk_bye', id, 'Later.')}"`, 3);
@@ -128,8 +139,10 @@ export function talkTo(id: GirlId): void {
       return;
     }
     const answer = answerTo(id, reply.next);
-    const gas = game.get().save?.girls[id].gas ?? 0;
-    if (endsInStorm(id, gas)) storm(id, answer);
+    const now = game.get().save;
+    const gas = now?.girls[id].gas ?? 0;
+    // A storm by chance only (a fuller tank makes it likelier), never right after the last one.
+    if (endsInStorm(id, gas, (now?.time ?? 0) - (lastStorm.get(id) ?? -9999), talkRand(id)())) storm(id, answer);
     else close(id, answer);
   });
 }

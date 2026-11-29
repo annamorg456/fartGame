@@ -48,6 +48,8 @@ const HIPS_Y = 0.86;
 const HIS_CLIP = 'clip.kneel';
 /** The sniff's lean in (the smell body's scale, 1.5 at most): on all fours his nose was at her thighs, upright above her hips. */
 const SNIFF_LEAN = 1.5;
+/** Her glance back over her shoulder after his answer (degrees: a small turn, not round to face him). */
+const GLANCE = 35;
 export const isStanding = (s: SniffStaging): boolean => STANDING.includes(s);
 
 /** She stands with her back to the room; he kneels behind her. */
@@ -84,31 +86,31 @@ export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity
   // fridge"): her hips go back as he kneels, held through his sniff and answer, then she straightens.
   t.block(her, 'base', 'clip.stand_hips_back', Math.max(0, kneel - 0.5), getUp - kneel + 0.3, { loop: true, blendIn: 0.6, blendOut: 0.6 });
   sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel', SNIFF_LEAN);
-  // She looks back over her shoulder on the cameras' side: a body turn and the head's look-at, then back to it.
-  // 85°: with him straight behind her, a smaller turn left him outside the look-at's range and her head stayed put.
+  // She keeps still while he sniffs (the user: "right as he tries to sniff, she turns around ... thats wrong"); once he
+  // has answered she glances back over her shoulder on the cameras' side (a small turn and the head's look-at) with a
+  // smirk, and faces her way again as he gets up.
   t.lookAt(her, man);
-  const turned = herYaw - 85 * side;
-  t.turn(her, sniff + 0.4, sniff + 1.1, herYaw, turned);
-  t.turn(her, react + 1.2, react + 2.0, turned, herYaw);
-  t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.95);
+  const turned = herYaw - GLANCE * side;
+  t.turn(her, react + 0.4, react + 1.0, herYaw, turned);
+  t.turn(her, getUp - 0.2, getUp + 0.6, turned, herYaw);
+  t.expression(her, 'expr_smirk', react + 0.5, 2.6, 0.9);
   const mid: Vec3 = [(herAt[0] + approach[0]) / 2, 0, (herAt[2] + approach[2]) / 2];
   const shots: Record<Move['on'], CameraEntity> = {
     opening: cam(`Sniff · ${s.sniff} · the two of them`, up(add(add(mid, right, 2.2), back, 0.9), 1.55), up(add(mid, back, 0.4), 0.95), 24),
-    hips: cam(`Sniff · ${s.sniff} · her hips`, up(add(add(herAt, right, 0.95), back, 0.55), 1.0), up(herAt, 0.92), 35),
-    face: cam(`Sniff · ${s.sniff} · his face`, up(add(add(faceAt, right, 0.8), back, 0.1), 0.95), up(faceAt, 0.84), 40),
-    look: cam(`Sniff · ${s.sniff} · she looks back`, up(add(add(herAt, back, 1.25), right, 0.75), 1.5), up(add(herAt, right, 0.05), 1.42), 40),
+    hips: cam(`Sniff · ${s.sniff} · her hips`, up(add(add(herAt, right, 1.55), back, 0.85), 1.1), up(add(herAt, back, 0.2), 0.9), 28),
+    face: cam(`Sniff · ${s.sniff} · his face`, up(add(add(faceAt, right, 1.3), back, 0.45), 1.05), up(add(faceAt, back, 0.1), 0.86), 30),
+    look: cam(`Sniff · ${s.sniff} · she looks back`, up(add(add(herAt, back, 1.5), right, 1.1), 1.5), up(add(herAt, right, 0.05), 1.3), 32),
     wide: cam(`Sniff · ${s.sniff} · after`, up(add(add(mid, right, 2.5), back, 1.4), 1.6), up(mid, 1.0), 22),
   };
   t.cuts([
     { camera: shots.opening, at: 0 },
     { camera: shots.hips, at: kneel - 0.05 },
     { camera: shots.face, at: sniff - 0.25 },
-    { camera: shots.look, at: sniff + 1.0 },
-    { camera: shots.face, at: react - 0.15 },
+    { camera: shots.look, at: react + 0.5 },
     // The wide before he rises: off the floor the kit blends a kneel to standing over the last 0.45 s before the key.
     { camera: shots.wide, at: getUp - 0.5 },
   ]);
-  const starts: Record<Move['on'], number> = { opening: 0.1, hips: kneel, face: sniff - 0.2, look: sniff + 1.0, wide: getUp - 0.45 };
+  const starts: Record<Move['on'], number> = { opening: 0.1, hips: kneel, face: sniff - 0.2, look: react + 0.5, wide: getUp - 0.45 };
   for (const m of MOVES[s.sniff] ?? MOVES.stove!) {
     t.move(shots[m.on], m.kind, starts[m.on], { duration: m.duration, intensity: m.intensity, ...(m.direction ? { direction: m.direction } : {}) });
   }

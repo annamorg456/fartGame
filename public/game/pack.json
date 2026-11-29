@@ -4543,22 +4543,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -4571,6 +4555,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -4631,22 +4627,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -4659,6 +4639,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -4719,22 +4711,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -4747,6 +4723,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -4807,22 +4795,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -4835,6 +4807,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -5071,22 +5055,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -5099,6 +5067,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -5159,22 +5139,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -5187,6 +5151,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -5841,22 +5817,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -5869,6 +5829,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -5929,22 +5901,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -5957,6 +5913,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -6017,22 +5985,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -6045,6 +5997,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -6105,22 +6069,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -6133,6 +6081,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -6369,22 +6329,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -6397,6 +6341,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -6457,22 +6413,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -6485,6 +6425,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -6550,22 +6502,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -6578,6 +6514,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -6638,22 +6586,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -6666,6 +6598,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -6726,22 +6670,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -6754,6 +6682,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -6814,22 +6754,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -6842,6 +6766,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -7078,22 +7014,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -7106,6 +7026,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -7166,22 +7098,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -7194,6 +7110,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -7259,22 +7187,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -7287,6 +7199,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -7347,22 +7271,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.78,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.88,
-       "kind": "cut"
-      },
-      {
-       "t": 5.13,
-       "kind": "cut"
-      },
-      {
        "t": 5.28,
        "kind": "face",
        "who": "him",
@@ -7375,6 +7283,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.78,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.78,
+       "kind": "cut"
       },
       {
        "t": 6.78,
@@ -7435,22 +7355,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -7463,6 +7367,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -7523,22 +7439,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.79,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.89,
-       "kind": "cut"
-      },
-      {
-       "t": 5.14,
-       "kind": "cut"
-      },
-      {
        "t": 5.29,
        "kind": "face",
        "who": "him",
@@ -7551,6 +7451,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.79,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.79,
+       "kind": "cut"
       },
       {
        "t": 6.79,
@@ -7787,22 +7699,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -7815,6 +7711,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.mmm_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -7875,22 +7783,6 @@
        "sound": "lib.sniff"
       },
       {
-       "t": 3.65,
-       "kind": "face",
-       "who": "sophie",
-       "expr": "expr_smirk",
-       "length": 3,
-       "weight": 0.95
-      },
-      {
-       "t": 3.75,
-       "kind": "cut"
-      },
-      {
-       "t": 5,
-       "kind": "cut"
-      },
-      {
        "t": 5.15,
        "kind": "face",
        "who": "him",
@@ -7903,6 +7795,18 @@
        "kind": "voice",
        "who": "him",
        "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.65,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.9
+      },
+      {
+       "t": 5.65,
+       "kind": "cut"
       },
       {
        "t": 6.65,
@@ -9535,10 +9439,12 @@
    "sounds/fart_long/fs186025.ogg"
   ],
   "fart.deep": [
-   "sounds/fart_deep/fs383771.ogg",
-   "sounds/fart_deep/fs444093.ogg",
-   "sounds/fart_deep/fs27213-2.ogg",
-   "sounds/fart_deep/fs431621.ogg"
+   "sounds/fart_deep/fs558128-33.ogg",
+   "sounds/fart_deep/fs558128-46.ogg",
+   "sounds/fart_deep/fs829139-32.ogg",
+   "sounds/fart_deep/fs829139-44.ogg",
+   "sounds/fart_deep/fs672206-34.ogg",
+   "sounds/fart_deep/fs672206-48.ogg"
   ],
   "lib.cough_m": [
    "sounds/lib_cough_m/sl184871-1.ogg",

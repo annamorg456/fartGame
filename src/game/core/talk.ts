@@ -13,7 +13,7 @@ import type { Rand } from './random.ts';
 export type TalkTopic = 'greet' | 'hungry' | 'happy' | 'gassy' | 'sister';
 
 /** Where a reply takes the talk. */
-export type ReplyNext = 'day' | 'compliment' | 'tease' | 'food' | 'storm' | 'storm_ok' | 'storm_dare' | 'bye';
+export type ReplyNext = 'day' | 'compliment' | 'tease' | 'food' | 'storm' | 'storm_ok' | 'storm_dare' | 'storm_hold' | 'bye';
 
 export interface ReplyOption {
   label: string;
@@ -26,10 +26,18 @@ export interface ReplySet {
   options: readonly ReplyOption[];
 }
 
-/** Her gas from which a talk ends in the storm (she gets up and farts). */
-export const STORM_GAS = 25;
-/** Her gas from which she opens a talk with a gassy hint (the talk goes straight to the storm). */
-export const GASSY_GAS = 45;
+/**
+ * Her gas from which a talk can end in the storm (she gets up and farts), and the chance it does at that gas and at a
+ * full tank (in between, in proportion). The user, 2026-11-29: "she farts now too much, just two dialogues and already
+ * a fart": a storm is a moment, not the end of every talk.
+ */
+export const STORM_GAS = 55;
+export const STORM_CHANCE_LOW = 0.3;
+export const STORM_CHANCE_FULL = 0.75;
+/** Game minutes after a storm before a talk can end in another. */
+export const STORM_COOLDOWN = 120;
+/** Her gas from which she opens a talk with a gassy hint (she warns; he can still change the subject). */
+export const GASSY_GAS = 80;
 
 /** The topic she opens with: the sister has her own; then gas, then hunger, then mood. */
 export function topicFor(girl: GirlId, gas: number, mood: number): TalkTopic {
@@ -56,9 +64,14 @@ export function openerKey(topic: TalkTopic, mood: number): string {
   }
 }
 
-/** Whether the talk ends in her storm: never the sister (she never farts), else enough gas. */
-export function endsInStorm(girl: GirlId, gas: number): boolean {
-  return girl !== 'chiara' && gas >= STORM_GAS;
+/**
+ * Whether the talk ends in her storm: never the sister (she never farts), never within STORM_COOLDOWN of the last one,
+ * and from STORM_GAS on only by chance (more likely the fuller she is). `roll` is a number in [0, 1).
+ */
+export function endsInStorm(girl: GirlId, gas: number, sinceLast: number, roll: number): boolean {
+  if (girl === 'chiara' || gas < STORM_GAS || sinceLast < STORM_COOLDOWN) return false;
+  const k = Math.min(1, (gas - STORM_GAS) / (100 - STORM_GAS));
+  return roll < STORM_CHANCE_LOW + (STORM_CHANCE_FULL - STORM_CHANCE_LOW) * k;
 }
 
 /**

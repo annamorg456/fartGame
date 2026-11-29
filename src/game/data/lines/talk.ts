@@ -50,6 +50,13 @@ export const TALK_LINES: LinePools = {
     competitive: ['My worst is everyone else\'s best.', 'You\'ll regret that sentence.', 'Done. Clock it.'],
     shy: ['My worst...? Okay. You asked.', 'Don\'t say I didn\'t try to be polite.', 'Um. Okay. Brace yourself, I guess.'],
   },
+  /** He asked her to hold it: she does (no fart now; it is still in her). */
+  storm_hold: {
+    teaser: ['Fine. But it\'s coming back for you later. With interest.', 'Okay. I\'ll save it. For a special occasion.', 'Coward. Cute coward.'],
+    chaotic: ['Holding it. HOLDING IT. This is a sacrifice.', 'Fine! But I can\'t promise anything.', 'Okay, but if I explode it\'s on you.'],
+    competitive: ['Fine. It\'ll only get stronger.', 'Your loss. Or your win. We\'ll see later.', 'Saving it for when you\'re lying down.'],
+    shy: ['Oh. Okay. I\'ll try...', 'Sorry. I\'ll wait. Probably.', 'Okay... later, then.'],
+  },
   /** The talk ends with no gas in her yet. */
   talk_low: {
     teaser: ['I\'m running on empty. Feed me and we\'ll talk properly.', 'Nothing in the tank yet. You know where the fridge is.', 'Give it a few hours. And a snack. Then come back.'],

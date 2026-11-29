@@ -47,6 +47,8 @@ export const REPLIES: Readonly<Record<string, ReplySet>> = {
       { label: 'Bring it on.', next: 'storm' },
       { label: 'Something you want to tell me?', next: 'storm' },
       { label: 'I\'m not going anywhere.', next: 'storm' },
+      { label: 'Let\'s talk about something else.', next: 'day' },
+      { label: 'Maybe eat something lighter next time.', next: 'tease' },
     ],
   },
   // The sister (never about gas, never about her looks).
@@ -69,6 +71,8 @@ export const REPLIES: Readonly<Record<string, ReplySet>> = {
       { label: 'It\'s fine, it\'s natural. Let it go.', next: 'storm_ok' },
       { label: 'Do your worst.', next: 'storm_dare' },
       { label: 'Wait, right here? ...Okay, fine.', next: 'storm_ok' },
+      { label: 'Can you hold it for later?', next: 'storm_hold' },
+      { label: 'Not now, I just ate.', next: 'storm_hold' },
     ],
   },
   // After her second line with no storm: how he ends the talk.
