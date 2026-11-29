@@ -4,6 +4,9 @@
 import type { DressLevel } from './types.ts';
 
 export type QualityLevel = 'low' | 'medium' | 'high';
+/** The house's light in free roam: the night with the lamps on (the default; the user, 2026-11-29: "make the default run
+ * on night, not day") or daylight. */
+export type LightingLook = 'night' | 'day';
 
 export interface Settings {
   version: 1;
@@ -20,14 +23,16 @@ export interface Settings {
   hints: boolean;
   /** Random events in free roam (the director). */
   events: boolean;
+  lighting: LightingLook;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1, dress: 'dressed', quality: 'medium', volume: 0.8, mouse: 1, invertY: false, autoBar: false, hints: true, events: true,
+  version: 1, dress: 'dressed', quality: 'medium', volume: 0.8, mouse: 1, invertY: false, autoBar: false, hints: true, events: true, lighting: 'night',
 };
 
 const DRESS: readonly DressLevel[] = ['dressed', 'underwear', 'bare'];
 const QUALITY: readonly QualityLevel[] = ['low', 'medium', 'high'];
+const LIGHTING: readonly LightingLook[] = ['night', 'day'];
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const num = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
@@ -46,6 +51,7 @@ export function parseSettings(raw: unknown): Settings {
     autoBar: bool(s.autoBar, d.autoBar),
     hints: bool(s.hints, d.hints),
     events: bool(s.events, d.events),
+    lighting: LIGHTING.includes(s.lighting as LightingLook) ? (s.lighting as LightingLook) : d.lighting,
   };
 }
 

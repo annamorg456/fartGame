@@ -11,9 +11,11 @@ export interface PlaySettings {
   autoBar: boolean;
   /** The smell clinic's training points (0–40): a fart's meter gain is divided by (100 + training) / 100. */
   training: number;
+  /** The house's light (the lean runtime reads it when the house loads). */
+  lighting: 'night' | 'day';
 }
 
-let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0 };
+let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'night' };
 
 export const playSettings = (): PlaySettings => current;
 

@@ -38,4 +38,10 @@ describe('the phone app', () => {
     expect(new Set([m.pick, ...m.more]).size).toBe(4);
     expect(phoneMenu(4, 9)).toEqual(m);
   });
+  it('lights the house at night by default and keeps a stored Day', () => {
+    expect(DEFAULT_SETTINGS.lighting).toBe('night');
+    expect(parseSettings({}).lighting).toBe('night');
+    expect(parseSettings({ lighting: 'day' }).lighting).toBe('day');
+    expect(parseSettings({ lighting: 'dusk' }).lighting).toBe('night');
+  });
 });

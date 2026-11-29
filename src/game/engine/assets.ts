@@ -23,6 +23,8 @@ export interface HousePack {
   backdrops?: string;
   movable?: { glb?: string; pieces: Array<{ name: string; position: number[]; rotationDeg: number[] }> };
   sun: { dirDeg: [number, number]; intensity: number; kelvin: number };
+  /** Other periods' light on the same rooms (game-pack house --periods: lightmaps and probes on the day's lightmap UVs). */
+  periods?: Record<string, { rooms: Record<string, Pick<RoomPack, 'lightmap' | 'lightScale' | 'lightMean' | 'probe'>> }>;
 }
 
 export interface CharPart {

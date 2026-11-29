@@ -23,6 +23,10 @@ export interface RoomState {
   lightMean: number;
 }
 
+/** The outside views' colour at night (× their day photo), and the plain sky's. */
+const NIGHT_OUTSIDE = 0x161d2e;
+const NIGHT_SKY = 0x0b1120;
+
 const ray = new Raycaster();
 ray.firstHitOnly = true;
 
@@ -33,15 +37,22 @@ export class LeanHouse {
   readonly movable = new Map<string, { object: Object3D; home: Vector3 }>();
   nav: NavGrid | null = null;
   pack: HousePack | null = null;
+  /** Lit with the night's bake. */
+  night = false;
 
-  static async load(period = 'day'): Promise<LeanHouse> {
+  /** The house with the light of `period`: the day bake's rooms, at night with the night's lightmaps and probes (the
+   *  default look, settings `lighting`; the day's light where a room has no night bake). */
+  static async load(period: 'day' | 'night' = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
     h.group.name = 'house';
     const pack = await loadPack();
-    const house = pack.house?.[period];
-    if (!house) throw new Error(`The baked house (${period}) is missing: npm run pipeline -- game-pack house`);
+    const house = pack.house?.day;
+    if (!house) throw new Error('The baked house is missing: npm run pipeline -- game-pack house');
     h.pack = house;
-    await Promise.all(Object.entries(house.rooms).map(async ([id, room]) => {
+    const lit = period === 'day' ? null : house.periods?.[period]?.rooms ?? null;
+    h.night = !!lit;
+    await Promise.all(Object.entries(house.rooms).map(async ([id, dayRoom]) => {
+      const room = { ...dayRoom, ...lit?.[id] };
       const [gltf, lm] = await Promise.all([loadGlb(room.glb), room.lightmap ? loadKtx2(room.lightmap) : Promise.resolve(null)]);
       const object = gltf.scene;
       object.name = `room-${id}`;
@@ -73,7 +84,9 @@ export class LeanHouse {
         const mesh = o as Mesh;
         if (!mesh.isMesh) return;
         const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] ?? '';
-        mesh.material = new MeshBasicMaterial({ map: textures[side] ?? null, color: textures[side] ? 0xffffff : 0x9cc3e6, fog: false });
+        // The garden and sky outside the windows were photographed by day: at night they are dimmed to a dark blue.
+        const tint = h.night ? (textures[side] ? NIGHT_OUTSIDE : NIGHT_SKY) : textures[side] ? 0xffffff : 0x9cc3e6;
+        mesh.material = new MeshBasicMaterial({ map: textures[side] ?? null, color: tint, fog: false });
       });
       h.group.add(gltf.scene);
     }

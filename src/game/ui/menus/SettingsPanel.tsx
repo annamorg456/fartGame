@@ -1,7 +1,7 @@
 // Settings (docs/GAME_PLAN.md §2, §15; GAME_LANES LA 8): dress level (Bare only inside sessions, POV off there),
 // quality, volume, mouse sensitivity, invert Y, Auto timing for the bar, tutorial hints, random events. Saved at once.
 import type { ReactNode } from 'react';
-import type { QualityLevel, Settings } from '../../core/settings.ts';
+import type { LightingLook, QualityLevel, Settings } from '../../core/settings.ts';
 import { withSetting } from '../../core/settings.ts';
 import type { DressLevel } from '../../core/types.ts';
 import { updateSettings } from '../logic/settingsUpdate.ts';
@@ -45,6 +45,9 @@ export function SettingsPanel() {
       </Row>
       <Row label="Quality" note="Lower is faster on a laptop.">
         <Choice<QualityLevel> id="quality" value={s.quality} onPick={(v) => set('quality', v)} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} />
+      </Row>
+      <Row label="Lighting" note="The house at night with the lamps on, or in daylight. Changes when the house loads (New game or Continue).">
+        <Choice<LightingLook> id="lighting" value={s.lighting} onPick={(v) => set('lighting', v)} options={[['night', 'Night'], ['day', 'Day']]} />
       </Row>
       <Row label="Volume">
         <input type="range" min={0} max={1} step={0.05} value={s.volume} data-testid="set-volume" onChange={(e) => set('volume', Number(e.target.value))} />

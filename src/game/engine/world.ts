@@ -13,6 +13,7 @@ import { LIGHT } from './materials.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
 import { sophieParts } from './cast.ts';
+import { playSettings } from '../world/playSettings.ts';
 
 export type FrameHook = (dt: number) => void;
 
@@ -88,7 +89,7 @@ export class LeanWorld {
   loadHouse(): Promise<void> {
     this.houseLoad ??= (async () => {
       const pack = await loadPack();
-      const [house, sophie, set] = await Promise.all([LeanHouse.load('day'), LeanCharacter.load('sophie', sophieParts(pack, 'dressed')), clipSet('roam-sophie')]);
+      const [house, sophie, set] = await Promise.all([LeanHouse.load(playSettings().lighting), LeanCharacter.load('sophie', sophieParts(pack, 'dressed')), clipSet('roam-sophie')]);
       this.house = house;
       this.sophie = sophie;
       this.sophieSet = set;
