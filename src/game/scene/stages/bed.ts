@@ -14,11 +14,11 @@ import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
 import { LongFilm } from '../../../../tools/longFilms/kit.ts';
-import { aimPov, povCamera } from './pov.ts';
+import { aimPov, povCamera, type PovAim } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /** His face on the pillow (lie_left, his head tipped back; the trio film's, measured). */
-const FACE: Vec3 = [-1.06, 0.85, 2.57];
+export const FACE: Vec3 = [-1.06, 0.85, 2.57];
 /**
  * Her seat on his face (W4; the films' fix F41, tools/longFilms/trioBed.ts: "at 0.08 his whole head was 5 cm inside
  * her"): the seat height before the bury pass (attachment.offset.y; tools/filmLook.ts then lowers it 4 cm), the seat
@@ -43,15 +43,26 @@ const PRONE = { offset: [0.36, 0, -0.55] as Vec3, yaw: 50 };
 const HIP: Vec3 = [-0.37, 0.8, 3.18];
 const HER_SIDE_FACE: Vec3 = [-1.0, 0.74, 3.38];
 
-export function bedStage(o: StageInput): Stage {
-  const t = o.t;
-  const man = makeHim(t, o.him, o.dress, 'session');
-  const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
+/**
+ * His eyes on the bed (W4, as W6 aims the floor's): her seat covers his face, so the lens rides 0.55 m along him toward
+ * his feet and looks up at her face, her face in the frame's upper half (off with Bare: it sees her front).
+ */
+export const BED_POV: PovAim = { eyes: FACE, offset: [0.55, 0.14, 0], bone: 'head', frame: [0, 0.25], mm: 28 };
+
+/** He lies on his back on the bed's north half, his face on the pillow, his head tipped back (F41), from scene time 0. */
+export function layOnBed(t: StageInput['t'], man: CharacterEntity, duration: number): void {
   t.seat(man, 'Bed', 'lie_left', 'clip.lie_back');
   t.attachAt(man, 0, t.seatOn('Bed', 'lie_left', 'clip.lie_back'), pose([0.3, 0, 1.9], 180), 'clip.lie_back');
   t.lookAt(man, [FACE[0], 1.95, FACE[2]]);
   // F41: his head tipped back under her (level, his forehead and scalp went into her seat).
-  t.block(man, 'head', 'clip.lie_head_back', 0, o.duration - 1, { loop: true, blendIn: 0, blendOut: 0.4 });
+  t.block(man, 'head', 'clip.lie_head_back', 0, duration - 1, { loop: true, blendIn: 0, blendOut: 0.4 });
+}
+
+export function bedStage(o: StageInput): Stage {
+  const t = o.t;
+  const man = makeHim(t, o.him, o.dress, 'session');
+  const girls = o.girls.map((g) => makeGirl(t, g, o.dress, 'session'));
+  layOnBed(t, man, o.duration);
   const seatY = bedSeatY(o.him.body);
   t.riderY = seatY;
   const onFace = (her: CharacterEntity, at: number): void => {
@@ -85,9 +96,7 @@ export function bedStage(o: StageInput): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    // His eyes (W4, as W6 aims the floor's): her seat covers his face, so the lens rides 0.55 m along him toward his
-    // feet and looks up at her face, her face in the frame's upper half (off with Bare: it sees her front).
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.55, 0.14, 0], bone: 'head', frame: [0, 0.25], mm: 28 }),
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, BED_POV),
     posture: 'lying', rider, riderY: seatY - FACE_DEEPER,
     focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     // Her hips on his face and her shoulders (measured on the F41 seat: pelvis (-0.97, 1.04), clavicles at 1.49).

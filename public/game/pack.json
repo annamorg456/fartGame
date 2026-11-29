@@ -9715,6 +9715,68 @@
   "session-bed-normal": {
    "glb": "anims/session-bed-normal.glb",
    "clips": {
+    "intro/him": {
+     "duration": 7,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.8,
+       "weight": 0.85
+      },
+      {
+       "t": 0.9,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 1.5,
+       "weight": 0.35
+      },
+      {
+       "t": 2.4,
+       "kind": "cut",
+       "camera": "Bedtime · on the bed"
+      },
+      {
+       "t": 3.3,
+       "kind": "cut",
+       "camera": "Bedtime · she sits down"
+      },
+      {
+       "t": 4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_hold_breath",
+       "length": 2.2,
+       "weight": 0.7
+      },
+      {
+       "t": 4.7,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.8
+      }
+     ],
+     "onAir": "Bedtime · her face",
+     "line": "bed_climb",
+     "lineAt": 0.1,
+     "lineEnd": 2.4,
+     "povAt": 3.3000000000000003,
+     "sitAt": 3.7
+    },
+    "intro/her": {
+     "duration": 7
+    },
+    "intro/camera": {
+     "duration": 7
+    },
+    "intro/pov": {
+     "duration": 7
+    },
     "setup/him": {
      "duration": 2.4,
      "loop": true,
@@ -10873,6 +10935,68 @@
   "session-bed-skinny": {
    "glb": "anims/session-bed-skinny.glb",
    "clips": {
+    "intro/him": {
+     "duration": 7,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.8,
+       "weight": 0.85
+      },
+      {
+       "t": 0.9,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 1.5,
+       "weight": 0.35
+      },
+      {
+       "t": 2.4,
+       "kind": "cut",
+       "camera": "Bedtime · on the bed"
+      },
+      {
+       "t": 3.3,
+       "kind": "cut",
+       "camera": "Bedtime · she sits down"
+      },
+      {
+       "t": 4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_hold_breath",
+       "length": 2.2,
+       "weight": 0.7
+      },
+      {
+       "t": 4.7,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.8
+      }
+     ],
+     "onAir": "Bedtime · her face",
+     "line": "bed_climb",
+     "lineAt": 0.1,
+     "lineEnd": 2.4,
+     "povAt": 3.3000000000000003,
+     "sitAt": 3.7
+    },
+    "intro/her": {
+     "duration": 7
+    },
+    "intro/camera": {
+     "duration": 7
+    },
+    "intro/pov": {
+     "duration": 7
+    },
     "setup/him": {
      "duration": 2.4,
      "loop": true,
@@ -11451,6 +11575,68 @@
   "session-bed-built": {
    "glb": "anims/session-bed-built.glb",
    "clips": {
+    "intro/him": {
+     "duration": 7,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.8,
+       "weight": 0.85
+      },
+      {
+       "t": 0.9,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 1.5,
+       "weight": 0.35
+      },
+      {
+       "t": 2.4,
+       "kind": "cut",
+       "camera": "Bedtime · on the bed"
+      },
+      {
+       "t": 3.3,
+       "kind": "cut",
+       "camera": "Bedtime · she sits down"
+      },
+      {
+       "t": 4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_hold_breath",
+       "length": 2.2,
+       "weight": 0.7
+      },
+      {
+       "t": 4.7,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.8
+      }
+     ],
+     "onAir": "Bedtime · her face",
+     "line": "bed_climb",
+     "lineAt": 0.1,
+     "lineEnd": 2.4,
+     "povAt": 3.3000000000000003,
+     "sitAt": 3.7
+    },
+    "intro/her": {
+     "duration": 7
+    },
+    "intro/camera": {
+     "duration": 7
+    },
+    "intro/pov": {
+     "duration": 7
+    },
     "setup/him": {
      "duration": 2.4,
      "loop": true,
@@ -12029,6 +12215,68 @@
   "session-bed-fit": {
    "glb": "anims/session-bed-fit.glb",
    "clips": {
+    "intro/him": {
+     "duration": 7,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.8,
+       "weight": 0.85
+      },
+      {
+       "t": 0.9,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 1.5,
+       "weight": 0.35
+      },
+      {
+       "t": 2.4,
+       "kind": "cut",
+       "camera": "Bedtime · on the bed"
+      },
+      {
+       "t": 3.3,
+       "kind": "cut",
+       "camera": "Bedtime · she sits down"
+      },
+      {
+       "t": 4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_hold_breath",
+       "length": 2.2,
+       "weight": 0.7
+      },
+      {
+       "t": 4.7,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.8
+      }
+     ],
+     "onAir": "Bedtime · her face",
+     "line": "bed_climb",
+     "lineAt": 0.1,
+     "lineEnd": 2.4,
+     "povAt": 3.3000000000000003,
+     "sitAt": 3.7
+    },
+    "intro/her": {
+     "duration": 7
+    },
+    "intro/camera": {
+     "duration": 7
+    },
+    "intro/pov": {
+     "duration": 7
+    },
     "setup/him": {
      "duration": 2.4,
      "loop": true,

@@ -4,7 +4,7 @@
 // the floor face-sit session and back to free roam. The same store, phases and screens as the studio runtime.
 import { Vector3 } from 'three';
 import type { SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
-import type { Stage } from '../core/dress.ts';
+import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
@@ -20,6 +20,7 @@ import { himParts, himSets, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
+import { hasIntro, PositionIntro } from './positions/intro.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
@@ -287,17 +288,32 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         // W4: what the house does for this position (the dutch oven's duvet), where free roam picks up after it.
         stage = (await pos.enter?.({ world: w, set, player })) ?? null;
         sessionAfter = afterOf(pos, set.meta['setup/him']);
-        run = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
+        const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
+        run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null });
-        run.onDone = () => game.set({ phase: 'result' });
-        game.set({ phase: 'session', prompt: null, dialog: null });
-        run.start();
-        setHook((dt) => {
-          run?.frame(dt);
-          stage?.frame?.(dt);
-        });
+        live.onDone = () => game.set({ phase: 'result' });
+        const begin = (): void => {
+          if (run !== live) return;
+          game.set({ phase: 'session', prompt: null, dialog: null });
+          live.start();
+          setHook((dt) => {
+            run?.frame(dt);
+            stage?.frame?.(dt);
+          });
+        };
+        // W4: the position's intro cut scene first when its set has one (the bed face-sit: she sits down onto him).
+        if (!hasIntro(set)) begin();
+        else {
+          const intro = new PositionIntro(player, set, povAllowed(save.dress, 'session'));
+          game.set({ phase: 'cutscene', prompt: null, dialog: null });
+          intro.start();
+          setHook((dt) => {
+            if (intro.frame(dt)) begin();
+            stage?.frame?.(dt);
+          });
+        }
       } catch (error) {
         stage?.leave();
         stage = null;
