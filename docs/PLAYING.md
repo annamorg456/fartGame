@@ -79,7 +79,12 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 
 ## Free play and waiting
 
-- **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session, talk to her until
+- **Bedtime** (the lean runtime): at night (20:00 to 02:00) stand beside the bed and press E, "Go to bed": Sophie
+  offers to sit on your face on the bed (she climbs up over you first) or to get under the duvet with you (the dutch
+  oven: the gas stays under it, the duvet puffs and leaks at the hems, and it builds up). In the morning (06:00 to
+  10:00) "Stay in bed a little longer" offers the duvet. She needs gas (50) and a good mood, or she says not tonight.
+- **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session, the face-sit on the
+  bed, the dutch oven, talk to her until
   her storm, a Sniff at the couch, the stove or the fridge, or free roam with the gas you set; with your tolerance,
   the dress level and her gas at the start. Nothing is saved and nothing counts for the story; the HUD's Scenarios
   button picks another, Title goes back (your saved game is untouched). More scenarios come with the update.
