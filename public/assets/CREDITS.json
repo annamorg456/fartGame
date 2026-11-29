@@ -679,6 +679,20 @@
           "author": "ambientCG (Lennart Demes)",
           "license": "CC0-1.0",
           "url": "https://ambientcg.com/view?id=Wood049",
+          "usedFor": "Stairwell railing"
+        },
+        {
+          "title": "Wood049",
+          "author": "ambientCG (Lennart Demes)",
+          "license": "CC0-1.0",
+          "url": "https://ambientcg.com/view?id=Wood049",
+          "usedFor": "Staircase"
+        },
+        {
+          "title": "Wood049",
+          "author": "ambientCG (Lennart Demes)",
+          "license": "CC0-1.0",
+          "url": "https://ambientcg.com/view?id=Wood049",
           "usedFor": "Stool"
         },
         {
@@ -3224,6 +3238,13 @@
           "license": "CC0-1.0",
           "url": "https://polyhaven.com/a/studio_garden",
           "usedFor": "House"
+        },
+        {
+          "title": "studio_garden",
+          "author": "Sergej Majboroda",
+          "license": "CC0-1.0",
+          "url": "https://polyhaven.com/a/studio_garden",
+          "usedFor": "House (upper floor)"
         },
         {
           "title": "studio_garden",

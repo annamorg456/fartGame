@@ -17,6 +17,12 @@ const MIDDLES: Readonly<Record<RoomId, { at: Vec3; r: number }>> = {
   entrance: { at: [6.25, 0, 2.9], r: 0.8 },
   corridor: { at: [2.4, 0, 0], r: 0.55 },
   bathroom: { at: [1.45, 0, -2.0], r: 0.6 },
+  // W1: the upper floor's rooms exist only on the lean runtime; here a talk set there stands in the room below it.
+  landing: { at: [6.25, 0, 2.9], r: 0.8 },
+  upper_hall: { at: [2.4, 0, 0], r: 0.55 },
+  chiara_room: { at: [2.5, 0, 3.0], r: 0.85 },
+  upper_bathroom: { at: [1.45, 0, -2.0], r: 0.6 },
+  guest_room: { at: [5.1, 0, -2.3], r: 0.85 },
 };
 
 export interface TalkInput {

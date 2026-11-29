@@ -621,6 +621,8 @@ Rooms, furniture, props and textures listed in `public/assets/manifest.json`. Re
 | `props/shoebox.glb` | Self-built (`asset-pipeline/blender/props`) | builder `shoebox` | Scene Studio | self | n/a (self-built) | 2026-10-26 |
 | `props/side_table_01.glb` | Poly Haven model `side_table_01` | https://polyhaven.com/a/side_table_01 | James Ray Cock | CC0-1.0 | Yes: ARM as occlusion, 1K WebP, meshopt | 2026-10-23 |
 | `props/small_table.glb` | Self-built (`asset-pipeline/blender/props`) | builder `small_table` | Scene Studio | self | n/a (self-built, baked AO; textures: ambientCG Wood049) | 2026-10-26 |
+| `props/stair_railing.glb` | Self-built (`asset-pipeline/blender/props`) | builder `stair_railing` | Scene Studio | self | n/a (self-built, baked AO; textures: ambientCG Wood049) | 2026-11-29 |
+| `props/staircase.glb` | Self-built (`asset-pipeline/blender/props`) | builder `staircase` | Scene Studio | self | n/a (self-built, baked AO; textures: ambientCG Wood049) | 2026-11-29 |
 | `props/stink_bomb.glb` | Self-built (`asset-pipeline/blender/props`) | builder `stink_bomb` | Scene Studio | self | n/a (self-built) | 2026-10-26 |
 | `props/stool.glb` | Self-built (`asset-pipeline/blender/props`) | builder `stool` | Scene Studio | self | n/a (self-built, baked AO; textures: ambientCG Wood049) | 2026-10-26 |
 | `props/stove.glb` | Self-built (`asset-pipeline/blender/props`) | builder `stove` | Scene Studio | self | n/a (self-built, baked AO; textures: ambientCG Metal009) | 2026-10-26 |
@@ -639,6 +641,11 @@ Rooms, furniture, props and textures listed in `public/assets/manifest.json`. Re
 | `rooms/empty_medium/shell.glb` | Self-built (`asset-pipeline/blender/room_shell.py`) | config `rooms/empty_medium.json` | Scene Studio | self | n/a | 2026-10-24 |
 | `rooms/empty_small/backdrop.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
 | `rooms/empty_small/shell.glb` | Self-built (`asset-pipeline/blender/room_shell.py`) | config `rooms/empty_small.json` | Scene Studio | self | n/a | 2026-10-24 |
+| `rooms/house_upper/backdrop_east.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
+| `rooms/house_upper/backdrop_north.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
+| `rooms/house_upper/backdrop_south.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
+| `rooms/house_upper/backdrop_west.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
+| `rooms/house_upper/shell.glb` | Self-built (`asset-pipeline/blender/house_shell.py`) | config `rooms/house_upper.json` | Scene Studio | self | n/a | 2026-11-29 |
 | `rooms/house/backdrop_east.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
 | `rooms/house/backdrop_north.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |
 | `rooms/house/backdrop_south.webp` | Poly Haven HDRI `studio_garden` (tonemapped JPG) | https://polyhaven.com/a/studio_garden | Sergej Majboroda | CC0-1.0 | Yes: cropped, resized, WebP | 2026-10-23 |

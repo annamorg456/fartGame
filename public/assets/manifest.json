@@ -75844,6 +75844,122 @@
       ]
     },
     {
+      "id": "prop.stair_railing",
+      "type": "prop",
+      "name": "Stairwell railing",
+      "tags": [
+        "stairs",
+        "railing",
+        "wood"
+      ],
+      "files": {
+        "default": "props/stair_railing.glb"
+      },
+      "thumbnail": "thumbs/prop.stair_railing.webp",
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Self-built (asset-pipeline)"
+      },
+      "stats": {
+        "triangles": 1240,
+        "bytes": 381728
+      },
+      "dimensions": [
+        1.005,
+        1.01,
+        3.065
+      ],
+      "materials": [
+        {
+          "slot": "main",
+          "label": "Wood",
+          "targets": [
+            "wood"
+          ],
+          "default": "#ffffff"
+        },
+        {
+          "slot": "accent",
+          "label": "Paint",
+          "targets": [
+            "paint"
+          ],
+          "default": "#e2dcd1"
+        }
+      ],
+      "category": "entrance",
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "ambientCG (Lennart Demes)",
+          "source": "ambientCG Wood049",
+          "url": "https://ambientcg.com/view?id=Wood049"
+        }
+      ]
+    },
+    {
+      "id": "prop.staircase",
+      "type": "prop",
+      "name": "Staircase",
+      "tags": [
+        "entrance",
+        "stairs",
+        "staircase",
+        "wood"
+      ],
+      "files": {
+        "default": "props/staircase.glb"
+      },
+      "thumbnail": "thumbs/prop.staircase.webp",
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Self-built (asset-pipeline)"
+      },
+      "stats": {
+        "triangles": 1864,
+        "bytes": 431364
+      },
+      "dimensions": [
+        0.916,
+        3.96,
+        3.81
+      ],
+      "materials": [
+        {
+          "slot": "main",
+          "label": "Wood",
+          "targets": [
+            "wood"
+          ],
+          "default": "#ffffff"
+        },
+        {
+          "slot": "accent",
+          "label": "Paint",
+          "targets": [
+            "paint"
+          ],
+          "default": "#e2dcd1"
+        }
+      ],
+      "category": "entrance",
+      "front": [
+        0,
+        0,
+        1
+      ],
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "ambientCG (Lennart Demes)",
+          "source": "ambientCG Wood049",
+          "url": "https://ambientcg.com/view?id=Wood049"
+        }
+      ]
+    },
+    {
       "id": "prop.stink_bomb",
       "type": "prop",
       "name": "Stink bomb",
@@ -79288,6 +79404,1352 @@
             "width": 1.3,
             "sill": 0.95,
             "top": 2.25
+          }
+        ]
+      }
+    },
+    {
+      "id": "room.house_upper",
+      "type": "room",
+      "name": "House (upper floor)",
+      "tags": [
+        "house",
+        "rooms",
+        "upstairs",
+        "bedroom",
+        "bathroom"
+      ],
+      "files": {
+        "shell": "rooms/house_upper/shell.glb",
+        "backdrop.north": "rooms/house_upper/backdrop_north.webp",
+        "backdrop.south": "rooms/house_upper/backdrop_south.webp",
+        "backdrop.east": "rooms/house_upper/backdrop_east.webp",
+        "backdrop.west": "rooms/house_upper/backdrop_west.webp",
+        "lighting.day": "rooms/house_upper/lighting/day.json",
+        "lighting.golden": "rooms/house_upper/lighting/golden.json",
+        "lighting.overcast": "rooms/house_upper/lighting/overcast.json",
+        "lighting.night": "rooms/house_upper/lighting/night.json",
+        "lighting.moody": "rooms/house_upper/lighting/moody.json"
+      },
+      "thumbnail": "thumbs/room.house_upper.webp",
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Self-built (asset-pipeline)"
+      },
+      "stats": {
+        "triangles": 10878,
+        "bytes": 1698796
+      },
+      "dimensions": [
+        7.4,
+        2.7,
+        11
+      ],
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Sergej Majboroda",
+          "source": "Poly Haven",
+          "url": "https://polyhaven.com/a/studio_garden"
+        }
+      ],
+      "room": {
+        "size": {
+          "width": 7,
+          "depth": 10.6,
+          "height": 2.7
+        },
+        "wallThickness": 0.2,
+        "surfaces": {
+          "floor": {
+            "materialId": "texture.floor_oak"
+          },
+          "walls": {
+            "paint": "#e9e2d6",
+            "wallpaperId": null,
+            "wallpaperColor": "#d9cdb8"
+          }
+        },
+        "layout": [
+          {
+            "assetId": "prop.stair_railing",
+            "name": "Stairwell railing",
+            "position": [
+              1.0075,
+              0,
+              2.7375
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "prop.runner_rug",
+            "name": "Runner rug (landing)",
+            "position": [
+              2.45,
+              0,
+              2.5
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.wooden_display_shelves_01",
+            "name": "Bookshelf (landing)",
+            "position": [
+              3.309,
+              0,
+              4.3
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.books_row",
+            "name": "Books (landing shelf 1)",
+            "position": [
+              3.279,
+              0.414,
+              4.66
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.books_row",
+            "name": "Books (landing shelf 2)",
+            "position": [
+              3.279,
+              0.79,
+              4.3
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              -1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.books_row",
+            "name": "Books (landing shelf 3)",
+            "position": [
+              3.279,
+              1.165,
+              3.94
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "prop.potted_plant_01",
+            "name": "Plant (landing)",
+            "position": [
+              3.15,
+              0,
+              -0.35
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_02",
+            "name": "Painting (landing south)",
+            "position": [
+              2.3,
+              1.55,
+              5.298
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_01",
+            "name": "Poster (landing west)",
+            "position": [
+              0.502,
+              1.5,
+              4.8
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.ceiling_light",
+            "name": "Ceiling light (landing)",
+            "position": [
+              2.3,
+              2.58,
+              2.3
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "landing"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_01",
+            "name": "Poster (upstairs hall north)",
+            "position": [
+              -0.7,
+              1.5,
+              -0.698
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_hall"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_02",
+            "name": "Painting (upstairs hall south)",
+            "position": [
+              -2.3,
+              1.55,
+              0.698
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_hall"
+          },
+          {
+            "assetId": "furniture.ceiling_light",
+            "name": "Ceiling light (upstairs hall)",
+            "position": [
+              -1.56,
+              2.58,
+              0
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_hall"
+          },
+          {
+            "assetId": "furniture.bed_double",
+            "name": "Bed (Chiara)",
+            "position": [
+              -2.398,
+              0,
+              3.05
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.rug_rect",
+            "name": "Rug (Chiara)",
+            "position": [
+              -1.75,
+              0,
+              3.05
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.classic_nightstand_01",
+            "name": "Nightstand (Chiara north)",
+            "position": [
+              -3.278,
+              0,
+              1.855
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.classic_nightstand_01",
+            "name": "Nightstand (Chiara south)",
+            "position": [
+              -3.278,
+              0,
+              4.245
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.table_lamp",
+            "name": "Lamp (Chiara north)",
+            "position": [
+              -3.31,
+              0.7,
+              1.86
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.table_lamp",
+            "name": "Lamp (Chiara south)",
+            "position": [
+              -3.31,
+              0.7,
+              4.25
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.wardrobe",
+            "name": "Wardrobe (Chiara)",
+            "position": [
+              0.05,
+              0,
+              2.6
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.wooden_table_02",
+            "name": "Desk (Chiara)",
+            "position": [
+              -0.22,
+              0,
+              4.937
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.dining_chair_02",
+            "name": "Desk chair (Chiara)",
+            "position": [
+              -0.22,
+              0,
+              4.36
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.books_stack",
+            "name": "Books (Chiara desk)",
+            "position": [
+              -0.55,
+              0.8,
+              4.95
+            ],
+            "rotationDeg": [
+              0,
+              20,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.potted_plant_04",
+            "name": "Small plant (Chiara desk)",
+            "position": [
+              0.15,
+              0.8,
+              5
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.ornate_mirror_01",
+            "name": "Mirror (Chiara)",
+            "position": [
+              0.378,
+              1.45,
+              3.75
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "prop.bean_bag",
+            "name": "Bean bag (Chiara)",
+            "position": [
+              -2.05,
+              0,
+              4.7
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.curtain_panel",
+            "name": "Curtain (Chiara left)",
+            "position": [
+              -2.85,
+              0,
+              5.2
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.curtain_panel",
+            "name": "Curtain (Chiara right)",
+            "position": [
+              -1.15,
+              0,
+              5.2
+            ],
+            "rotationDeg": [
+              0,
+              180,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_02",
+            "name": "Painting (Chiara)",
+            "position": [
+              -3.498,
+              1.62,
+              3.05
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "furniture.ceiling_light",
+            "name": "Ceiling light (Chiara)",
+            "position": [
+              -1.56,
+              2.58,
+              3.06
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "chiara_room"
+          },
+          {
+            "assetId": "prop.bathtub",
+            "name": "Bathtub (upstairs)",
+            "position": [
+              -2.584,
+              0,
+              -4.888
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "prop.bath_mat",
+            "name": "Bath mat (upstairs)",
+            "position": [
+              -2.584,
+              0,
+              -4.15
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "prop.toilet",
+            "name": "Toilet (upstairs)",
+            "position": [
+              -1.61,
+              0,
+              -3.3
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "prop.vanity",
+            "name": "Vanity (upstairs)",
+            "position": [
+              -3.243,
+              0,
+              -2.7
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "prop.towel_rail",
+            "name": "Towel rail (upstairs)",
+            "position": [
+              -1.28,
+              1.05,
+              -4.3
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "prop.laundry_basket",
+            "name": "Laundry basket (upstairs)",
+            "position": [
+              -1.58,
+              0,
+              -1.25
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "furniture.ceiling_light",
+            "name": "Ceiling light (upstairs bathroom)",
+            "position": [
+              -2.39,
+              2.58,
+              -3.06
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "upper_bathroom"
+          },
+          {
+            "assetId": "furniture.bed_double",
+            "name": "Bed (guest room)",
+            "position": [
+              -0.058,
+              0,
+              -3.06
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.classic_nightstand_01",
+            "name": "Nightstand (guest north)",
+            "position": [
+              -0.938,
+              0,
+              -4.24
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.classic_nightstand_01",
+            "name": "Nightstand (guest south)",
+            "position": [
+              -0.938,
+              0,
+              -1.88
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.table_lamp",
+            "name": "Lamp (guest north)",
+            "position": [
+              -0.97,
+              0.7,
+              -4.24
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.table_lamp",
+            "name": "Lamp (guest south)",
+            "position": [
+              -0.97,
+              0.7,
+              -1.88
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.hanging_picture_frame_01",
+            "name": "Poster (guest room)",
+            "position": [
+              -1.158,
+              1.62,
+              -3.06
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.wardrobe",
+            "name": "Wardrobe (guest room)",
+            "position": [
+              3.17,
+              0,
+              -1.6
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.tv_unit",
+            "name": "Chest (guest room)",
+            "position": [
+              3.2755,
+              0,
+              -4.45
+            ],
+            "rotationDeg": [
+              0,
+              -90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.ceramic_vase_01",
+            "name": "Vase (guest chest)",
+            "position": [
+              3.28,
+              0.5,
+              -4.85
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.books_stack",
+            "name": "Books (guest chest)",
+            "position": [
+              3.26,
+              0.5,
+              -4
+            ],
+            "rotationDeg": [
+              0,
+              70,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.rug_rect",
+            "name": "Rug (guest room)",
+            "position": [
+              1.8,
+              0,
+              -3
+            ],
+            "rotationDeg": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "prop.bean_bag",
+            "name": "Bean bag (guest room)",
+            "position": [
+              2.1,
+              0,
+              -4.2
+            ],
+            "rotationDeg": [
+              0,
+              200,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "prop.potted_plant_01",
+            "name": "Plant (guest room)",
+            "position": [
+              -0.85,
+              0,
+              -4.95
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.curtain_panel",
+            "name": "Curtain (guest left)",
+            "position": [
+              0.3,
+              0,
+              -5.2
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.curtain_panel",
+            "name": "Curtain (guest right)",
+            "position": [
+              2.1,
+              0,
+              -5.2
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          },
+          {
+            "assetId": "furniture.ceiling_light",
+            "name": "Ceiling light (guest room)",
+            "position": [
+              1.17,
+              2.58,
+              -3.06
+            ],
+            "rotationDeg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "cellId": "guest_room"
+          }
+        ],
+        "cells": [
+          {
+            "id": "landing",
+            "name": "Landing",
+            "rect": [
+              0.5,
+              -0.7,
+              3.5,
+              5.3
+            ],
+            "height": 2.7
+          },
+          {
+            "id": "upper_hall",
+            "name": "Upstairs hall",
+            "rect": [
+              -3.5,
+              -0.7,
+              0.38,
+              0.7
+            ],
+            "height": 2.7
+          },
+          {
+            "id": "chiara_room",
+            "name": "Chiara's room",
+            "rect": [
+              -3.5,
+              0.82,
+              0.38,
+              5.3
+            ],
+            "height": 2.7,
+            "surfaces": {
+              "floor": {
+                "materialId": "texture.floor_carpet"
+              },
+              "walls": {
+                "paint": "#d6bcb6",
+                "wallpaperId": null,
+                "wallpaperColor": "#d9cdb8"
+              }
+            }
+          },
+          {
+            "id": "upper_bathroom",
+            "name": "Upstairs bathroom",
+            "rect": [
+              -3.5,
+              -5.3,
+              -1.28,
+              -0.82
+            ],
+            "height": 2.7,
+            "surfaces": {
+              "floor": {
+                "materialId": "texture.floor_tiles"
+              },
+              "walls": {
+                "paint": "#e9e2d6",
+                "wallpaperId": "texture.wall_subway_tiles",
+                "wallpaperColor": "#e8e6e1"
+              }
+            }
+          },
+          {
+            "id": "guest_room",
+            "name": "Guest room",
+            "rect": [
+              -1.16,
+              -5.3,
+              3.5,
+              -0.82
+            ],
+            "height": 2.7,
+            "surfaces": {
+              "floor": {
+                "materialId": "texture.floor_oak"
+              },
+              "walls": {
+                "paint": "#d9cbb0",
+                "wallpaperId": null,
+                "wallpaperColor": "#d9cdb8"
+              }
+            }
+          }
+        ],
+        "openings": [
+          {
+            "id": "landing_hall",
+            "between": [
+              "landing",
+              "upper_hall"
+            ],
+            "wall": "west",
+            "center": 0,
+            "width": 1.2,
+            "height": 2.3,
+            "door": false,
+            "rect": [
+              0.38,
+              -0.6,
+              0.5,
+              0.6
+            ]
+          },
+          {
+            "id": "landing_guest",
+            "between": [
+              "landing",
+              "guest_room"
+            ],
+            "wall": "north",
+            "center": 2.1,
+            "width": 0.9,
+            "height": 2.1,
+            "door": true,
+            "rect": [
+              1.65,
+              -0.82,
+              2.55,
+              -0.7
+            ]
+          },
+          {
+            "id": "hall_chiara",
+            "between": [
+              "upper_hall",
+              "chiara_room"
+            ],
+            "wall": "south",
+            "center": -0.4,
+            "width": 0.9,
+            "height": 2.1,
+            "door": true,
+            "rect": [
+              -0.85,
+              0.7,
+              0.05,
+              0.82
+            ]
+          },
+          {
+            "id": "hall_bathroom",
+            "between": [
+              "upper_hall",
+              "upper_bathroom"
+            ],
+            "wall": "north",
+            "center": -2.4,
+            "width": 0.8,
+            "height": 2.1,
+            "door": true,
+            "rect": [
+              -2.8,
+              -0.82,
+              -2,
+              -0.7
+            ]
+          }
+        ],
+        "windows": [
+          {
+            "cell": "landing",
+            "wall": "east",
+            "center": 2.7,
+            "width": 1.2,
+            "sill": 0.9,
+            "top": 2.3
+          },
+          {
+            "cell": "upper_hall",
+            "wall": "west",
+            "center": 0,
+            "width": 0.7,
+            "sill": 0.9,
+            "top": 2.2
+          },
+          {
+            "cell": "chiara_room",
+            "wall": "south",
+            "center": -2,
+            "width": 1.3,
+            "sill": 0.95,
+            "top": 2.25
+          },
+          {
+            "cell": "chiara_room",
+            "wall": "west",
+            "center": 1.75,
+            "width": 1,
+            "sill": 0.9,
+            "top": 2.2
+          },
+          {
+            "cell": "upper_bathroom",
+            "wall": "north",
+            "center": -2.584,
+            "width": 0.8,
+            "sill": 1.5,
+            "top": 2.2
+          },
+          {
+            "cell": "guest_room",
+            "wall": "north",
+            "center": 1.2,
+            "width": 1.4,
+            "sill": 0.9,
+            "top": 2.3
+          },
+          {
+            "cell": "guest_room",
+            "wall": "east",
+            "center": -3,
+            "width": 1.2,
+            "sill": 0.9,
+            "top": 2.3
           }
         ]
       }
