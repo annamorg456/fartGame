@@ -82,13 +82,12 @@ export function screenPoint(p: Vector3, camera: PerspectiveCamera, canvas: HTMLC
   const w = canvas.clientWidth || window.innerWidth;
   const h = canvas.clientHeight || window.innerHeight;
   inView.copy(p).applyMatrix4(camera.matrixWorldInverse);
-  const behind = inView.z > -0.05;
+  // Behind the camera: far to the side he should turn to, at mid height (its edge arrow then sits on the left or right
+  // edge, never down on the bottom one, which says nothing about where to turn).
+  if (inView.z > -0.05) return { x: inView.x < 0 ? -10 * w : 11 * w, y: Math.round(h / 2), visible: false };
   tmp.copy(p).project(camera);
-  // Behind the camera the projection flips: mirror it so an edge arrow points the right way round.
-  const sx = behind ? -tmp.x : tmp.x;
-  const sy = behind ? -tmp.y : tmp.y;
-  const x = ((sx + 1) / 2) * w;
-  const y = ((1 - sy) / 2) * h;
-  const visible = !behind && x >= 0 && x <= w && y >= 0 && y <= h;
+  const x = ((tmp.x + 1) / 2) * w;
+  const y = ((1 - tmp.y) / 2) * h;
+  const visible = x >= 0 && x <= w && y >= 0 && y <= h;
   return { x: Math.round(x), y: Math.round(y), visible };
 }

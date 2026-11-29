@@ -39,6 +39,15 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    **tolerance** (Glass nose 60 to Iron nose 170: how much he takes before he faints; more means longer sessions and
    bigger scores, but the girls need more food) and the **dress level** (Dressed, Underwear, or Bare: Bare only inside
    sessions under the film cameras, with POV off; free roam is always Dressed or Underwear). Continue loads the save.
+   **The tutorial:** New game with no saved game asks "Play the tutorial first?" (Yes by default); the **Tutorial**
+   button on the title plays it any time. After the creator, a coach shows what to press, one step at a time, with the
+   keys and an arrow on what it is about, and waits until you have done it: look around, walk to the marker and sneak,
+   V for his eyes, the fridge, feeding Sophie (her gas bar), talking until her storm, the Sniff and its cut scene, "want
+   more?" and a short session (the bar, a run, his meter, the faint, the card), then the last tips (T, Wait for gas,
+   Esc, Free play). It keeps it short (her food digests at once, she has the gas, the session uses Glass nose), and
+   **Skip tutorial** is always on screen. At the end, "Start your game" throws the tutorial's world away (it is never
+   saved) and starts a brand new game with your look, tolerance and dress level: day 1, 08:00, nothing counted. With a
+   saved game the end card says a new game replaces it, and "Back to the title" keeps it.
 2. **Free roam (as him):** the house, one game minute per real second. Sophie (your girlfriend) and Chiara (your
    sister, just moved in) live there; from chapter 2 Kiki, Elena and Maya drop by. Each girl lives her day (cooking,
    TV, the desk, reading, stretching, the mirror, laundry, a phone call, the window, bed...). When one with gas lets
@@ -107,5 +116,8 @@ Asset credits and licences: `ASSETS_LICENSES.md` and `public/assets/CREDITS.json
 - Dev hooks on the dev server: `window.passOut` (the world: teleport, forceFart, stock, skip, clockTo, sessionNow,
   visit, state...) and `window.passOutLogic` (the story and the director: log, drawNow, play, runRequest, setChapter...).
 - Checks: `npm run game:smoke` (the core loop and the positions), `npm run game:smoke:full` (chapter 1 with the story
-  and random events on over a whole in-game day, a request, the night, Continue), `npm run game:smoke:ui` (the screens).
+  and random events on over a whole in-game day, a request, the night, Continue), `npm run game:smoke:ui` (the screens),
+  `npm run game:smoke:tutorial` (the lean runtime: the tutorial's every step to the fresh world, then the Tutorial
+  button with a saved game, Skip and Back to the title). Scripted browsers skip the "Play the tutorial first?" question
+  unless the page has `?tutorialAsk`, so scripts that click New game go straight to the creator.
 - The plan: `docs/GAME_PLAN.md`; how it was built: `GAME_BATCHES.md`, `docs/GAME_LANES.md`, `game-runner/notes/`.

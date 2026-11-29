@@ -3,8 +3,7 @@
 .tut-coach {
   position: fixed;
   z-index: 24;
-  width: min(340px, 34vw);
-  min-width: 250px;
+  width: clamp(260px, 25vw, 380px);
   box-sizing: border-box;
   background: rgba(10, 10, 14, 0.9);
   border: 3px solid #f7d36b;
@@ -29,7 +28,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   margin: 10px 0 8px;
 }
 
@@ -37,8 +36,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  height: 48px;
+  min-width: 46px;
+  height: 46px;
   padding: 0 12px;
   box-sizing: border-box;
   border: 3px solid #f4f1ea;
