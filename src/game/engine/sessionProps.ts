@@ -99,7 +99,7 @@ export class SessionProps {
         const mat = src.material as MeshStandardMaterial;
         const geometry = boneGeometry(src.geometry, src.matrixWorld);
         if (isGlass(mat)) {
-          const pane = new Mesh(geometry, new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.86, 0.95, 0.94), transparent: true, opacity: 0.07, depthWrite: false }));
+          const pane = new Mesh(geometry, new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.5, 0.56, 0.56), transparent: true, opacity: 0.035, depthWrite: false }));
           pane.renderOrder = 2;
           object.add(pane);
           return;

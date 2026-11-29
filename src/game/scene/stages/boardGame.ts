@@ -77,9 +77,9 @@ export function boardGameStage(o: StageInput): Stage {
     return { man: men[i]!, rider: g, riderY: SEAT_Y[i]! - 0.04 };
   };
   return {
-    // His eyes (as the floor face-sit's): above his chin toward his feet, up her back; on the girl on him only.
+    // His eyes: 14 cm behind her (her seat covers them; she faces his crown), up her back; on the girl on him only.
     man: him, girls, guys: [luca], shots, opening: shots.wide,
-    pov: povCamera(t, him, girls[0]!, { eyes: face(0), offset: [FEET[0]![0] * 0.14, 0.12, 0], bone: 'head' }), posture: 'lying', rider: girls[0]!, riderY: SEAT_Y[0] - 0.04,
+    pov: povCamera(t, him, girls[0]!, { eyes: face(0), offset: [FEET[0]![0] * 0.15, 0.05, 0], bone: 'spine_03', frame: [0, 0.3], up: [FEET[0]![0], 0, 0], mm: 13 }), posture: 'lying', rider: girls[0]!, riderY: SEAT_Y[0] - 0.04,
     focus: face(0), after: { x: -4.6, z: 4.3, yaw: 0 }, afterActivity: 'tv',
     bare: [{ at: [SEAT_X[0] + 0.07, 0.35, Z], facing: [1, 0, 0], shoulderY: 0.83 }, { at: [SEAT_X[1] - 0.07, 0.35, Z], facing: [-1, 0, 0], shoulderY: 0.83 }],
     victimOf: victim,

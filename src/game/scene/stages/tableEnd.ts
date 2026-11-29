@@ -177,5 +177,5 @@ function judge(t: LongFilm, man: CharacterEntity, b: Beat, e: SceneEvent, answer
 
 /** His view on all fours at her seat (off with Bare): just over and behind his head, up her back to her head. */
 function hisEyes(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity): CameraEntity {
-  return povCamera(t, man, her, { eyes: fromChair(-0.3, 0.6, 0), offset: [0, 0.2, -0.15], space: 'target', bone: 'head', mm: 22 });
+  return povCamera(t, man, her, { eyes: fromChair(-0.3, 0.6, 0), offset: [0, 0.05, -0.05], space: 'target', bone: 'spine_02', frame: [0, 0.1], mm: 13 });
 }

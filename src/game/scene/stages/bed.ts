@@ -44,10 +44,10 @@ const HIP: Vec3 = [-0.37, 0.8, 3.18];
 const HER_SIDE_FACE: Vec3 = [-1.0, 0.74, 3.38];
 
 /**
- * His eyes on the bed (W4, as W6 aims the floor's): her seat covers his face, so the lens rides 0.55 m along him toward
- * his feet and looks up at her face, her face in the frame's upper half (off with Bare: it sees her front).
+ * His eyes on the bed, as the floor's (stages/floor.ts hisEyesAim): her seat covers his eyes, so the lens rides 13 cm
+ * toward his crown and looks up her back, the frame's top toward his crown (E3B: it stood over his chest, at her front).
  */
-export const BED_POV: PovAim = { eyes: FACE, offset: [0.55, 0.14, 0], bone: 'head', frame: [0, 0.25], mm: 28 };
+export const BED_POV: PovAim = { eyes: FACE, offset: [-0.13, 0.05, 0], bone: 'head', frame: [0, 0.45], up: [-1, 0, 0], mm: 13 };
 
 /** He lies on his back on the bed's north half, his face on the pillow, his head tipped back (F41), from scene time 0. */
 export function layOnBed(t: StageInput['t'], man: CharacterEntity, duration: number): void {
@@ -129,7 +129,7 @@ function faceSitCameras(t: StageInput['t']): ShotSet {
     profileTight: cam('His side profile, tight', [-1.0, 1.1, 1.85], [-1.0, 0.93, 2.57], 45),
     face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.85, 2.57], 30),
     front: cam('Her, from the side', [-0.82, 1.42, 4.05], [-0.85, 1.3, 2.57], 30),
-    herFace: cam('Her face', [0.25, 1.58, 2.7], [-0.68, 1.7, 2.57], 60),
+    herFace: cam('Her face', [0.25, 1.58, 2.7], [-0.68, 1.67, 2.57], 60),
     feet: cam('His legs', [-0.6, 0.95, 4.25], [0.2, 0.6, 2.57], 32),
     twoShot: cam('Side on', [-0.35, 1.32, 4.75], [-0.55, 1.02, 2.6], 26),
     overShoulder: cam('Over her shoulder', [-1.32, 1.62, 2.72], [-0.55, 0.7, 2.57], 26),
@@ -178,9 +178,9 @@ export function dutchOvenStage(o: StageInput): Stage {
     top: cam('From above', [-0.2, 2.3, 2.9], [-0.4, 0.7, 3.1], 24),
   };
   return {
-    // His view: his head lies on its side on her hip (a lens at his eyes saw his own hair), so just over it and the duvet,
-    // a little to her front (W4: from straight over his head it saw the back of her head), to her face on the pillow.
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { eyes: HIP, offset: [-0.06, 0.24, 0.28], bone: 'head', mm: 24 }),
+    // His eyes, under the duvet: his cheek on her hip, up along her side to her head, the duvet over them (E3B: his body is
+    // not drawn in his own view on the lean runtime; the lens stood over the duvet).
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, her, { eyes: HIP, offset: [0.05, 0.03, 0.05], bone: 'head', mm: 13 }),
     posture: 'lying', rider: null, riderY: 0,
     focus: HIP, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     // Lying on his front with his cheek on her hip (the reactions' lying moves are for a man on his back): his face,
