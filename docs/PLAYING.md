@@ -25,7 +25,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 | Shift | Sneak |
 | Mouse (click the view first) | Look around |
 | V | His eyes (POV) or the camera behind him; in a session, the film cameras or his POV (POV is off with Bare) |
-| E | Use: open the fridge, give her the food you carry, talk to a girl, sleep (on the bed from 20:00) |
+| E | Use: open the fridge, give her the food you carry, talk to a girl, sleep (on the bed from 20:00), go up or down the stairs |
 | F (or the big SNIFF button) | Go and sniff, within about 4 seconds of her fart |
 | T (hold) | Fast-forward the clock in free roam (x12; it stops when she farts, talks or the fridge is open) |
 | Space, Enter or a click on the bar | Stop the bar's cursor in a session |
@@ -43,7 +43,11 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    sister, just moved in) live there; from chapter 2 Kiki, Elena and Maya drop by. Each girl lives her day (cooking,
    TV, the desk, reading, stretching, the mirror, laundry, a phone call, the window, bed...). When one with gas lets
    one go, the **Sniff** prompt shows: press F and a cut scene plays (he goes over, sniffs first, reacts, she smirks).
-   After a sniff she may ask "want more?".
+   After a sniff she may ask "want more?". **Upstairs** (the lean runtime, `game.html?engine=lean`): the stairs are in the entrance hall,
+   by the front door. Face the first steps and press E ("Go upstairs"): the view fades and he is on the landing; at
+   the top of the stairs, E ("Go downstairs") takes him back. Up there: the landing, a hall, Chiara's room (she
+   sleeps there), a second bathroom and the guest room for sleepovers. The girls' day is downstairs: upstairs you
+   neither see nor smell their farts (they keep the gas for later), and every scene and session plays downstairs.
 3. **Food:** the fridge restocks every morning with 4 to 6 foods. Take one (E at the fridge), give it to a girl (E
    next to her). The fridge shows who loves a food (♥) and who refuses it (✕). Food becomes gas after a while
    (beans 3 h, fizzy drinks 30 min...) and flavours it. The sister eats too, but only her mood goes up: she never
