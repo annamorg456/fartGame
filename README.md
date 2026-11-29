@@ -23,9 +23,11 @@ instead). Keys, the story, sessions and settings: [`docs/PLAYING.md`](docs/PLAYI
 
 ## How it is made
 
+- `src/game/` is the game: the rules (`core/`), the lean three.js runtime (`engine/`), the screens (`ui/`), the data
+  (`data/`). The rest of `src/` is the 3D engine the game runs on (characters, animation, cameras, sound), taken from
+  the 3D scene editor it was forked from; the game's assets in `public/game/` are baked from it.
 - The design: [`docs/GAME_PLAN.md`](docs/GAME_PLAN.md); the lean runtime that makes it load in seconds:
-  [`docs/EFFICIENCY_PLAN.md`](docs/EFFICIENCY_PLAN.md); the build history: [`GAME_BATCHES.md`](GAME_BATCHES.md).
-- The game runs on its own lean three.js runtime (`src/game/engine/`) with assets baked by the asset pipeline
-  (`npm run pipeline -- game-pack`) from the Scene Studio engine it was forked from (the rest of `src/`).
+  [`docs/EFFICIENCY_PLAN.md`](docs/EFFICIENCY_PLAN.md); notes from playing: [`docs/GAME_FEEDBACK.md`](docs/GAME_FEEDBACK.md).
+- Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm run game:smoke`.
 - Assets are self-made, CC0 or CC-BY only: [`ASSETS_LICENSES.md`](ASSETS_LICENSES.md) and
   `public/assets/CREDITS.json`. Large binaries are stored with Git LFS (`git lfs install` before cloning).
