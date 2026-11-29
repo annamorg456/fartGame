@@ -34,6 +34,8 @@ export function installLeanDevHooks(): void {
     session: () => useSessionUi.getState(),
     /** The scene clock (the smoke check's cut scene marks): the cut scene's or the session's part. */
     playback: { get: () => ({ time: scenePlayer()?.t ?? 0, playing: !!scenePlayer() && !scenePlayer()!.paused }) },
+    /** The cut scene's or session's player (probes pause it, set its time and look from their own camera). */
+    cut: () => scenePlayer(),
     capture: (_scale = 1): Promise<string> => new Promise((resolve) => {
       captureWanted = resolve;
     }),

@@ -52,10 +52,6 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       roam.sophie.place('cook', t, 180);
       fartSoon();
       break;
-    case 'sniff_fridge':
-      roam.sophie.place('fridge', t, 60);
-      fartSoon();
-      break;
     default:
       game.toast('Free roam: she starts with the gas you set. Hold T to fast-forward.', 4);
       break;
