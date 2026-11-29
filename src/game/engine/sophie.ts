@@ -3,7 +3,7 @@
 // the walk clip at its pace (no gliding), and plays the activity's baked loop where the game puts it (the stove, the
 // fridge, the couch seats: game-pack anims roam-sophie, placed by the clip's own world track). E1 stages cook, fridge,
 // TV and phone (the activities with baked loops); E2 adds the rest. Eating is a standing loop where she is.
-import { type AnimationClip, type Vector3 } from 'three';
+import { AnimationClip, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three';
 import type { ActivityId } from '../core/contracts.ts';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { NavGrid, Point } from '../core/nav.ts';
@@ -30,6 +30,8 @@ interface Stand {
   yaw: number;
 }
 
+const UP = new Vector3(0, 1, 0);
+
 const hourOf = (time: number): number => Math.floor((((time % 1440) + 1440) % 1440) / 60);
 
 export class LeanSophie {
@@ -48,6 +50,8 @@ export class LeanSophie {
   private blocked = 0;
   /** Held in place (a talk with him is open): her activity does not end. */
   held = false;
+  /** The last clip made by heldClip (its cached action is dropped when the next one is made). */
+  private lastHeld: AnimationClip | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
   private stand: { phase: 'rise' | 'turn' | 'hold'; t: number; face: number; ready: (() => void) | null } | null = null;
 
@@ -62,6 +66,25 @@ export class LeanSophie {
 
   private clip(name: string): AnimationClip {
     return clipOf(this.set, name);
+  }
+
+  /**
+   * `name` with her placement held where she is now (a `__group` track at x, z facing yaw). The activity loops place
+   * her through `__group`; a blend between one of them and a clip without that track slides her through the world
+   * origin (three's mixer blends towards the property's original value), so the rise and the sit-down blend against
+   * this instead: she slides between her seat and her stand spot, which reads as getting up and sitting back down.
+   */
+  private heldClip(name: string): AnimationClip {
+    // The previous held clip is done by now (seconds apart): drop its cached action.
+    if (this.lastHeld && this.c.playing !== this.lastHeld) this.c.mixer.uncacheClip(this.lastHeld);
+    const base = this.clip(name);
+    const q = new Quaternion().setFromAxisAngle(UP, this.yaw);
+    this.lastHeld = new AnimationClip(`${name}@held`, base.duration, [
+      ...base.tracks,
+      new VectorKeyframeTrack('__group.position', [0], [this.x, 0, this.z]),
+      new QuaternionKeyframeTrack('__group.quaternion', [0], [q.x, q.y, q.z, q.w]),
+    ]);
+    return this.lastHeld;
   }
 
   /** Her next activity by the hour (only the staged ones), never the one she just did. */
@@ -131,7 +154,11 @@ export class LeanSophie {
         }
         if (st.phase === 'rise') {
           st.t -= dt;
-          if (st.t <= 0) st.phase = 'turn';
+          if (st.t <= 0) {
+            // Up: the plain idle from here (same pose, no placement track), so the game turns her.
+            st.phase = 'turn';
+            this.c.play(this.clip('idle'), { fade: 0 });
+          }
         } else if (st.phase === 'turn') {
           const turn = turnDelta(this.yaw, st.face);
           this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 4 * dt);
@@ -145,10 +172,13 @@ export class LeanSophie {
         } else {
           st.t -= dt;
           if (st.t <= 0) {
-            // Back to her activity: the turning step faces her spot's way and plays the loop (seated: she sits back).
+            // Back to her activity: a blend from her held spot into its loop (seated: she sits back down).
             this.stand = null;
-            this.wanted = this.activity;
-            this.mode = 'turning';
+            this.c.play(this.heldClip('idle'), { fade: 0 });
+            this.c.play(this.clip(this.activity), { fade: 0.8 });
+            const [lo, hi] = ACTIVITY_RULES[this.activity].minutes;
+            this.until = time + Math.round(lo + this.r() * (hi - lo));
+            this.mode = 'doing';
           }
         }
         break;
@@ -241,8 +271,8 @@ export class LeanSophie {
     // Her back to him: she faces the way from him to her.
     const face = Math.atan2(this.x - him.x, this.z - him.z);
     this.mode = 'standing';
-    this.stand = { phase: 'rise', t: seated ? 0.75 : 0.2, face, ready };
-    this.c.play(this.clip('idle'), { fade: seated ? 0.75 : 0.25 });
+    this.stand = { phase: 'rise', t: seated ? 0.8 : 0.3, face, ready };
+    this.c.play(this.heldClip('idle'), { fade: seated ? 0.8 : 0.3 });
     return true;
   }
 
