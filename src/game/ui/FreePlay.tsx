@@ -12,7 +12,8 @@ const GROUPS: readonly ScenarioGroup[] = ['Sessions', 'Moments', 'Games'];
 
 export function FreePlay({ onStart, onBack }: { onStart: (c: FreePlayChoice) => void; onBack: () => void }) {
   const c = useFreePlayUi((s) => s.choice);
-  const set = (next: FreePlayChoice): void => useFreePlayUi.setState({ choice: next });
+  // Each pick changes only its own field (two quick picks never undo each other).
+  const set = (p: Partial<FreePlayChoice>): void => useFreePlayUi.setState((st) => ({ choice: { ...st.choice, ...p } }));
   return (
     <div className="game-screen game-freeplay" data-testid="freeplay">
       <div className="game-panel game-freeplay-list">
@@ -23,7 +24,7 @@ export function FreePlay({ onStart, onBack }: { onStart: (c: FreePlayChoice) => 
             <div className="game-row-label">{g}</div>
             {SCENARIOS.filter((s) => s.group === g).map((s) => (
               <button key={s.id} type="button" disabled={!s.ready} data-testid={`fp-${s.id}`}
-                className={`game-tol game-freeplay-item${c.scenario === s.id ? ' is-on' : ''}`} onClick={() => set({ ...c, scenario: s.id })}>
+                className={`game-tol game-freeplay-item${c.scenario === s.id ? ' is-on' : ''}`} onClick={() => set({ scenario: s.id })}>
                 <strong>{s.title}</strong>
                 {!s.ready && <span className="game-freeplay-soon">after the update</span>}
                 <small>{s.detail}</small>
@@ -36,7 +37,7 @@ export function FreePlay({ onStart, onBack }: { onStart: (c: FreePlayChoice) => 
         <h2 className="game-panel-title">How much can you take?</h2>
         <div className="game-tolerance">
           {TOLERANCE_IDS.map((id) => (
-            <button key={id} type="button" className={`game-tol${c.tolerance === id ? ' is-on' : ''}`} onClick={() => set({ ...c, tolerance: id })}>
+            <button key={id} type="button" className={`game-tol${c.tolerance === id ? ' is-on' : ''}`} onClick={() => set({ tolerance: id })}>
               <strong>{TOLERANCES[id].label}</strong>
               <span className="game-tol-meter">{TOLERANCES[id].meter}</span>
             </button>
@@ -45,17 +46,17 @@ export function FreePlay({ onStart, onBack }: { onStart: (c: FreePlayChoice) => 
         <h2 className="game-panel-title">Dress level</h2>
         <div className="game-dress">
           {DRESS.map(([id, label]) => (
-            <button key={id} type="button" className={`game-tol${c.dress === id ? ' is-on' : ''}`} onClick={() => set({ ...c, dress: id })}>
+            <button key={id} type="button" className={`game-tol${c.dress === id ? ' is-on' : ''}`} onClick={() => set({ dress: id })}>
               <strong>{label}</strong>
             </button>
           ))}
         </div>
         <h2 className="game-panel-title">Her gas at the start: {c.gas}</h2>
         <input type="range" min={0} max={100} step={5} value={c.gas} className="game-freeplay-gas" data-testid="fp-gas"
-          onChange={(e) => set({ ...c, gas: Number(e.target.value) })} />
+          onChange={(e) => set({ gas: Number(e.target.value) })} />
         <div className="game-creator-actions">
           <button type="button" className="game-button" onClick={onBack}>Back</button>
-          <button type="button" className="game-button game-button--primary" data-testid="fp-start" onClick={() => onStart(validChoice(c))}>Start</button>
+          <button type="button" className="game-button game-button--primary" data-testid="fp-start" onClick={() => onStart(validChoice(useFreePlayUi.getState().choice))}>Start</button>
         </div>
       </div>
     </div>
