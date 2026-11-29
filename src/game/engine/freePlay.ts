@@ -10,6 +10,7 @@ import { closeFreePlay, setLeaveHook } from '../world/freePlayUi.ts';
 import { loadSlot } from '../world/saveSlot.ts';
 import { game } from '../world/store.ts';
 import { enterRoam, leaveRoam, roamNow, startSession } from './flow.ts';
+import { playGame } from './games.ts';
 
 /** Where he stands for the couch scenarios (in front of her seat, facing it; degrees). */
 const AT_COUCH = { x: -5.1, z: 3.55, yaw: 180 };
@@ -63,6 +64,15 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       break;
     case 'gas_mask':
       void startSession({ situation: 'finale', position: 'gas_mask', girls: ['sophie'] });
+      break;
+    // E2B: the games (engine/games.ts): a session with its mode or a screen, then back to free roam.
+    case 'contest':
+    case 'guess_food':
+    case 'sniff_rounds':
+    case 'clinic':
+    case 'roulette':
+    case 'truth_dare':
+      void playGame(choice.scenario, 'sophie');
       break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);

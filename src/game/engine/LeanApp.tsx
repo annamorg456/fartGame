@@ -14,6 +14,7 @@ import { Hud } from '../ui/Hud.tsx';
 import { ResultCard } from '../ui/ResultCard.tsx';
 import { SessionHud } from '../ui/SessionHud.tsx';
 import { Title } from '../ui/Title.tsx';
+import { RequestScreen } from '../ui/requests/RequestScreen.tsx';
 import { LeanPause } from '../ui/menus/LeanPause.tsx';
 import { Toast } from '../ui/Toast.tsx';
 import { TutorialAsk } from '../ui/TutorialCards.tsx';
@@ -149,6 +150,8 @@ export function LeanApp() {
       {(phase === 'session' || phase === 'cutscene') && <Toast />}
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
+      {/* E2B: the games' screens (engine/games.ts; the requests' too). */}
+      <RequestScreen />
       {picking && (phase === 'title' || phase === 'roam') && <FreePlay onStart={(c) => void startFreePlay(c)} onBack={closeFreePlay} />}
       <TutorialCoach />
       <LeanPause onQuit={quitFromMenu} />

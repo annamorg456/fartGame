@@ -9,8 +9,8 @@ export type ScenarioId =
   | 'facesit_floor' | 'facesit_kitchen' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'roam_loaded'
   | 'couch_sit' | 'bed_facesit' | 'dutch_oven' | 'fart_box' | 'seat_box' | 'dinner_chair' | 'hide_seek' | 'board_game'
   | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls'
-  // E2B: the real sit on the bed.
-  | 'real_sit';
+  // E2B: the real sit on the bed; the games played on their screens.
+  | 'real_sit' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
 
 export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
 
@@ -42,8 +42,12 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'board_game', group: 'Games', title: 'Board game on faces', detail: 'With Luca.', ready: false },
   { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: you on the edge of the bed in the mask, the hose on her hips.', ready: true },
   { id: 'duel', group: 'Games', title: 'Tolerance duel', detail: 'You and Luca side by side. Who passes out first?', ready: false },
-  { id: 'contest', group: 'Games', title: 'Contest training', detail: 'Rate her farts for the contest.', ready: false },
-  { id: 'guess_food', group: 'Games', title: 'Guess what I ate', detail: 'Sniff and guess.', ready: false },
+  { id: 'contest', group: 'Games', title: 'Contest training', detail: 'She does her acts on your face, one at a time; then you rate each.', ready: true },
+  { id: 'guess_food', group: 'Games', title: 'Guess what I ate', detail: 'One on your face, then guess what she ate.', ready: true },
+  { id: 'sniff_rounds', group: 'Games', title: 'Sniff rounds', detail: 'Blindfolded: who farted?', ready: true },
+  { id: 'clinic', group: 'Games', title: 'The smell clinic', detail: 'Breathing tests: deep or shallow. Train your tolerance.', ready: true },
+  { id: 'roulette', group: 'Games', title: 'Box roulette', detail: 'Three boxes, one of them loaded. Pick one.', ready: true },
+  { id: 'truth_dare', group: 'Games', title: 'Truth or dare', detail: 'Three rounds of truths and dares.', ready: true },
 ];
 
 export interface FreePlayChoice {

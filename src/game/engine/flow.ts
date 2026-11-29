@@ -337,7 +337,8 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false });
-        live.onDone = () => game.set({ phase: 'result' });
+        // E2B: a rated round or a guess has its screen after it (the request's), not the result card.
+        live.onDone = () => (live.modes.screenAfter ? endSession() : game.set({ phase: 'result' }));
         const begin = (): void => {
           if (run !== live) return;
           game.set({ phase: 'session', prompt: null, dialog: null });
