@@ -13,7 +13,7 @@ screenshots like everything else. Content rules (`CLAUDE.md`) hold for all of th
 | 4 | Bigger, longer clouds; a lingering stink trail; Sniff available while it lasts | OPEN |
 | 5 | The fridge also restocks on its own during the day | OPEN |
 | 6 | His reactions: cough on DEADLY, gag + cough when his meter is high | OPEN |
-| 7 | Going bare in a session: her question once his meter passes 40 | OPEN |
+| 7 | Going bare in a session: her question once his meter passes 40 | DONE (2026-11-29, W6): the girl on him asks in the dialog box the first time his meter passes 40 (once more around 80 if he keeps them on; core/bareAsk.ts, engine/bareQuestion.ts, lines per personality); "Take them off" makes her Bare for the rest of the session (her Bare outfit baked, every floor lens Bare-safe, POV off and V refused, her outfit back after); Settings: Ask about going bare |
 | 8 | Talk leads to a fart: a finished talk ends with her standing up and farting; "storm coming" lines and his replies | DONE (2026-11-29, in chat, 21c4789 + 13be4b6): the cycle opener -> reply -> answer -> "I have a storm coming" -> "Don't worry, I won't get mad at a bit of gas" and others -> she gets up and farts (lean); the studio runtime farts in place |
 
 ## 1. The walk

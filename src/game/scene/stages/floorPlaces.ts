@@ -73,23 +73,24 @@ export const FLOOR_PLACES: Readonly<Record<FloorPlaceId, FloorPlace>> = {
     clear: ['Coffee table', 'Books'], wait: { at: [-0.35, -0.75], step: 0.75, yaw: 180 }, lenses: {}, introLenses: {},
     after: { x: -4.3, z: 2.55, yaw: 180 }, afterActivity: 'tv',
   },
-  // The kitchen's south-west corner (game-runner/notes/W6.md D1, D3): he lies along the west wall's strip (0.85 m from
-  // the wall and from the island's west end), his face to the south (1.1 m from the south wall: she stands beyond his
-  // crown before she steps over him), his feet toward the stove; the cameras east of him, where the floor is open south
-  // of the stools. His legs from the west side (the shared offsets would stand in the island). The wide shots and the
-  // side-on stand south-east of him (game-runner/notes/W6.md D8: at the shared offsets a bar stool stood right under
-  // the wide and between the side-on and his legs; the stools stay, baked into the room). A waiting girl stands by the
-  // west wall beside his legs, her back to the cameras.
+  // The kitchen's south-west corner (game-runner/notes/W6.md D1, D3, D11): he lies along the west wall's strip (0.85 m
+  // from the wall and from the island's west end), his face to the south (1.3 m from the south wall: she stands beyond
+  // his crown before she steps up to it), his feet toward the stove (0.75 m short of it); the cameras east of him, where
+  // the floor is open south of the stools. His legs from the west side (the shared offsets would stand in the island).
+  // The wide shots and the side-on stand south-east of him (D8: at the shared offsets a bar stool stood right under the
+  // wide and between the side-on and his legs; the stools stay, baked into the room). A waiting girl stands by the west
+  // wall beside his legs, her back to the cameras.
   kitchen: {
-    id: 'kitchen', cell: 'kitchen', face: [-6.95, 0.26, -1.9], feet: [0, 0, -1], side: [1, 0, 0],
+    id: 'kitchen', cell: 'kitchen', face: [-6.95, 0.26, -2.1], feet: [0, 0, -1], side: [1, 0, 0],
     clear: [], wait: { at: [1.0, -0.6], step: 0.6, yaw: -90 },
     lenses: {
-      wide: { eye: [-0.75, 2.05, 1.25], target: [0.55, 0.35, 0] },
-      twoShot: { eye: [-0.5, 1.05, 1.45], target: [0.3, 0.45, 0] },
+      wide: { eye: [-0.95, 2.05, 1.25], target: [0.55, 0.35, 0] },
+      twoShot: { eye: [-0.8, 1.05, 1.4], target: [0.3, 0.45, 0] },
       feet: { eye: [1.3, 0.5, -0.65], target: [1.2, 0.15, 0] },
     },
     introLenses: {
-      wide: { eye: [-0.75, 1.75, 1.55], target: [0.1, 0.6, 0] },
+      wide: { eye: [-0.95, 1.75, 1.55], target: [0.0, 0.7, 0] },
+      sitting: { eye: [-0.15, 0.6, 1.35] },
     },
     after: { x: -6.3, z: -1.3, yaw: 180 }, afterActivity: 'cook',
   },

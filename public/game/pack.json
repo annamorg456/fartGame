@@ -5610,7 +5610,7 @@
    "glb": "anims/session-normal.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -5653,12 +5653,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -5666,7 +5666,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -5677,17 +5677,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -8429,7 +8429,7 @@
    "glb": "anims/session-skinny.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -8472,12 +8472,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -8485,7 +8485,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -8496,17 +8496,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -9064,7 +9064,7 @@
    "glb": "anims/session-built.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -9107,12 +9107,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -9120,7 +9120,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9131,17 +9131,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -9699,7 +9699,7 @@
    "glb": "anims/session-fit.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -9742,12 +9742,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -9755,7 +9755,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -9766,17 +9766,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -10334,7 +10334,7 @@
    "glb": "anims/session-kitchen-normal.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -10377,12 +10377,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -10390,7 +10390,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -10401,17 +10401,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -10422,7 +10422,7 @@
      "focus": [
       -6.95,
       0.26,
-      -1.9
+      -2.1
      ],
      "after": {
       "x": -6.3,
@@ -10969,7 +10969,7 @@
    "glb": "anims/session-kitchen-skinny.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -11012,12 +11012,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -11025,7 +11025,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -11036,17 +11036,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -11057,7 +11057,7 @@
      "focus": [
       -6.95,
       0.26,
-      -1.9
+      -2.1
      ],
      "after": {
       "x": -6.3,
@@ -11604,7 +11604,7 @@
    "glb": "anims/session-kitchen-built.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -11647,12 +11647,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -11660,7 +11660,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -11671,17 +11671,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -11692,7 +11692,7 @@
      "focus": [
       -6.95,
       0.26,
-      -1.9
+      -2.1
      ],
      "after": {
       "x": -6.3,
@@ -12239,7 +12239,7 @@
    "glb": "anims/session-kitchen-fit.glb",
    "clips": {
     "intro/him": {
-     "duration": 8.866666666666667,
+     "duration": 8.7,
      "events": [
       {
        "t": 0.2,
@@ -12282,12 +12282,12 @@
        "camera": "Lie down · she steps over him"
       },
       {
-       "t": 5.16,
+       "t": 5.01,
        "kind": "cut",
        "camera": "Lie down · she sits down"
       },
       {
-       "t": 5.86,
+       "t": 5.71,
        "kind": "face",
        "who": "him",
        "expr": "expr_hold_breath",
@@ -12295,7 +12295,7 @@
        "weight": 0.7
       },
       {
-       "t": 6.56,
+       "t": 6.41,
        "kind": "face",
        "who": "sophie",
        "expr": "expr_smirk",
@@ -12306,17 +12306,17 @@
      "line": "lie_down",
      "lineAt": 0.1,
      "lineEnd": 2.4,
-     "povAt": 5.16,
-     "sitAt": 5.56
+     "povAt": 5.01,
+     "sitAt": 5.41
     },
     "intro/her": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/camera": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "intro/pov": {
-     "duration": 8.866666666666667
+     "duration": 8.7
     },
     "setup/him": {
      "duration": 2.4,
@@ -12327,7 +12327,7 @@
      "focus": [
       -6.95,
       0.26,
-      -1.9
+      -2.1
      ],
      "after": {
       "x": -6.3,

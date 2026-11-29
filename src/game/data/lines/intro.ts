@@ -1,11 +1,21 @@
 // The lie-down cut scene before a floor face-sit (docs/work/W6-session-place-and-bare.md §3; scene/lieDownScene.ts):
-// her line while the camera is on her, before he lies down. Sophie's (the teaser) is the user's own line; a few variants
-// per personality for the girls who come later. Smirks, never mean.
+// her line while the camera is on her, before he lies down. Sophie always says the user's own line (INTRO_LINE_BY_GIRL);
+// the pools carry variants per personality for the girls who come later. Smirks, never mean.
+import type { FartGirlId } from '../../core/contracts.ts';
 import type { LinePools } from './types.ts';
+
+/** A girl's own intro line (the user's words for Sophie: "lay down, i've got a few for you"), before any pool. */
+export const INTRO_LINE_BY_GIRL: Partial<Record<FartGirlId, string>> = {
+  sophie: 'Lay down, I\'ve got a few for you.',
+};
 
 export const INTRO_LINES: LinePools = {
   lie_down: {
-    teaser: ['Lay down, I\'ve got a few for you.'],
+    teaser: [
+      'Lay down, I\'ve got a few for you.',
+      'Lie down for me. I saved a few.',
+      'On the floor, you. I\'ve got a few lined up.',
+    ],
     chaotic: [
       'Floor. Now. I\'ve got a whole storm for you.',
       'Lie down, lie down! I\'ve been saving these.',

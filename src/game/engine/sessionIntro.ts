@@ -5,6 +5,7 @@
 // then), she sits down onto his face; two seconds on that view; then the session plays from her seated. No React.
 import type { FartGirlId } from '../core/contracts.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
+import { INTRO_LINE_BY_GIRL } from '../data/lines/intro.ts';
 import { input } from '../world/input.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
@@ -50,7 +51,9 @@ export class SessionIntro {
     if (!this.lineShown && p.t >= lineAt) {
       this.lineShown = true;
       const key = typeof meta.line === 'string' ? meta.line : 'lie_down';
-      say(GIRL_LOOKS[this.girl].name, lineFor(key, this.girl, LINE_FALLBACK), Math.max(1.2, Number(meta.lineEnd ?? 2.4) - lineAt));
+      // Her own line first (Sophie: the user's words), else her personality's pool.
+      const text = (key === 'lie_down' ? INTRO_LINE_BY_GIRL[this.girl] : undefined) ?? lineFor(key, this.girl, LINE_FALLBACK);
+      say(GIRL_LOOKS[this.girl].name, text, Math.max(1.2, Number(meta.lineEnd ?? 2.4) - lineAt));
     }
     // His eyes from the mark (Dressed, Underwear); the film's side shot with Bare.
     p.pov = this.povOk && !!this.part.pov && p.t >= Number(meta.povAt ?? Infinity);

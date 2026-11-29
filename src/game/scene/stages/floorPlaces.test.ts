@@ -24,7 +24,7 @@ describe('the floor face-sit where they are', () => {
     // His feet toward the east on the rug, toward the stove (north) in the kitchen: she faces that way.
     expect(herYawOf(FLOOR_PLACES.rug)).toBe(90);
     expect(herYawOf(FLOOR_PLACES.kitchen)).toBe(180);
-    expect(placeAt(FLOOR_PLACES.kitchen, [1, 0, 0.5])).toEqual([-6.45, 0, -2.9]);
+    expect(placeAt(FLOOR_PLACES.kitchen, [1, 0, 0.5])).toEqual([-6.45, 0, -3.1]);
     const live = session('rug', 'underwear');
     const seat = live.her.attachment;
     expect(seat?.target).toEqual({ type: 'character', id: live.man.id });

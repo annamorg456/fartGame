@@ -4,7 +4,9 @@
 // scenes and baked as the session set's `intro` part (tools/gamePack/anims.ts):
 //   1. her head and shoulders, a smirk, while she says her line (the dialog box: "Lay down, I've got a few for you.");
 //   2. he turns and lies down on his back (the kit's derived lie-down into the session's lying pose, his head back);
-//   3. she, still standing, steps over his head: her feet either side of it, facing his feet (the way she sits);
+//   3. she, still standing, steps up to his crown (facing his feet, the way she sits) and her sit-down carries her over
+//      his head into the squat, her feet either side of it (game-runner/notes/W6.md D11: the kit's walk plants its feet
+//      a hand's width apart, so a walk over his head stood a foot in it);
 //   4. just before she sits the camera is on his eyes looking up at her (the game shows `pov` from `marks.pov`; with
 //      Bare there is no POV: the camera track has a side shot there), and she sits down onto his face (the derived
 //      sit-down into the session's face-sit);
@@ -54,9 +56,14 @@ const LINE_END = 2.4;
 const LIE = LINE_END + 0.25;
 /** Where he stands before he lies down (along his body from his face: his hips land near 0.53 as he sits back). */
 const HIM_STAND = 0.75;
-/** She steps from beyond his crown to straddle his head (her hips over his face), slowly (the walk clip at 0.45). */
+/**
+ * She steps from where she stood (BEYOND_CROWN) to just beyond his crown, slowly (the walk clip at 0.45): its first
+ * step lands half a metre ahead (the ball of her foot 8 cm beyond his crown), the second brings her feet together
+ * there, her toes clear of his hair; the sit-down then carries her 0.3 m on into the squat over his face (tools probe
+ * in game-runner/notes/W6.md D11: her feet and shins never in his head).
+ */
 const STEP_AT = LIE + 1.45;
-const STRADDLE = 0.0;
+const STRADDLE = -0.3;
 const STEP_SPEED = 0.68;
 /** Two seconds on the view once she is down (the derived sit-down's clip ends SIT_DOWN after the key). */
 const HOLD = 2.0;
@@ -151,7 +158,7 @@ const LENSES: Readonly<Record<IntroLensRole, FloorLens>> = {
   // (eyes 1.73 m, collarbones 1.46 m): aimed at 1.47 m the frame held her chin and chest.
   herFace: { name: 'Lie down · her face', eye: [BEYOND_CROWN + 0.9, 1.62, 0.38], target: [BEYOND_CROWN, 1.66, 0], mm: 45 },
   wide: { name: 'Lie down · the two of them', eye: [0.25, 1.6, 2.3], target: [0.0, 0.55, 0], mm: 22 },
-  step: { name: 'Lie down · she steps over him', eye: [-0.1, 0.95, 1.7], target: [-0.25, 0.55, 0], mm: 26 },
+  step: { name: 'Lie down · she steps over him', eye: [-0.3, 0.95, 1.7], target: [-0.45, 0.55, 0], mm: 26 },
   sitting: { name: 'Lie down · she sits down', eye: [0.1, 0.6, 1.35], target: [0.0, 0.45, 0], mm: 32 },
 };
 

@@ -32,8 +32,11 @@ export const seatY = (body: HisLook['body']): number => Math.round((FLOOR_SEAT.y
 /** F39's settle: on his face a sniff lifts her this much at most, and his lying smell bodies play at this share. */
 const SNIFF_LIFT = 0.008;
 const SNIFF_BODY = 0.3;
-/** Where she stands before she sits (the fallback of her seat keys, the lie-down cut scene's start): beyond his crown. */
-export const BEYOND_CROWN = -0.65;
+/**
+ * Where she stands before she sits (the fallback of her seat keys, the lie-down cut scene's start): beyond his crown,
+ * far enough that the first step of her walk toward him lands short of his head (game-runner/notes/W6.md D11).
+ */
+export const BEYOND_CROWN = -0.85;
 
 /** His lying placement at a place: his pelvis and the floor attachment (his feet toward the place's feet). */
 export function floorLie(p: FloorPlace): { pelvis: Vec3; lie: Attachment & { clipId: string } } {
@@ -168,7 +171,8 @@ export const POV_OFFSET = { along: 0.45, up: 0.14 };
  */
 export function hisEyesAim(p: FloorPlace): PovAim {
   const k = POV_OFFSET.along;
-  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet] };
+  // 26 mm: at 20 mm her hands on her knees, beside the lens, filled the frame's edges.
+  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet], mm: 26 };
 }
 
 /** His eyes (POV, off with Bare): hisEyesAim. */
