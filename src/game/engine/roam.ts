@@ -331,6 +331,7 @@ export class LeanRoam {
     // Upstairs, or on the stairs (the fade): nothing he could see or smell.
     if (!save || this.level !== 0 || this.stairs.busy) return;
     if (src.id === 'sophie') this.lastFartTime = save.time;
+    else this.girls.noteFart(src.id, save.time);
     const kind = kindFor(zone, save.girls[src.id].flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
     const hips = src.c.hipsPosition(new Vector3());

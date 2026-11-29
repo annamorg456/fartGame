@@ -111,7 +111,9 @@ export class LeanSophie {
 
   /** Puts her straight into an activity (the start of free roam, the dev hooks): its spot and loop at once. */
   place(a: ActivityId, time: number, minutes?: number): void {
-    const act = STAGED.includes(a) ? a : 'cook';
+    let act = STAGED.includes(a) ? a : 'cook';
+    // E2A: a spot another girl holds (a friend on that couch seat): another of hers.
+    if (this.spotTaken?.(spotKeyOf(act))) act = STAGED.find((x) => !this.spotTaken?.(spotKeyOf(x))) ?? act;
     const s = this.standOf(act);
     this.activity = act;
     this.x = s.at[0];

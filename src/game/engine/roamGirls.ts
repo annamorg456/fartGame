@@ -108,6 +108,11 @@ export class RoamGirls {
     return false;
   }
 
+  /** A girl farted (any way: on her own, a talk, the director): her pause before the next starts now. */
+  noteFart(id: FartGirlId, time: number): void {
+    this.lastFart.set(id, time);
+  }
+
   /** The fart source of a girl (for free roam's cloud, sound and Sniff prompt). */
   source(g: LeanGirl): FartSource | null {
     if (!isFartGirl(g.id)) return null;
