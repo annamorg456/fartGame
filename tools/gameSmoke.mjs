@@ -3,7 +3,9 @@
 // her, a forced fart and the Sniff cut scene, "want more?", a floor face-sit session with the bar pressed until he
 // faints, the faint and the result card, back to the house; then (LB) a friend coming over, a dinner session behind
 // the stools with two girls taking turns, the seat box, a bedtime face-sit at night, and a night's sleep to the next
-// morning; and Continue from the save. Screenshots go to game-runner/shots/LC/smoke/ (look at them); a page error or a
+// morning; and Continue from the save. On the lean runtime (W1) he also goes upstairs and back: "E Go upstairs" at
+// the foot of the stairs, the landing, "E Go downstairs" at the top, the entrance hall again. Screenshots go to
+// game-runner/shots/LC/smoke/ (look at them); a page error or a
 // step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
 // (several minutes); later runs reuse Chrome's shader cache.
 /* global window, document */
@@ -209,6 +211,38 @@ try {
     await waitLoaded(page, { quietMs: 2000 });
     await snap('s20-roam-after');
   });
+
+  // --- W1: the upstairs (the lean runtime's house has two storeys) ----------------------------------------------
+  if (LEAN) {
+    await step('upstairs and back', async () => {
+      // At the foot of the stairs, facing them (yaw toward the first steps).
+      await page.evaluate(() => window.passOut.teleport(6.1, 4.6, (Math.atan2(5.5 - 6.1, 4.8 - 4.6) * 180) / Math.PI, 0));
+      await waitFor('the Go upstairs prompt', () => window.passOut.state().prompt?.label === 'Go upstairs', undefined, 30_000);
+      await sleep(400);
+      await snap('u01-go-upstairs');
+      await page.evaluate(() => window.passOut.input.press('KeyE'));
+      await waitFor('upstairs', () => window.passOut.state().player?.level === 1 && !window.passOut.roam()?.stairs.busy, undefined, 30_000);
+      await sleep(500);
+      const up = await state();
+      log('upstairs:', JSON.stringify({ room: up.player.room, x: up.player.x.toFixed(2), z: up.player.z.toFixed(2) }));
+      if (up.player.room !== 'landing') throw new Error(`upstairs he is in ${up.player.room}, not on the landing`);
+      await snap('u02-landing');
+      // A few steps into the landing and back round to the stairs: the way down.
+      await page.evaluate(() => window.passOut.input.hold('KeyW', true));
+      await sleep(900);
+      await page.evaluate(() => window.passOut.input.hold('KeyW', false));
+      await page.evaluate(() => window.passOut.teleport(5.4, 0.6, 0));
+      await waitFor('the Go downstairs prompt', () => window.passOut.state().prompt?.label === 'Go downstairs', undefined, 30_000);
+      await sleep(400);
+      await snap('u03-go-downstairs');
+      await page.evaluate(() => window.passOut.input.press('KeyE'));
+      await waitFor('downstairs', () => window.passOut.state().player?.level === 0 && !window.passOut.roam()?.stairs.busy, undefined, 30_000);
+      await sleep(500);
+      const down = await state();
+      if (down.player.room !== 'entrance') throw new Error(`back down he is in ${down.player.room}, not the entrance hall`);
+      await snap('u04-back-down');
+    });
+  }
 
   // --- Lane LB: more girls, more positions, the night (the studio runtime; the lean one has them from E2) ------------
   if (!LEAN) {

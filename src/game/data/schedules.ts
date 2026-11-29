@@ -52,6 +52,8 @@ export interface GirlDay {
   bed: readonly [number, number];
   /** Friends: the chance she drops by on a weekday evening and on a weekend afternoon. */
   visit?: { weekday: number; weekend: number };
+  /** W1: the room she sleeps in (and lies on her bed with the phone in); absent = the main bedroom. */
+  bedroom?: RoomId;
 }
 
 export const GIRL_DAYS: Readonly<Record<GirlId, GirlDay>> = {
@@ -61,7 +63,7 @@ export const GIRL_DAYS: Readonly<Record<GirlId, GirlDay>> = {
   },
   chiara: {
     likes: { phone: 1.8, call: 2, mirror: 1.6, laundry: 1.4, bed_phone: 1.4, cook: 0.6 }, lives: true, out: { morning: 0.35, day: 0.45, evening: 0.15 },
-    wake: [420, 540], bed: [1395, 1439],
+    wake: [420, 540], bed: [1395, 1439], bedroom: 'chiara_room',
   },
   kiki: {
     likes: { game_desk: 2, tv: 1.5, call: 1.4, fridge: 1.5, window: 0.6, read: 0.4 }, lives: false, out: {},

@@ -59,6 +59,49 @@ describe('the free-roam camera', () => {
     expect(cam.position.z).toBeLessThan(-0.9);
   });
 
+  it('follows him upstairs: the same framing over a raised floor, a girl there still in the way', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    const collide = (a: Vector3, b: Vector3): number => a.distanceTo(b);
+    c.apply(cam, 0.016, { ...base, collide, bodies: [], floorY: 2.95 });
+    expect(cam.position.x).toBeCloseTo(-0.34, 2);
+    expect(cam.position.y).toBeGreaterThan(2.95 + 1.5);
+    c.apply(cam, 0.016, { ...base, collide, bodies: [{ id: 'gamesoph0001', x: -0.34, z: -0.2, radius: 0.42, height: 1.8 }], floorY: 2.95 });
+    expect(c.blocking).toEqual(['gamesoph0001']);
+  });
+
+  it('keeps the lens under the ceiling where the rays find none (the stairwell)', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // Looking down from high: the lens wants to rise well over 2.7 m.
+    c.turn(0, 2000);
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], ceiling: 2.7 });
+    expect(cam.position.y).toBeLessThanOrEqual(2.7 - 0.18 + 1e-6);
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], floorY: 2.95, ceiling: 2.7 });
+    expect(cam.position.y).toBeLessThanOrEqual(2.95 + 2.7 - 0.18 + 1e-6);
+    expect(cam.position.y).toBeGreaterThan(2.95 + 1.5);
+  });
+
+  it('comes in front of a thin pole beside the line to the lens (a coat rack the middle ray slips past)', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // Only a ray ending to one side of the lens (x about -0.48: his right is -X) meets the pole, 1.2 m out.
+    const collide = (a: Vector3, b: Vector3): number => (b.x < -0.45 ? Math.min(1.2, a.distanceTo(b)) : a.distanceTo(b));
+    c.apply(cam, 0.016, { ...base, collide, bodies: [] });
+    expect(cam.position.distanceTo({ x: -0.34, y: 1.5, z: 0 } as Vector3)).toBeLessThanOrEqual(1.0 + 1e-6);
+  });
+
+  it('comes in front of a pole the room\'s edge stops the lens at', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // The rays meet nothing; his room's back wall stops the lens 1.6 m behind him, where a pole stands in the corner.
+    const room = (p: Vector3): boolean => Math.hypot(p.x + 0.34, p.z + 1.6) > 0.25;
+    const rooms = [[-2, -1.75, 2, 2]];
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], rooms, room });
+    expect(Math.hypot(cam.position.x + 0.34, cam.position.z + 1.6)).toBeGreaterThan(0.25);
+    expect(cam.position.z).toBeGreaterThan(-1.6);
+  });
+
   it('hides a girl right at his shoulder (no room in front of her)', () => {
     const cam = new PerspectiveCamera();
     const c = new GameCamera(0);

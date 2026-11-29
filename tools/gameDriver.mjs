@@ -90,6 +90,16 @@ export async function enterAgeGate(page) {
   if (gate) await gate.click();
 }
 
+/**
+ * The 18+ notice (src/game/ageGate.ts) covers a fresh browser profile until it is confirmed: press its "enter" button as
+ * a player would (a profile that confirmed it before shows no notice).
+ */
+export async function confirmAdult(page) {
+  const enter = page.getByRole('button', { name: 'I am 18 or older, enter' });
+  if (await enter.isVisible({ timeout: 5_000 }).catch(() => false)) await enter.click();
+  else await enter.waitFor({ state: 'visible', timeout: 3_000 }).then(() => enter.click()).catch(() => undefined);
+}
+
 /** Waits until no loading screen has been up for `quietMs` (the scene is ready and the late rooms streamed in). */
 export async function waitLoaded(page, { timeout = 900_000, quietMs = 4000 } = {}) {
   const until = Date.now() + timeout;

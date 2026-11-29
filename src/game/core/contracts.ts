@@ -32,8 +32,12 @@ export type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
 /** Minute of the day each period starts (night runs past midnight to 06:00). */
 export const TIME_OF_DAY_START: Readonly<Record<TimeOfDay, number>> = { morning: 360, day: 660, evening: 1020, night: 1320 };
 
-/** The house's rooms (the cells of `public/assets/rooms/house`, src/rooms/cells.ts). */
-export type RoomId = 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'gameroom' | 'corridor' | 'entrance';
+/**
+ * The house's rooms (the cells of `public/assets/rooms/house`, src/rooms/cells.ts) and, since W1, the upper floor's
+ * (the cells of `room.house_upper`: data/upstairs.ts; only the lean runtime has them).
+ */
+export type RoomId = 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'gameroom' | 'corridor' | 'entrance'
+  | 'landing' | 'upper_hall' | 'chiara_room' | 'upper_bathroom' | 'guest_room';
 
 /** Everything a girl can be doing in free roam (S1 built cook, tv, phone, fridge; LB adds the rest). */
 export type ActivityId =

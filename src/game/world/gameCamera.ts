@@ -2,6 +2,8 @@
 // or a big piece of furniture is between him and the lens, and in front of a girl walking between them; a girl the
 // lens still cannot get clear of, one passing right behind him, is named in `blocking` so the world hides her for those
 // frames), or POV at his eyes (V) with a gentle head bob while walking. Writes the R3F default camera every frame.
+// W1 (the upstairs): the floor he stands on may be raised (`floorY`), and the lens never rises past the room's ceiling
+// (`ceiling`), whatever the raycasts say (the stairwell is a hole in the entrance hall's ceiling).
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { forwardOf, rightOf } from './player.ts';
 
@@ -22,6 +24,10 @@ const SIGHT = 0.28;
 const CHEST_Y = 1.2;
 /** How far inside his room's floor rect the lens keeps (m). */
 const ROOM_MARGIN = 0.15;
+/** How far under the ceiling the lens keeps (m). */
+const CEILING_MARGIN = 0.18;
+/** The two extra rays to the lens end this far to each side of it (m): a thin pole the middle ray slips past. */
+const LENS_SIDE = 0.14;
 const SENSITIVITY = 0.0026;
 
 export interface Body {
@@ -46,15 +52,27 @@ export interface CameraInputs {
   bodies: readonly Body[];
   /** The house's room floors ([x0, z0, x1, z1] each): the lens stays inside the one the pivot is in. */
   rooms?: ReadonlyArray<readonly number[]> | null;
+  /** The height of the floor he stands on (m; 0 the ground floor). */
+  floorY?: number;
+  /** The rooms' ceiling height above that floor (m): the lens stays under it. Absent: no limit. */
+  ceiling?: number;
+  /**
+   * True when the lens at `p` has a little room around it (no wall, piece of furniture or pole within a few cm): a lens
+   * the room's edge stops right at a coat rack comes in front of it. Absent: not checked.
+   */
+  room?: (p: Vector3) => boolean;
 }
 
-/** Whether a body stands in the line from `a` (his chest) to `b` (the lens): within `radius` of it, below her head there. */
-function inLine(body: Body, a: Vector3, b: Vector3, radius: number): boolean {
+/**
+ * Whether a body stands in the line from `a` (his chest) to `b` (the lens): within `radius` of it, below her head there
+ * (heights above `floor`).
+ */
+function inLine(body: Body, a: Vector3, b: Vector3, radius: number, floor = 0): boolean {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const len2 = dx * dx + dz * dz;
   const t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((body.x - a.x) * dx + (body.z - a.z) * dz) / len2));
-  return a.y + (b.y - a.y) * t < body.height && Math.hypot(a.x + dx * t - body.x, a.z + dz * t - body.z) < radius;
+  return a.y + (b.y - a.y) * t - floor < body.height && Math.hypot(a.x + dx * t - body.x, a.z + dz * t - body.z) < radius;
 }
 
 /**
@@ -89,6 +107,7 @@ export class GameCamera {
   private readonly pivot = new Vector3();
   private readonly want = new Vector3();
   private readonly look = new Vector3();
+  private readonly side = new Vector3();
 
   constructor(yaw: number) {
     this.yaw = yaw;
@@ -120,31 +139,42 @@ export class GameCamera {
     else this.applyThird(cam, dt, o);
     cam.updateMatrixWorld();
     const lens = cam.position;
+    const floor = o.floorY ?? 0;
     this.blocking = this.mode === 'pov' ? [] : o.bodies
-      .filter((b) => b.id && ((lens.y < b.height && Math.hypot(lens.x - b.x, lens.z - b.z) < INSIDE) || inLine(b, this.chest, lens, SIGHT)))
+      .filter((b) => b.id && ((lens.y - floor < b.height && Math.hypot(lens.x - b.x, lens.z - b.z) < INSIDE) || inLine(b, this.chest, lens, SIGHT, floor)))
       .map((b) => b.id!);
   }
 
   private applyThird(cam: PerspectiveCamera, dt: number, o: CameraInputs): void {
     const r = rightOf(this.yaw);
+    const floor = o.floorY ?? 0;
     // Over his right shoulder, pulled in toward his head where a wall or a wardrobe is right beside him (a pivot inside
     // it would put the whole lens inside it).
-    this.head.set(o.x, PIVOT_Y, o.z);
-    this.want.set(o.x + r.x * (SHOULDER + SIDE_GAP), PIVOT_Y, o.z + r.z * (SHOULDER + SIDE_GAP));
+    this.head.set(o.x, floor + PIVOT_Y, o.z);
+    this.want.set(o.x + r.x * (SHOULDER + SIDE_GAP), floor + PIVOT_Y, o.z + r.z * (SHOULDER + SIDE_GAP));
     const side = Math.max(0, Math.min(SHOULDER, o.collide(this.head, this.want) - SIDE_GAP));
-    this.pivot.set(o.x + r.x * side, PIVOT_Y, o.z + r.z * side);
-    this.chest.set(this.pivot.x, CHEST_Y, this.pivot.z);
+    this.pivot.set(o.x + r.x * side, floor + PIVOT_Y, o.z + r.z * side);
+    this.chest.set(this.pivot.x, floor + CHEST_Y, this.pivot.z);
     const f = forwardOf(this.yaw);
     const cp = Math.cos(this.pitch);
     const dir = new Vector3(-f.x * cp, Math.sin(this.pitch), -f.z * cp);
     this.want.copy(this.pivot).addScaledVector(dir, DIST);
     let clear = Math.min(DIST, o.collide(this.pivot, this.want) - 0.2);
+    // The lens needs a little room, not just a line to it: two more rays fanned out to its sides (a coat rack's pole).
+    for (const k of [-LENS_SIDE, LENS_SIDE]) {
+      this.side.copy(this.want).add(this.look.set(r.x * k, 0, r.z * k));
+      clear = Math.min(clear, o.collide(this.pivot, this.side) - 0.2);
+    }
     const room = o.rooms ? insideRoom(this.pivot, dir, o.rooms) : null;
     if (room !== null) clear = Math.min(clear, room);
-    // Out of every body and in front of any girl between the lens and him: pull in along the ray until clear.
+    // Under the ceiling (the stairwell's hole lets the raycasts through).
+    if (o.ceiling !== undefined && dir.y > 1e-6) clear = Math.min(clear, Math.max(0, (floor + o.ceiling - CEILING_MARGIN - this.pivot.y) / dir.y));
+    // Out of every body, in front of any girl between the lens and him, clear of what stands right at it: pull in along
+    // the ray until it is.
     for (let d = clear; d > MIN_DIST; d -= 0.1) {
       const p = this.want.copy(this.pivot).addScaledVector(dir, d);
-      if (!o.bodies.some((b) => (p.y < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius) || inLine(b, this.chest, p, SIGHT))) break;
+      const body = o.bodies.some((b) => (p.y - floor < b.height && Math.hypot(p.x - b.x, p.z - b.z) < b.radius) || inLine(b, this.chest, p, SIGHT, floor));
+      if (!body && (!o.room || o.room(p))) break;
       clear = d - 0.1;
     }
     clear = Math.max(MIN_DIST, clear);
@@ -163,7 +193,7 @@ export class GameCamera {
     const step = this.bobTime * Math.PI * 2 * 1.7;
     const bobY = o.moving ? Math.abs(Math.sin(step)) * 0.028 - 0.014 : 0;
     const bobX = o.moving ? Math.sin(step * 0.5) * 0.012 : 0;
-    const eye = o.eye ?? new Vector3(o.x, 1.62, o.z);
+    const eye = o.eye ?? new Vector3(o.x, (o.floorY ?? 0) + 1.62, o.z);
     // A little in front of his face, so the lens never sits inside his head.
     cam.position.set(eye.x + f.x * 0.12 + r.x * bobX, eye.y + bobY, eye.z + f.z * 0.12 + r.z * bobX);
     const cp = Math.cos(this.povPitch);

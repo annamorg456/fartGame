@@ -39,6 +39,15 @@ describe('a girl\'s day', () => {
       }
     }
   });
+  it('puts the sister to bed in her own room upstairs (W1), everyone else in the main bedroom', () => {
+    for (let day = 1; day <= 7; day++) {
+      const rooms = (id: GirlId, a: string) => [...new Set(planDay(id, day, 5).filter((s) => s.activity === a).map((s) => s.room))];
+      expect(rooms('chiara', 'sleep')).toEqual(['chiara_room']);
+      expect(rooms('sophie', 'sleep')).toEqual(['bedroom']);
+      for (const r of rooms('chiara', 'bed_phone')) expect(r).toBe('chiara_room');
+      for (const r of rooms('sophie', 'bed_phone')) expect(r).toBe('bedroom');
+    }
+  });
   it('is the same for the same day and seed, and differs between days', () => {
     expect(planDay('sophie', 3, 42)).toEqual(planDay('sophie', 3, 42));
     expect(planDay('sophie', 3, 42)).not.toEqual(planDay('sophie', 4, 42));

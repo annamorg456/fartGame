@@ -17,7 +17,7 @@ export const leanHost: SceneHost = {
     const save = game.get().save;
     const time = save?.time ?? 0;
     const r = roamNow();
-    const room = r ? leanWorld()?.house?.roomAt(r.player.x, r.player.z)?.id ?? null : null;
+    const room = r ? leanWorld()?.house?.roomAt(r.player.x, r.player.z, r.level)?.id ?? null : null;
     return {
       time, day: Math.floor(time / 1440) + 1, weekday: Math.floor(time / 1440) % 7, timeOfDay: timeOfDay(time), chapter: 1, flags: [],
       girls: GIRL_IDS.map((id) => ({
@@ -30,7 +30,9 @@ export const leanHost: SceneHost = {
   },
   busy(): boolean {
     const g = game.get();
-    return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow();
+    // W1: the stairs' fade too (a scene started behind it would be put on the other floor when he arrives).
+    return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow()
+      || !!roamNow()?.stairs.busy;
   },
   roamFart(): void {
     roamNow()?.fart('strong');

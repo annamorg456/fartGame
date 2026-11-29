@@ -66,6 +66,8 @@ export class ScenePlayer {
   constructor(private readonly w: LeanWorld, private readonly him: LeanCharacter, private readonly her: LeanCharacter) {}
 
   play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number } = {}): void {
+    // W1: every staged scene is on the ground floor (he may have been upstairs when it started).
+    this.w.house?.setLevel(0);
     this.part = part;
     this.t = o.from ?? 0;
     this.fired = new Set();
@@ -118,6 +120,8 @@ export class ScenePlayer {
     // The light: the room of the stage (her hips).
     this.her.hipsPosition(hips);
     this.w.focus.copy(hips);
+    // W1: only the rooms the lens sees through the openings (from its room and from the stage's).
+    this.w.house?.cullScene(cam, hips);
     // His body hides behind his own eyes.
     this.him.setVisible(!usePov);
   }

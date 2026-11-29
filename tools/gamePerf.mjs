@@ -2,7 +2,9 @@
 // Serves the production build (`dist/`, `vite preview`) and plays the core loop in headless Chrome on the GPU at
 // 1920x1080 with real frame sync (`?perf&benchSync`: a gl.finish after every frame, so a frame costs CPU + GPU):
 //   cold: a fresh Chrome profile (no HTTP or shader cache): the title, New game, the creator's Start, free roam;
-//   then free roam (idle and walking), a forced fart and the Sniff cut scene, the floor face-sit session (Auto timing);
+//   then free roam (idle and walking), the stairs and the upstairs (W1: the entrance hall with the landing seen up the
+//   stairwell, the landing with the hall seen down it), a forced fart and the Sniff cut scene, the floor face-sit
+//   session (Auto timing);
 //   warm: the same profile again (caches warm): the title, Continue, free roam.
 // It reads the page's own numbers (window.passOut.perf(): draw calls, triangles, GPU programs, texture memory), the
 // frame times (requestAnimationFrame deltas, p50 / p95), the JS the page loaded (gzip) and the first download (bytes,
@@ -12,7 +14,7 @@
 //   --engine lean|studio   the runtime (game.html?engine=…)
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
-//   --scenes roam,cutscene,session   which scenes to measure (default all three)
+//   --scenes roam,upstairs,cutscene,session   which scenes to measure (default all; upstairs: the lean runtime only)
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
 //   --out FILE             the report (default docs/perf/game-perf-<engine>.json)
 /* global window, requestAnimationFrame */
@@ -24,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { acquireHeavy } from './heavyLock.mjs';
+import { confirmAdult } from './gameDriver.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -33,7 +36,7 @@ const option = (name, fallback) => {
   return i >= 0 ? (args[i + 1] ?? fallback) : fallback;
 };
 const ENGINE = option('engine', 'lean');
-const SCENES = option('scenes', 'roam,cutscene,session').split(',');
+const SCENES = option('scenes', 'roam,upstairs,cutscene,session').split(',');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
 const PORT = Number(process.env.GAME_PORT) || 5190;
@@ -205,6 +208,7 @@ async function coldRun(report) {
     const files = trackDownloads(page);
     const start = Date.now();
     await page.goto(url(), { timeout: 120_000 });
+    await confirmAdult(page);
     await waitFor(page, 'the title', () => window.passOut?.state().phase === 'title', undefined, TIMEOUT_MIN * 60_000);
     report.cold.titleMs = Date.now() - start;
     log(`title after ${report.cold.titleMs} ms`);
@@ -237,6 +241,23 @@ async function coldRun(report) {
         await sleep(2500);
         await page.evaluate(() => window.passOut.input.hold('KeyD', false));
       });
+    }
+    if (SCENES.includes('upstairs') && ENGINE === 'lean') {
+      // The entrance hall looking up the stairs (the landing drawn through the stairwell), then the landing looking
+      // along it and down the stairwell (the entrance hall drawn under it), walking a few steps; back down after.
+      const view = (x, z, yaw, level) => page.evaluate((v) => window.passOut.teleport(v.x, v.z, v.yaw, v.level), { x, z, yaw, level });
+      await view(6.6, 4.3, -135, 0);
+      await sleep(1500);
+      report.scenes.stairsHall = await measureScene(page, 'the entrance hall and the stairs', 4000);
+      await view(6.4, 0.3, 0, 1);
+      await sleep(1500);
+      report.scenes.upstairs = await measureScene(page, 'the landing (upstairs)', 6000, async () => {
+        await page.evaluate(() => window.passOut.input.hold('KeyW', true));
+        await sleep(2000);
+        await page.evaluate(() => window.passOut.input.hold('KeyW', false));
+      });
+      await view(-3.3, 1.7, -150, 0);
+      await sleep(1000);
     }
     if (SCENES.includes('cutscene')) {
       // Sophie at the stove, him a metre behind her, her fart, F.
@@ -295,6 +316,7 @@ async function warmRun(report, profile) {
     page.setDefaultTimeout(TIMEOUT_MIN * 60_000);
     const start = Date.now();
     await page.goto(url(), { timeout: 120_000 });
+    await confirmAdult(page);
     await waitFor(page, 'the title', () => window.passOut?.state().phase === 'title', undefined, TIMEOUT_MIN * 60_000);
     report.warm.titleMs = Date.now() - start;
     // The title reads the save slot (IndexedDB) after it shows: Continue turns on a moment later.
