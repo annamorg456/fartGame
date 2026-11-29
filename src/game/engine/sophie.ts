@@ -61,7 +61,7 @@ export class LeanSophie {
   /** E2A: a spot another girl holds (Sophie picks another activity rather than share it). */
   spotTaken: ((spotKey: string) => boolean) | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
-  private stand: { phase: 'rise' | 'turn' | 'hold'; t: number; face: number; ready: (() => void) | null } | null = null;
+  private stand: { phase: 'rise' | 'turn' | 'hold' | 'back' | 'sit'; t: number; face: number; ready: (() => void) | null; baked: boolean } | null = null;
 
   constructor(private readonly c: LeanCharacter, private readonly set: ClipSet, seed: number) {
     this.r = rand(seed ^ 0x3c6ef372);
@@ -164,10 +164,31 @@ export class LeanSophie {
         }
         if (st.phase === 'rise') {
           st.t -= dt;
-          if (st.t <= 0) {
+          if (st.t <= 0 || (st.baked && this.c.finished)) {
             // Up: the plain idle from here (same pose, no placement track), so the game turns her.
             st.phase = 'turn';
-            this.c.play(this.clip('idle'), { fade: 0 });
+            this.c.play(this.clip('idle'), { fade: st.baked ? 0.15 : 0 });
+          }
+        } else if (st.phase === 'back') {
+          // E2A: turning back to her seat's stand facing, then the baked sit-down.
+          const want = (this.standOf(this.activity).yaw * Math.PI) / 180;
+          const turn = turnDelta(this.yaw, want);
+          this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 4 * dt);
+          if (Math.abs(turn) < 0.05) {
+            this.yaw = want;
+            st.phase = 'sit';
+            const sit = this.clip(`sit:${this.activity}`);
+            st.t = sit.duration;
+            this.c.play(sit, { fade: 0.2, loop: false });
+          }
+        } else if (st.phase === 'sit') {
+          st.t -= dt;
+          if (st.t <= 0 || this.c.finished) {
+            this.stand = null;
+            this.c.play(this.clip(this.activity), { fade: 0.3 });
+            const [lo, hi] = ACTIVITY_RULES[this.activity].minutes;
+            this.until = time + Math.round(lo + this.r() * (hi - lo));
+            this.mode = 'doing';
           }
         } else if (st.phase === 'turn') {
           const turn = turnDelta(this.yaw, st.face);
@@ -182,7 +203,10 @@ export class LeanSophie {
         } else {
           st.t -= dt;
           // Held (his Sniff prompt is up, or a talk): she waits standing for him, then goes back.
-          if (st.t <= 0 && !this.held) {
+          if (st.t <= 0 && !this.held && st.baked) {
+            // E2A: the baked way back: she turns to her seat and sits down (GAME_FEEDBACK 3).
+            st.phase = 'back';
+          } else if (st.t <= 0 && !this.held) {
             // Back to her activity: a blend from her held spot into its loop (seated: she sits back down).
             this.stand = null;
             this.c.play(this.heldClip('idle'), { fade: 0 });
@@ -287,8 +311,12 @@ export class LeanSophie {
     // Her back to him: she faces the way from him to her.
     const face = Math.atan2(this.x - him.x, this.z - him.z);
     this.mode = 'standing';
-    this.stand = { phase: 'rise', t: seated ? 0.8 : 0.3, face, ready };
-    this.c.play(this.heldClip('idle'), { fade: seated ? 0.8 : 0.3 });
+    // E2A (GAME_FEEDBACK 3): from a couch seat, her baked stand-up (roam-sophie `rise:<activity>`); else the blend.
+    const rise = seated ? this.set.clips.get(`rise:${this.activity}`) : undefined;
+    const baked = !!rise && this.set.clips.has(`sit:${this.activity}`);
+    this.stand = { phase: 'rise', t: baked ? rise!.duration : seated ? 0.8 : 0.3, face, ready, baked };
+    if (baked) this.c.play(rise!, { fade: 0.25, loop: false });
+    else this.c.play(this.heldClip('idle'), { fade: seated ? 0.8 : 0.3 });
     return true;
   }
 
