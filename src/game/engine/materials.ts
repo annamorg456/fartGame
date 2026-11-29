@@ -20,7 +20,7 @@ export const LIGHT = {
   keyColor: { value: new Color(0.6, 0.58, 0.55) },
   exposure: { value: 1 },
   /** The camera-side fill (a share of the key). */
-  fill: { value: 0.55 },
+  fill: { value: 0.3 },
 };
 
 const ROOM_VERTEX = /* glsl */ `
@@ -186,7 +186,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
     uniforms: {
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
-      spec: { value: kind === 'skin' ? 0.25 : kind === 'cards' ? 0.15 : 0.08 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
+      spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,

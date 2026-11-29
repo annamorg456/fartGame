@@ -16,9 +16,10 @@ import { sophieParts } from './cast.ts';
 
 export type FrameHook = (dt: number) => void;
 
-/** The people's light over the probe: the ambient share and the key's strength (x the room's baked mean light). */
-const AMBIENT = 1.6;
-const KEY = 2.2;
+/** The people's light: its target irradiance (x pi x the room's baked mean light), the probe's and the key's shares. */
+const TARGET = 1.6;
+const AMBIENT = 0.55;
+const KEY = 0.75;
 const HEAD_A = new Vector3();
 const HEAD_B = new Vector3();
 
@@ -110,22 +111,36 @@ export class LeanWorld {
   updateLight(): void {
     const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z) ?? null;
     const sh = room?.sh;
+    // A single probe in the middle of a room sees mostly the dim floor and ceiling, so its light alone left faces
+    // several times darker than the walls beside them (light skin read dark), and fixed factors over it overshot in the
+    // brighter living room. So the people's light is set from the room's own baked brightness (its lightmaps' mean):
+    // the probe gives the colour and the shape, scaled so its average irradiance is AMBIENT of the target; the key, from
+    // the probe's strongest direction lifted toward the windows' height, KEY of it; the camera-side fill a share of the key.
+    const target = room ? room.lightMean * Math.PI * TARGET : 0;
+    const scale = sh ? (AMBIENT * target) / Math.max(1e-3, 0.886 * (sh[0]!.x * 0.3 + sh[0]!.y * 0.59 + sh[0]!.z * 0.11)) : 1;
     for (let k = 0; k < 9; k++) {
       const v = LIGHT.sh.value[k]!;
-      if (sh) v.copy(sh[k]!).multiplyScalar(AMBIENT);
+      if (sh) v.copy(sh[k]!).multiplyScalar(scale);
       else v.set(STUDIO_SH[k * 3]!, STUDIO_SH[k * 3 + 1]!, STUDIO_SH[k * 3 + 2]!);
     }
-    // The key: from the probe's strongest direction (its L1 band) lifted toward the windows' height, as strong as the
-    // light on the room's surfaces (its baked mean): a single probe in the middle of a room sees mostly the dim floor and
-    // ceiling, so without it faces read several times darker than the walls beside them (and light skin read dark).
+    // The key's direction from the probe's L1 band before it is tamed; then the bands' strength is held to a share of
+    // the average (a sunlit patch near the probe gave one side of a face nearly all the light: washed out at close range).
     const lum = (i: number): number => LIGHT.sh.value[i]!.x * 0.3 + LIGHT.sh.value[i]!.y * 0.59 + LIGHT.sh.value[i]!.z * 0.11;
     const dir = new Vector3(lum(3), lum(1), lum(2));
+    if (sh) {
+      const l0 = LIGHT.sh.value[0]!.length();
+      for (let k = 1; k < 9; k++) {
+        const v = LIGHT.sh.value[k]!;
+        const cap = (k < 4 ? 0.45 : 0.25) * l0;
+        if (v.length() > cap) v.setLength(cap);
+      }
+    }
     if (dir.length() > 1e-4) {
       dir.normalize();
       dir.y = Math.max(dir.y, 0.35);
       LIGHT.keyDir.value.copy(dir.normalize());
     }
-    const k = room ? room.lightMean * Math.PI * KEY : 0.9;
+    const k = room ? target * KEY : 0.9;
     LIGHT.keyColor.value.setRGB(k, k * 0.96, k * 0.9);
   }
 
