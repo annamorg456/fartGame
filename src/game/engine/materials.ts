@@ -121,6 +121,7 @@ uniform sampler2D maskTex;
 attribute vec4 color;
 varying vec4 vColor;
 #endif
+uniform float pull;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
@@ -135,7 +136,11 @@ void main() {
 	vec4 world = modelMatrix * vec4( transformed, 1.0 );
 	vPosW = world.xyz;
 	vNormalW = normalize( mat3( modelMatrix ) * objectNormal );
-	gl_Position = projectionMatrix * viewMatrix * world;
+	// The clothes' depth a little toward the lens (the same spot on screen): a bend brought the skin under them through
+	// the weave in specks.
+	vec4 eye = viewMatrix * world;
+	float away = length( eye.xyz );
+	gl_Position = projectionMatrix * vec4( eye.xyz * ( 1.0 - min( pull / max( away, 0.01 ), 0.2 ) ), 1.0 );
 	#ifdef USE_CARDS
 	vColor = color;
 	#endif
@@ -210,7 +215,7 @@ void main() {
 export type CharKind = 'skin' | 'cards' | 'cloth';
 
 /** A character part's material (skin, cards or cloth); every character shares the three programs. */
-export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color } = {}): ShaderMaterial {
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
   if (kind === 'cards') {
@@ -225,6 +230,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
     uniforms: {
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
+      pull: { value: opts.pull ?? 0 },
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
       skinSat: { value: SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),

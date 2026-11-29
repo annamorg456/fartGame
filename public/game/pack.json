@@ -15,7 +15,7 @@
      "level": 0,
      "lightmap": "house/day/lm_entrance.ktx2",
      "lightScale": 1.0938,
-     "lightMean": 0.1904,
+     "lightMean": 0.1936,
      "probe": {
       "at": [
        6.3,
@@ -65,7 +65,7 @@
      "level": 0,
      "lightmap": "house/day/lm_corridor.ktx2",
      "lightScale": 1.1563,
-     "lightMean": 0.263,
+     "lightMean": 0.2713,
      "probe": {
       "at": [
        3.16,
@@ -115,7 +115,7 @@
      "level": 0,
      "lightmap": "house/day/lm_living.ktx2",
      "lightScale": 1.1959,
-     "lightMean": 0.2403,
+     "lightMean": 0.2457,
      "probe": {
       "at": [
        -4.7,
@@ -165,7 +165,7 @@
      "level": 0,
      "lightmap": "house/day/lm_kitchen.ktx2",
      "lightScale": 1.1875,
-     "lightMean": 0.2086,
+     "lightMean": 0.2116,
      "probe": {
       "at": [
        -4.05,
@@ -215,7 +215,7 @@
      "level": 0,
      "lightmap": "house/day/lm_bathroom.ktx2",
      "lightScale": 1.1875,
-     "lightMean": 0.1268,
+     "lightMean": 0.1283,
      "probe": {
       "at": [
        1.42,
@@ -265,7 +265,7 @@
      "level": 0,
      "lightmap": "house/day/lm_gameroom.ktx2",
      "lightScale": 0.7137,
-     "lightMean": 0.1629,
+     "lightMean": 0.166,
      "probe": {
       "at": [
        5.47,
@@ -315,7 +315,7 @@
      "level": 0,
      "lightmap": "house/day/lm_bedroom.ktx2",
      "lightScale": 1.1563,
-     "lightMean": 0.1363,
+     "lightMean": 0.1403,
      "probe": {
       "at": [
        1.5999999999999999,
@@ -365,7 +365,7 @@
      "level": 1,
      "lightmap": "house/day/lm_landing.ktx2",
      "lightScale": 1.2005,
-     "lightMean": 0.1984,
+     "lightMean": 0.2063,
      "probe": {
       "at": [
        6.3,
@@ -415,7 +415,7 @@
      "level": 1,
      "lightmap": "house/day/lm_upper_hall.ktx2",
      "lightScale": 1.6502,
-     "lightMean": 0.2207,
+     "lightMean": 0.2271,
      "probe": {
       "at": [
        2.7399999999999998,
@@ -465,7 +465,7 @@
      "level": 1,
      "lightmap": "house/day/lm_chiara_room.ktx2",
      "lightScale": 1.2942,
-     "lightMean": 0.2085,
+     "lightMean": 0.2147,
      "probe": {
       "at": [
        2.7399999999999998,
@@ -515,7 +515,7 @@
      "level": 1,
      "lightmap": "house/day/lm_upper_bathroom.ktx2",
      "lightScale": 1.2656,
-     "lightMean": 0.2708,
+     "lightMean": 0.2733,
      "probe": {
       "at": [
        1.9099999999999997,
@@ -565,7 +565,7 @@
      "level": 1,
      "lightmap": "house/day/lm_guest_room.ktx2",
      "lightScale": 1.1016,
-     "lightMean": 0.1331,
+     "lightMean": 0.1368,
      "probe": {
       "at": [
        5.47,

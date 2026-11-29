@@ -82,7 +82,11 @@ function skinned(src: Mesh, weights: Float32Array, material: ShaderMaterial, ske
   const pos = src.geometry.getAttribute('position');
   g.setAttribute('position', pos);
   g.setAttribute('normal', src.geometry.getAttribute('normal'));
-  if (src.geometry.index) g.setIndex(src.geometry.index);
+  // Both windings: his eyes are under it (E3B; a double-sided material would be one more GPU program).
+  const order = src.geometry.index ? Array.from(src.geometry.index.array as ArrayLike<number>) : Array.from({ length: pos.count }, (_, i) => i);
+  const inside: number[] = [];
+  for (let i = 0; i + 2 < order.length; i += 3) inside.push(order[i]!, order[i + 2]!, order[i + 1]!);
+  g.setIndex([...order, ...inside]);
   const n = pos.count;
   g.setAttribute('uv', new BufferAttribute(uv ?? new Float32Array(n * 2), 2));
   const idx = new Uint16Array(n * 4);
