@@ -31,7 +31,8 @@ export class BareQuestion {
   private s: BareAskState;
 
   /** `bareFromStart`: the dress level is Bare; `canBare`: her Bare outfit and the position's Bare coverage are baked. */
-  constructor(bareFromStart: boolean, private readonly canBare: boolean, private readonly girl: FartGirlId) {
+  /** `girl`: who asks (E2A: two girls taking turns: the one on him now). */
+  constructor(bareFromStart: boolean, private readonly canBare: boolean, public girl: FartGirlId) {
     this.s = freshBareAsk(bareFromStart);
   }
 

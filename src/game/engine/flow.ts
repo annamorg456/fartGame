@@ -36,6 +36,7 @@ import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { STAGED } from './sophie.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
+import { type Bench, makeBench } from './sessionTurns.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
@@ -385,7 +386,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const other = lead !== 'sophie' ? await roam.girls.household.ensure(lead) : null;
         rider = other ? { id: lead, c: other.c } : null;
         const herChar = rider?.c ?? w.sophie!;
-        roam.girls.household.freeze(rider ? [rider.id] : []);
+        roam.girls.household.freeze(req.girls.filter((g) => g !== 'sophie'));
         setBareRider(rider);
         const [set] = await Promise.all([
           pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'),
@@ -393,11 +394,16 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         ]);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
-        w.sophie!.setVisible(!rider);
+        w.sophie!.setVisible(!rider || req.girls.includes('sophie'));
         herChar.setVisible(true);
         w.him!.clearFaces();
         herChar.clearFaces();
         player = new ScenePlayer(w, w.him!, herChar);
+        // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
+        const p0 = player;
+        const bench: Bench | null = await makeBench({
+          girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false,
+        });
         // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
         stage = (await pos.enter?.({ world: w, set, player })) ?? null;
         sessionAfter = afterOf(pos, set.meta['setup/him']);
@@ -406,6 +412,11 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const canBare = bareBaked(pack, lead) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
         const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        if (bench) {
+          live.onTurn = (id) => void bench.turn(id).then(() => {
+            rider = bench.riderOther();
+          });
+        }
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
@@ -418,6 +429,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
           setHook((dt) => {
             run?.frame(dt);
             stage?.frame?.(dt);
+            bench?.tick(dt);
           });
         };
         if (!hasIntro(set)) begin();

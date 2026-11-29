@@ -30,8 +30,12 @@ let loadedSeed: number | null = null;
 export const logicDirector = (): WorldDirector | null => director;
 export const logicHost = (): SceneHost | null => host;
 
+/** Free play and the tutorial count for nothing and run no director (the user: free play "gives no progress"). */
+const quiet = (): boolean => !!game.get().freePlay || !!game.get().tutorial;
+
 /** Counts a game event for the story. */
 export function noteForStory(ev: StoryEvent): void {
+  if (quiet()) return;
   logic.patchProgress((p) => noteStory(p, ev));
 }
 
@@ -150,6 +154,15 @@ export function installLogic(o: { keys?: boolean } = {}): () => void {
   const offs: Array<() => void> = [];
   offs.push(useGame.subscribe((s, prev) => {
     const save = s.save;
+    // E2A: free play and the tutorial (the lean page) get no director and no story.
+    if (quiet()) {
+      if (director) {
+        director.stop();
+        director = null;
+        loadedSeed = null;
+      }
+      return;
+    }
     if (save && save.seed !== loadedSeed && (s.phase === 'roam' || s.phase === 'loading')) void onSave(save);
     if (save && prev.save && save.seed === prev.save.seed && save !== prev.save) diffStats(prev.save, save);
     if (s.camMode === 'pov' && prev.camMode !== 'pov') noteForStory({ kind: 'pov' });

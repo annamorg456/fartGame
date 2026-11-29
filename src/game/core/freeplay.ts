@@ -8,7 +8,9 @@ import type { DressLevel, ToleranceId } from './types.ts';
 export type ScenarioId =
   | 'facesit_floor' | 'facesit_kitchen' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'roam_loaded'
   | 'couch_sit' | 'bed_facesit' | 'dutch_oven' | 'fart_box' | 'seat_box' | 'dinner_chair' | 'hide_seek' | 'board_game'
-  | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls';
+  | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls'
+  // E2A: the friends over (free roam with Kiki, Elena and Maya in the house).
+  | 'friends_over';
 
 export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
 
@@ -31,10 +33,11 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'Under her gaming chair.', ready: false },
   { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'She eats at the table, you are on all fours behind her chair.', ready: true },
   { id: 'hide_seek', group: 'Sessions', title: 'Hide and seek: the closet', detail: 'She finds you in the closet. On all fours.', ready: false },
-  { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and a friend.', ready: false },
+  { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and Kiki on the rug: two farts each, then the other takes over. The one waiting watches from the couch.', ready: true },
   { id: 'talk_storm', group: 'Moments', title: 'Talk to her: a storm coming', detail: 'She sits on the couch, loaded. Talk to her (E) and she gets up to fart.', ready: true },
   { id: 'sniff_couch', group: 'Moments', title: 'Sniff: the couch', detail: 'She gets up from the couch and lets one go. Sniff it (F).', ready: true },
   { id: 'sniff_stove', group: 'Moments', title: 'Sniff: cooking at the stove', detail: 'She farts while she cooks. Sniff it (F).', ready: true },
+  { id: 'friends_over', group: 'Moments', title: 'Friends over', detail: 'Kiki, Elena and Maya are here, all loaded with the gas you set. Sniff whoever lets one go (F), or talk to them (E).', ready: true },
   { id: 'roam_loaded', group: 'Moments', title: 'Free roam, fully loaded', detail: 'The house as usual, but she starts with all the gas you set.', ready: true },
   { id: 'board_game', group: 'Games', title: 'Board game on faces', detail: 'With Luca.', ready: false },
   { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: the mask and the hose.', ready: false },

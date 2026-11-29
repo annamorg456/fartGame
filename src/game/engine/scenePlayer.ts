@@ -65,7 +65,12 @@ export class ScenePlayer {
   private readonly cam = lens('__camera');
   private readonly eyes = lens('__pov');
 
-  constructor(private readonly w: LeanWorld, private readonly him: LeanCharacter, private readonly her: LeanCharacter) {}
+  constructor(private readonly w: LeanWorld, private readonly him: LeanCharacter, private her: LeanCharacter) {}
+
+  /** E2A: another girl takes the part (two girls taking turns: she plays the same baked part from here). */
+  setHer(c: LeanCharacter): void {
+    this.her = c;
+  }
 
   play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number } = {}): void {
     // W1: every staged scene is on the ground floor (he may have been upstairs when it started).
