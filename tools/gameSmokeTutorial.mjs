@@ -10,14 +10,18 @@
 import { join } from 'node:path';
 import { ROOT, shot, sleep, startGame } from './gameDriver.mjs';
 
+// `--size 1920x1080` plays it at another window size (the coach's layout); the output folder is the first argument that
+// is not a flag.
 const ARGS = process.argv.slice(2);
-const OUT = ARGS.find((a) => !a.startsWith('--')) ?? join(ROOT, 'game-runner', 'shots', 'W2', 'tutorial');
+const SIZE = ARGS.includes('--size') ? ARGS[ARGS.indexOf('--size') + 1] : '1280x720';
+const [WIDTH, HEIGHT] = SIZE.split('x').map(Number);
+const OUT = ARGS.find((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--size') ?? join(ROOT, 'game-runner', 'shots', 'W2', 'tutorial');
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
 const steps = [];
 let failed = null;
 
-const g = await startGame({ log: false, engine: 'lean', query: 'tutorialAsk' });
+const g = await startGame({ log: false, engine: 'lean', query: 'tutorialAsk', width: WIDTH || 1280, height: HEIGHT || 720 });
 const { page } = g;
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (e) => log('PAGE ERROR', String(e).slice(0, 400)));

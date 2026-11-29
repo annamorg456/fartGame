@@ -42,8 +42,6 @@ const DRESS_LABEL = { dressed: 'Dressed', underwear: 'Underwear', bare: 'Bare' }
 
 let run: TutorialRun | null = null;
 
-export const tutorialRunning = (): boolean => run !== null;
-
 class TutorialRun {
   private state: TutorialState;
   private readonly watch = new TutorialWatch();
