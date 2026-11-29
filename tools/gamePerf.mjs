@@ -77,7 +77,7 @@ function newest(path) {
 
 function ensureBuild() {
   const built = newest(join(ROOT, 'dist', 'game.html'));
-  const stale = built === 0 || ['src', 'game.html', 'vite.config.ts', 'package.json'].some((p) => newest(join(ROOT, p)) > built);
+  const stale = built === 0 || ['src', 'game.html', 'vite.config.ts', 'package.json', 'public/game/pack.json', 'asset-pipeline/node/gameBuild'].some((p) => newest(join(ROOT, p)) > built);
   if (!flag('build') && !stale) return;
   log(flag('build') ? 'building (--build)' : 'dist/ is older than the sources: building');
   const r = spawnSync(process.execPath, [join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GAME_HEAVY_HELD: '1' } });

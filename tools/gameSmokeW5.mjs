@@ -48,11 +48,10 @@ export async function w5Steps(h) {
     await waitFor(`free roam after ${what}`, () => window.passOut.state().phase === 'roam', undefined, 120_000);
     await sleep(1200);
   };
-  /** The offers' chances (each 0 to 1; null: back to the game's): one offer at a time, at once. */
+  /** The offers' chances (each 0 to 1; null: none, as the rest of the smoke check): one offer at a time, at once. */
   const chances = (set) => page.evaluate(async (want) => {
     const m = await import('/src/game/engine/offers.ts');
-    window.__w5Chance ??= { ...m.OFFER_CHANCE };
-    Object.assign(m.OFFER_CHANCE, want ?? window.__w5Chance);
+    Object.assign(m.OFFER_CHANCE, want ?? { boxIdea: 0, hidePerMinute: 0 });
   }, set);
   const fresh = (gas = 90) => page.evaluate((g) => window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: g, mood: 80 } } })), gas);
 
@@ -100,8 +99,36 @@ export async function w5Steps(h) {
     await page.evaluate(() => window.passOut.sessionNow({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'living' }));
     await waitFor('the rug session', () => window.passOut.state().phase === 'session', undefined, 120_000);
     await snap('x06-rug-start');
-    // Her question comes from the third fart on: yes.
-    await beats('x07-rug', 5, 'fours');
+    // Her question comes from the third fart on, between two bars (and after the bare question, when his meter is past 40 by
+    // then): the bar is pressed until she has asked, and answered yes. A run's follow-ups are presses of one bar, so a
+    // fixed number of presses could end just before her question and leave it on screen unanswered.
+    let presses = 0;
+    for (let asked = false; !asked;) {
+      const s = await ui();
+      const d = await page.evaluate(() => window.passOut.game.get().dialog);
+      if (s.phase === 'ask' && d?.choices?.length) {
+        asked = d.choices.some((c) => c.id === 'fours');
+        log('question:', await page.evaluate(() => {
+          const dlg = window.passOut.game.get().dialog;
+          const c = dlg.choices.find((x) => x.id === 'fours') ?? dlg.choices.find((x) => x.id === 'keep') ?? dlg.choices[0];
+          window.passOut.game.set({ dialog: null });
+          dlg.onPick(c.id);
+          return `${dlg.text} -> ${c.label}`;
+        }));
+        continue;
+      }
+      if (s.phase === 'faint' || s.phase === 'done' || presses > 16) throw new Error(`no all-fours question: ${JSON.stringify({ phase: s.phase, farts: s.farts, meter: s.meter, gas: s.gas, presses })}`);
+      if ((s.phase === 'aim' || s.phase === 'run') && Math.abs(s.cursor - 0.5) < 0.05) {
+        await page.evaluate(() => window.passOut.input.press('Space'));
+        presses++;
+        if (presses === 1) {
+          await sleep(3000);
+          await snap('x07-rug-beat');
+        }
+        await sleep(400);
+      } else await sleep(25);
+    }
+    log('all fours: asked after', (await ui()).farts, 'farts,', presses, 'presses');
     await waitFor('the session on all fours', () => window.passOut.session().position === 'all_fours', undefined, 60_000);
     await sleep(2500);
     await snap('x08-rug-all-fours');
@@ -113,7 +140,7 @@ export async function w5Steps(h) {
     await fresh();
     // Her box idea at once; no hide and seek meanwhile (its dialog would hold free roam).
     await chances({ boxIdea: 1, hidePerMinute: 0 });
-    await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook'));
+    await page.evaluate(() => window.passOut.sophieAt('cook'));
     try {
       await sleep(1200);
       const her = (await page.evaluate(() => window.passOut.state())).sophie;
@@ -141,9 +168,14 @@ export async function w5Steps(h) {
   await step('hide and seek offered in free roam', async () => {
     await page.evaluate(() => {
       window.passOut.clockTo(12 * 60);
-      window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 80 } } }));
-      window.passOut.girlPlace('sophie', 'tv');
+      window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 100, mood: 80 } } }));
+      window.passOut.sophieAt('tv');
     });
+    // Free roam quiet first: nothing of the step before still on screen.
+    await waitFor('a quiet free roam', () => {
+      const g = window.passOut.game.get();
+      return g.phase === 'roam' && !g.dialog && !g.fridgeOpen && !g.paused && g.prompt?.kind !== 'sniff' && window.passOut.roam().active;
+    }, undefined, 30_000);
     // Once a game day: an earlier step of this run may have had it by its own chance (1 in 40 a game minute from 11:00).
     log('hide and seek offered earlier in this run (game day):', await page.evaluate(async () => {
       const m = await import('/src/game/engine/offers.ts');
@@ -153,7 +185,20 @@ export async function w5Steps(h) {
     }));
     await chances({ boxIdea: 0, hidePerMinute: 1 });
     try {
-      await waitFor('her hide and seek offer', () => /hide/i.test(window.passOut.game.get().dialog?.text ?? '') && (window.passOut.game.get().dialog?.choices?.length ?? 0) > 0, undefined, 60_000);
+      await waitFor('her hide and seek offer', () => /hide/i.test(window.passOut.game.get().dialog?.text ?? '') && (window.passOut.game.get().dialog?.choices?.length ?? 0) > 0, undefined, 60_000).catch(async (e) => {
+        // Every gate the offer has (engine/offers.ts), so a failure says which one was shut.
+        const why = await page.evaluate(async () => {
+          const m = await import('/src/game/engine/offers.ts');
+          const g = window.passOut.game.get();
+          const r = window.passOut.roam();
+          return {
+            chance: m.OFFER_CHANCE, day: m.hideOfferDay(), time: g.save.time, gas: g.save.girls.sophie.gas, phase: g.phase, paused: g.paused, dialog: g.dialog?.text ?? null,
+            fridge: g.fridgeOpen, prompt: g.prompt, tutorial: !!g.tutorial, freePlay: g.freePlay, active: r.active, calm: r.calm, stairs: r.stairs.busy, level: r.level,
+            her: { mode: r.sophie.mode, activity: r.sophie.activity, until: r.sophie.until, held: r.sophie.held, x: r.sophie.x, z: r.sophie.z }, him: { x: r.player.x, z: r.player.z },
+          };
+        });
+        throw new Error(`${e.message}: ${JSON.stringify(why)}`, { cause: e });
+      });
       await snap('x11-hide-offer');
       await page.evaluate(() => {
         const d = window.passOut.game.get().dialog;

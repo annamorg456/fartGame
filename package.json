@@ -20,7 +20,8 @@
     "game:smoke:ui": "node tools/gameSmokeUi.mjs",
     "game:smoke:full": "node tools/gameSmokeFull.mjs",
     "game:smoke:tutorial": "node tools/gameSmokeTutorial.mjs",
-    "game:perf": "node tools/gamePerf.mjs"
+    "game:perf": "node tools/gamePerf.mjs",
+    "game:release": "node tools/heavyLock.mjs node tools/gameRelease.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

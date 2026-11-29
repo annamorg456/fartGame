@@ -6,6 +6,7 @@ import type { NavInput } from '../core/nav.ts';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { unzip } from './unzip.ts';
 
 export const GAME_BASE = `${import.meta.env.BASE_URL}game/`;
 
@@ -113,7 +114,7 @@ let pack: Promise<GamePack> | null = null;
 export function loadPack(): Promise<GamePack> {
   pack ??= fetch(`${GAME_BASE}pack.json`).then(async (r) => {
     if (!r.ok) throw new Error(`The game's baked assets are missing (pack.json: HTTP ${r.status}). Run npm run pipeline -- game-pack.`);
-    return (await r.json()) as GamePack;
+    return JSON.parse(new TextDecoder().decode(await unzip(await r.arrayBuffer()))) as GamePack;
   });
   return pack;
 }
@@ -143,7 +144,7 @@ export function loadGlb(path: string): Promise<GLTF> {
       const buf = await r.arrayBuffer();
       loadStats.files++;
       loadStats.bytes += buf.byteLength;
-      return loader.parseAsync(buf, `${GAME_BASE}${path.slice(0, path.lastIndexOf('/') + 1)}`);
+      return loader.parseAsync(await unzip(buf), `${GAME_BASE}${path.slice(0, path.lastIndexOf('/') + 1)}`);
     }).finally(() => {
       loadStats.pending--;
     });

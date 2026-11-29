@@ -1,2 +1,2 @@
-# Static hosts (Netlify): the bare address opens the game (the build has game.html and no index.html).
+# Static hosts (Netlify): the bare address opens the game (the build also has index.html, a copy of game.html).
 /  /game.html  200

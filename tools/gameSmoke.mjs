@@ -49,6 +49,8 @@ const step = async (name, run) => {
   steps.push(name);
 };
 const snap = async (name) => log('shot', await shot(page, OUT, name));
+/** Sophie at the stove (else, on the studio runtime, the sink). */
+const sophieCooks = () => page.evaluate((lean) => (lean ? window.passOut.sophieAt('cook') : window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up')), LEAN);
 /** A question inside a session (the escalation): the 'keep going' answer where there is one, else the first. */
 const answerQuestion = () => page.evaluate(() => {
   const d = window.passOut.game.get().dialog;
@@ -65,6 +67,14 @@ try {
     await waitFor('the title', () => window.passOut.state().phase === 'title', undefined, 600_000);
     await sleep(800);
     await snap('s01-title');
+    // E3C: her chance offers (the box idea after a Sniff, hide and seek in free roam: engine/offers.ts) never come by
+    // luck in the middle of another step; W5's own steps raise them to 1.
+    if (LEAN) {
+      await page.evaluate(async () => {
+        const m = await import('/src/game/engine/offers.ts');
+        Object.assign(m.OFFER_CHANCE, { boxIdea: 0, hidePerMinute: 0 });
+      });
+    }
   });
 
   await step('creator', async () => {
@@ -116,7 +126,7 @@ try {
     await waitFor('carrying the beans', () => window.passOut.state().carrying === 'beans');
     // Her mornings vary (lane LB's schedules): Sophie in the kitchen for this step (the stove, else the sink), the others
     // wherever they are.
-    await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook') ?? window.passOut.girlPlace('sophie', 'wash_up'));
+    await sophieCooks();
     await waitFor('Sophie cooking', () => window.passOut.state().sophie.state === 'doing');
     const her = (await state()).sophie;
     // Beside her, north of the island (the strip between the island and the counter), facing her.
@@ -134,7 +144,8 @@ try {
   });
 
   await step('a fart and the Sniff cut scene', async () => {
-    // Wait for her to be busy with an activity, then stand a few metres from her.
+    // At the stove (three hours later she may have walked off), then he stands a few metres from her.
+    await sophieCooks();
     await waitFor('her activity', () => window.passOut.state().sophie.state === 'doing', undefined, 120_000);
     const her = (await state()).sophie;
     // A metre behind her, north of the island, looking at her.
@@ -447,7 +458,7 @@ try {
         await page.evaluate(() => {
           window.passOut.clockTo(21 * 60);
           window.passOut.game.patchSave((s) => ({ ...s, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 60 } } }));
-          window.passOut.girlPlace('sophie', 'tv');
+          window.passOut.sophieAt('tv');
           window.passOut.teleport(-4.6, 2.9, 180);
         });
         await waitFor('her movie night offer', () => window.passOut.state().dialog?.speaker === 'Sophie', undefined, 30_000);

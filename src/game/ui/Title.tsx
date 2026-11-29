@@ -49,7 +49,7 @@ export function Title({ onNew, onContinue, onFreePlay, onTutorial }: {
           </div>
         </div>
       )}
-      <p className="game-small">For adults (18+). Everyone in the game is 20 to 26. Silly, never mean.</p>
+      <p className="game-small">For adults (18+). Everyone in the game is 20 to 26. Silly, never mean.{import.meta.env.PROD && <> <a href="credits.html" target="_blank" rel="noopener" className="game-credits-link">Credits</a></>}</p>
     </div>
   );
 }

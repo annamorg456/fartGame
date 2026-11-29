@@ -5,6 +5,7 @@ import type { ActivityId, FartGirlId, GirlId, SessionRequest } from '../core/con
 import { advance } from '../core/gas.ts';
 import { DEFAULT_LOOK, newSave } from '../core/save.ts';
 import type { DressLevel, FoodId, ToleranceId } from '../core/types.ts';
+import { ACTIVITIES } from '../data/activities.ts';
 import { input } from '../world/input.ts';
 import { setPlaySettings } from '../world/playSettings.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
@@ -115,6 +116,24 @@ export function installLeanDevHooks(): void {
       if (!r || girl !== 'sophie' || !STAGED.includes(activity)) return null;
       r.sophie.place(activity, game.get().save?.time ?? 0, 60);
       return { x: r.sophie.x, z: r.sophie.z };
+    },
+    /**
+     * E3C: Sophie into an activity for a scripted step: a girl who holds her spot (the sister on that couch seat) is put
+     * somewhere else first. Throws when she is not there after all.
+     */
+    sophieAt(activity: ActivityId): { x: number; z: number } {
+      const r = roamNow();
+      if (!r) throw new Error('sophieAt: not in free roam');
+      const key = ACTIVITIES[activity].spots[0]?.key;
+      const time = game.get().save?.time ?? 0;
+      for (const g of r.girls.present()) {
+        if (!key || g.spot?.key !== key) continue;
+        const free = (['window', 'read', 'phone', 'tv'] as const).some((a) => a !== activity && g.settle(r.girls.household.world(), a, time + 120) && g.spot?.key !== key);
+        if (!free) throw new Error(`sophieAt: ${g.id} holds ${key} and has nowhere else to go`);
+      }
+      const at = api.girlPlace('sophie', activity);
+      if (!at || r.sophie.activity !== activity) throw new Error(`sophieAt: she is at ${r.sophie.activity}, not ${activity}`);
+      return at;
     },
     /** E2A: a girl comes in through the front door (resolves at her first activity) or leaves. */
     visit: (girl: GirlId, arrive = true): Promise<void> => roamNow()?.girls.household.visit(girl, arrive) ?? Promise.resolve(),

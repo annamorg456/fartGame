@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { gameRelease } from './tools/viteGameRelease.ts';
 import { threeMorphHook } from './tools/viteThreeMorphHook.ts';
 
 const root = import.meta.dirname;
@@ -19,18 +20,25 @@ function pipelineWorkDir(): string | null {
 
 const workDir = pipelineWorkDir();
 
-export default defineConfig({
+/**
+ * `vite build` builds the game alone (E3C): game.html, no studio page or code, only the baked files it loads
+ * (tools/viteGameRelease.ts), relative addresses (itch.io serves a game from a subfolder). SS_STUDIO_BUILD=1
+ * (npm run build:studio, the studio's own checks) builds the studio editor and the game page with all of public/.
+ */
+const studioBuild = !!process.env.SS_STUDIO_BUILD;
+
+export default defineConfig(({ command }) => ({
+  base: command === 'build' && !studioBuild ? './' : '/',
   // PERF11: packed morph textures need a hook in three's WebGLMorphtargets (builds and pre-bundled dev deps).
-  plugins: [react(), threeMorphHook()],
+  plugins: [react(), threeMorphHook(), ...(studioBuild ? [] : [gameRelease(root)])],
   optimizeDeps: { rolldownOptions: { plugins: [threeMorphHook()] } },
   // R1: the video encoder Worker imports Mediabunny as an ES module.
   worker: { format: 'es' },
   define: {
-    __SS_WORK_DIR__: JSON.stringify(workDir ? workDir.replace(/\\/g, '/') : ''),
+    __SS_WORK_DIR__: JSON.stringify(workDir && command === 'serve' ? workDir.replace(/\\/g, '/') : ''),
   },
-  // The game fork: the build holds both pages, the studio editor (index.html) and the game (game.html); GAME_ONLY=1
-  // (npm run game, tools/gameServe.mjs) builds the game page alone (E1: the game-only bundle).
   build: {
+    copyPublicDir: studioBuild,
     rolldownOptions: {
       input: { game: join(root, 'game.html') },
     },
@@ -42,4 +50,4 @@ export default defineConfig({
     strictPort: true,
     fs: { allow: [root, ...(workDir ? [workDir] : [])] },
   },
-});
+}));

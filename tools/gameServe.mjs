@@ -1,5 +1,5 @@
 // `npm run game`: the game as players get it (docs/EFFICIENCY_PLAN.md §4.4): a game-only production build (game.html
-// and its chunks, no studio editor page) into dist-game/, rebuilt when the sources are newer, served by `vite preview`
+// and its chunks, no studio) into dist-game/, rebuilt when the sources are newer, served by `vite preview`
 // on port 5190 (GAME_PORT) and opened at /game.html. `npm run game:dev` is the dev server for developers.
 //   npm run game [-- --no-open] [--build]
 import { spawn, spawnSync } from 'node:child_process';
@@ -23,10 +23,10 @@ function newest(path) {
 }
 
 const built = newest(join(OUT, 'game.html'));
-const stale = built === 0 || ['src', 'game.html', 'vite.config.ts', 'package.json'].some((p) => newest(join(ROOT, p)) > built);
+const stale = built === 0 || ['src', 'game.html', 'vite.config.ts', 'package.json', 'public/game/pack.json', 'asset-pipeline/node/gameBuild'].some((p) => newest(join(ROOT, p)) > built);
 if (args.includes('--build') || stale) {
   console.log('building the game (game-only) into dist-game/ ...');
-  const r = spawnSync(process.execPath, [vite, 'build', '--outDir', 'dist-game', '--emptyOutDir'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GAME_ONLY: '1' } });
+  const r = spawnSync(process.execPath, [vite, 'build', '--outDir', 'dist-game', '--emptyOutDir'], { cwd: ROOT, stdio: 'inherit' });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 const open = args.includes('--no-open') ? [] : ['--open', '/game.html'];
