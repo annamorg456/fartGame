@@ -34,7 +34,6 @@ import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
 import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
-import { STAGED } from './sophie.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
 import { type Bench, makeBench } from './sessionTurns.ts';
 import { type FrameHook, leanWorld } from './world.ts';

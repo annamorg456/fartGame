@@ -9,7 +9,7 @@ screenshots like everything else. Content rules (`CLAUDE.md`) hold for all of th
 |---|---|---|
 | 1 | The walk: less arm swing | OPEN |
 | 2 | Talk replies that fit what she says | DONE (2026-11-29, in chat, 21c4789): his replies per kind of line (data/lines/replies.ts), her answers per reply (data/lines/talk.ts), core/talk.ts with tests |
-| 3 | No farts sitting on the couch in free roam: she stands up first | PARTIAL (2026-11-29, in chat, 13be4b6): lean Sophie gets up from the couch before any fart (standToFart: a blend through a held placement), turns her back to him, sits back after; E2: the baked rise/sit clips and every girl |
+| 3 | No farts sitting on the couch in free roam: she stands up first | DONE (2026-11-29, E2A): every girl gets up from any seat with her baked rise (roam-<girl> `rise:`, Sophie's couch too), turns to the Sniff staging's facing (world/sniffSpots.ts), farts standing, sits back down with the baked `sit:` |
 | 4 | Bigger, longer clouds; a lingering stink trail; Sniff available while it lasts | OPEN |
 | 5 | The fridge also restocks on its own during the day | OPEN |
 | 6 | His reactions: cough on DEADLY, gag + cough when his meter is high | OPEN |

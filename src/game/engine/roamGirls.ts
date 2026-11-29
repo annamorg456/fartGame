@@ -8,7 +8,12 @@ import { type FartGirlId, type GirlId, isFartGirl } from '../core/contracts.ts';
 import { rollFart } from '../core/farts.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
+import { feed } from '../core/gas.ts';
+import type { FoodId } from '../core/types.ts';
+import { FOODS } from '../data/foods.ts';
+import { GIRLS } from '../data/girls.ts';
 import { game } from '../world/store.ts';
+import { lineFor } from '../world/talk.ts';
 import { loadPack } from './assets.ts';
 import { girlParts, roamSetOf } from './cast.ts';
 import { LeanCharacter } from './character.ts';
@@ -36,6 +41,32 @@ export interface FartSource {
   z: number;
   yaw: number;
   stood: boolean;
+}
+
+/**
+ * The food he carries, given to a girl (Sophie or another): she eats it (`eat` starts her eating loop), or says no (a
+ * food she refuses). The sister never farts: no gas for her, only a better mood.
+ */
+export function giveFood(food: FoodId, id: GirlId, eat: (id: GirlId) => void): void {
+  const save = game.get().save;
+  if (!save) return;
+  const name = GIRLS[id].name;
+  const result = feed(save, food, GIRLS[id].taste, id);
+  if (!result.ok) {
+    game.set({ save: result.save });
+    if (result.reason === 'refused') {
+      const text = lineFor('refused', id, `${FOODS[food].name}? No way. Not even for you.`, { food: FOODS[food].name.toLowerCase() });
+      game.set({ dialog: { speaker: name, text, choices: [{ id: 'ok', label: 'Fair enough.' }], onPick: () => undefined } });
+    } else game.set({ carrying: null });
+    return;
+  }
+  game.set({ save: result.save, carrying: null, prompt: null });
+  const f = FOODS[food];
+  const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
+  const said = lineFor(result.favourite ? 'fed_favourite' : 'fed', id, 'Thanks.', { food: f.name });
+  if (id === 'chiara') game.toast(`${name}: "${said}" (She looks happier.)`, 4.5);
+  else game.toast(`${name}: "${said}" (+${f.gas} gas in ${hours}${result.favourite ? ', her favourite' : ''})`, 4.5);
+  eat(id);
 }
 
 export class RoamGirls {

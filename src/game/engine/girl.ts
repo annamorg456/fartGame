@@ -8,25 +8,18 @@
 // her), farts standing, waits while his Sniff prompt is up, then sits down again. No React.
 import type { AnimationClip } from 'three';
 import type { ActivityId, GirlId } from '../core/contracts.ts';
-import type { NavGrid, Point } from '../core/nav.ts';
+import type { NavGrid } from '../core/nav.ts';
 import type { Planned } from '../core/schedule.ts';
 import { ACTIVITIES, type ActivitySpot } from '../data/activities.ts';
 import { FRONT_DOOR } from '../data/house.ts';
 import { turnDelta } from '../world/player.ts';
 import type { LeanCharacter } from './character.ts';
 import type { ClipSet } from './clips.ts';
+import { FartStand } from './girlFart.ts';
+import { GirlWalk } from './girlWalk.ts';
 
 /** Her walk loop's speed (world/girl.ts GIRL_WALK_RATE; Sophie's is 0.85). */
 const WALK_RATE = 0.8;
-/** A leg that starts more than this far round (rad) is turned into on the spot first. */
-const TURN_IN_PLACE = 1.1;
-/** She keeps this far (m, centre to centre) from other bodies, waits this long (s), then steps round. */
-const PERSONAL = 0.62;
-const WAIT_BEFORE_DETOUR = 1.6;
-const GIVE_UP = 4;
-const PASS_THROUGH = 1.5;
-/** How long she stands with her back turned after a fart before she goes back (s; longer while his prompt is up). */
-const STAND_AFTER_FART = 3;
 
 export type GirlMode = 'away' | 'walking' | 'turning' | 'sittingDown' | 'doing' | 'standingUp' | 'busy' | 'leaving' | 'farting';
 
@@ -46,17 +39,6 @@ export interface GirlWorld {
   next: (girl: GirlId, time: number, prev: ActivityId | null) => Planned;
 }
 
-/** The fart she gets up for: where she faces, the stage, and what to call once she stands there. */
-interface Rising {
-  yaw: number;
-  /** Her step aside from the stand point before she turns (m, + her right), and where it ends. */
-  aside: number;
-  to: { x: number; z: number } | null;
-  stage: 'up' | 'step' | 'turn' | 'stand' | 'stepBack' | 'back';
-  t: number;
-  onStand: (() => void) | null;
-}
-
 export class LeanGirl {
   x = FRONT_DOOR.inside.at[0];
   z = FRONT_DOOR.inside.at[2];
@@ -68,14 +50,13 @@ export class LeanGirl {
   until = 0;
   /** Held where she is (a talk with him, his Sniff prompt for her fart): her activity does not end, she stays up. */
   held = false;
-  private path: Point[] = [];
-  private waited = 0;
-  private heldUp = 0;
-  private passing = 0;
+  /** Her walk to a spot or the door (engine/girlWalk.ts). */
+  private readonly walker = new GirlWalk();
   private eating = 0;
   private forced: Planned | null = null;
   private afterUp: 'next' | 'leave' = 'next';
-  private rising: Rising | null = null;
+  /** Getting up to fart (engine/girlFart.ts), or null. */
+  private rising: FartStand | null = null;
   private stepClip = '';
   /** She stood up to fart (the Sniff's standing staging at her seat). */
   stoodUp = false;
@@ -234,7 +215,7 @@ export class LeanGirl {
     if (!this.spot.seat) {
       this.stoodUp = false;
       this.mode = 'farting';
-      this.rising = { yaw: this.yaw, aside: 0, to: null, stage: 'stand', t: 0, onStand: null };
+      this.rising = new FartStand(this.yaw, 0, false, null);
       onStand();
       return true;
     }
@@ -242,7 +223,7 @@ export class LeanGirl {
     if (!rise) return false;
     this.mode = 'farting';
     this.stoodUp = true;
-    this.rising = { yaw: this.fartYaw(), aside: this.sniffPlan?.(this.activity, this.spot)?.aside ?? 0, to: null, stage: 'up', t: 0, onStand };
+    this.rising = new FartStand(this.fartYaw(), this.sniffPlan?.(this.activity, this.spot)?.aside ?? 0, true, onStand);
     this.play(rise, { fade: 0.25, loop: false });
     return true;
   }
@@ -302,88 +283,17 @@ export class LeanGirl {
       this.mode = 'doing';
       return;
     }
-    r.t += dt;
-    switch (r.stage) {
-      case 'up':
-        if (!this.c.finished) return;
-        // Up at her stand spot: the free idle from here (the game turns her).
-        this.x = s.stand.at[0];
-        this.z = s.stand.at[2];
-        this.yaw = rad(s.stand.yaw);
-        this.placeFree();
-        if (r.aside) {
-          // A step to the side first (the couch: past the coffee table's end), as the cut scene has her.
-          const yaw = r.yaw;
-          r.to = { x: this.x - Math.cos(yaw) * r.aside, z: this.z + Math.sin(yaw) * r.aside };
-          r.stage = 'step';
-          this.step('walk', WALK_RATE);
-          return;
-        }
-        r.stage = 'turn';
-        this.step('turn', 1);
-        return;
-      case 'step':
-      case 'stepBack': {
-        const to = r.to!;
-        const dx = to.x - this.x;
-        const dz = to.z - this.z;
-        const d = Math.hypot(dx, dz);
-        const want = Math.atan2(dx, dz);
-        const turn = turnDelta(this.yaw, want);
-        this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 6 * dt);
-        const stepLen = Math.min(d, ((this.set.meta.walk?.speed as number | undefined) ?? 1.5) * WALK_RATE * dt);
-        if (Math.abs(turn) < 1.2 && d > 1e-4) {
-          this.x += (dx / d) * stepLen;
-          this.z += (dz / d) * stepLen;
-        }
-        if (d - stepLen > 0.02) return;
-        this.x = to.x;
-        this.z = to.z;
-        r.stage = r.stage === 'step' ? 'turn' : 'back';
-        if (r.stage === 'back') r.to = null;
-        this.step('turn', 1);
-        return;
-      }
-      case 'turn': {
-        const d = turnDelta(this.yaw, r.yaw);
-        this.yaw += Math.sign(d) * Math.min(Math.abs(d), 3.6 * dt);
-        if (Math.abs(d) > 0.04) return;
-        this.yaw = r.yaw;
-        r.stage = 'stand';
-        r.t = 0;
-        this.step('idle', 1);
-        const ready = r.onStand;
-        r.onStand = null;
-        ready?.();
-        return;
-      }
-      case 'stand':
-        if (r.t < STAND_AFTER_FART || this.held) return;
-        if (!s.seat) {
-          this.rising = null;
-          this.mode = 'doing';
-          return;
-        }
-        if (r.to) {
-          // Back to the stand point first (a step back from her step aside).
-          r.to = { x: s.stand.at[0], z: s.stand.at[2] };
-          r.stage = 'stepBack';
-          this.step('walk', WALK_RATE);
-          return;
-        }
-        r.stage = 'back';
-        this.step('turn', 1);
-        return;
-      case 'back': {
-        const want = rad(s.stand.yaw);
-        const d = turnDelta(this.yaw, want);
-        this.yaw += Math.sign(d) * Math.min(Math.abs(d), 3.6 * dt);
-        if (Math.abs(d) > 0.04) return;
-        this.yaw = want;
-        this.rising = null;
-        this.stoodUp = false;
-        this.sitDown();
-      }
+    const pace = ((this.set.meta.walk?.speed as number | undefined) ?? 1.5) * WALK_RATE;
+    const next = r.tick(dt, this, s, {
+      finished: () => this.c.finished, step: (n) => this.step(n, n === 'walk' ? WALK_RATE : 1), placeFree: () => this.placeFree(), held: this.held, pace,
+    });
+    if (next === 'doing') {
+      this.rising = null;
+      this.mode = 'doing';
+    } else if (next === 'sit') {
+      this.rising = null;
+      this.stoodUp = false;
+      this.sitDown();
     }
   }
 
@@ -444,14 +354,8 @@ export class LeanGirl {
   }
 
   private walkTo(w: GirlWorld, at: readonly number[], mode: 'walking' | 'leaving'): void {
-    const goal = { x: at[0]!, z: at[2]! };
-    const nav = w.nav;
-    const from = nav?.nearestWalkable(this.x, this.z) ?? { x: this.x, z: this.z };
-    const to = nav?.nearestWalkable(goal.x, goal.z) ?? goal;
-    const path = nav?.findPath(from, to) ?? [goal];
-    this.path = path.length ? [...path, goal] : [goal];
+    this.walker.start(w.nav, this, at);
     this.mode = mode;
-    this.waited = 0;
     this.stepClip = '';
   }
 
@@ -472,8 +376,9 @@ export class LeanGirl {
   }
 
   private walk(dt: number, w: GirlWorld): void {
-    const target = this.path[0];
-    if (!target) {
+    const pace = ((this.set.meta.walk?.speed as number | undefined) ?? 1.5) * WALK_RATE;
+    const step = this.walker.advance(dt, this, pace, w.nav, w.bodies(this.id));
+    if (step === 'there') {
       if (this.mode === 'leaving') {
         this.gone();
         return;
@@ -482,61 +387,8 @@ export class LeanGirl {
       this.step('turn', 1);
       return;
     }
-    const dx = target.x - this.x;
-    const dz = target.z - this.z;
-    const dist = Math.hypot(dx, dz);
-    const want = Math.atan2(dx, dz);
-    const d = turnDelta(this.yaw, want);
-    // A sharp corner: turn on the spot, stepping (no sliding feet), then walk on.
-    if (Math.abs(d) > TURN_IN_PLACE && dist > 0.05) {
-      this.step('turn', 1);
-      this.yaw += Math.sign(d) * Math.min(Math.abs(d), 4.2 * dt);
-      return;
-    }
-    const pace = ((this.set.meta.walk?.speed as number | undefined) ?? 1.5) * WALK_RATE;
-    const stepLen = Math.min(dist, pace * dt);
-    const nx = dist > 1e-4 ? this.x + (dx / dist) * stepLen : this.x;
-    const nz = dist > 1e-4 ? this.z + (dz / dist) * stepLen : this.z;
-    // Someone in the way: wait, then step round them; held up too long, she walks on for a moment.
-    this.passing = Math.max(0, this.passing - dt);
-    const blocker = this.passing > 0 ? undefined : w.bodies(this.id).find((b) => {
-      const next = Math.hypot(b.x - nx, b.z - nz);
-      return next < PERSONAL && next < Math.hypot(b.x - this.x, b.z - this.z) - 0.002;
-    });
-    if (blocker) {
-      this.step('idle', 1);
-      this.waited += dt;
-      this.heldUp += dt;
-      if (this.heldUp >= GIVE_UP) {
-        this.passing = PASS_THROUGH;
-        this.heldUp = 0;
-      } else if (this.waited >= WAIT_BEFORE_DETOUR) this.detour(w, blocker);
-      return;
-    }
-    this.waited = 0;
-    if (this.passing === 0) this.heldUp = Math.max(0, this.heldUp - dt * 0.5);
-    this.step('walk', WALK_RATE);
-    this.yaw += Math.sign(d) * Math.min(Math.abs(d), 6 * dt);
-    this.x = nx;
-    this.z = nz;
-    if (dist - stepLen < 0.04) this.path.shift();
-  }
-
-  /** A waypoint beside the blocker (the clearer side), then the rest of the way. */
-  private detour(w: GirlWorld, b: { x: number; z: number }): void {
-    this.waited = 0;
-    const away = { x: this.x - b.x, z: this.z - b.z };
-    const len = Math.hypot(away.x, away.z) || 1;
-    const side = { x: -away.z / len, z: away.x / len };
-    for (const s of [1, -1]) {
-      const p = { x: b.x + side.x * s * 0.85 + (away.x / len) * 0.2, z: b.z + side.z * s * 0.85 + (away.z / len) * 0.2 };
-      if (w.nav && !w.nav.walkable(p.x, p.z)) continue;
-      const goal = this.path[this.path.length - 1];
-      if (!goal) return;
-      const rest = w.nav?.findPath(p, goal) ?? [goal];
-      this.path = [p, ...rest, goal];
-      return;
-    }
+    if (step === 'walk') this.step('walk', WALK_RATE);
+    else this.step(step, 1);
   }
 
   private turn(dt: number): void {

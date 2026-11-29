@@ -13,7 +13,7 @@ import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { FartGirlId, GirlId } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
 import { afterRoamFart, rollFart } from '../core/farts.ts';
-import { advance, feed, restock, withGirl } from '../core/gas.ts';
+import { advance, restock, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
@@ -29,13 +29,13 @@ import { input } from '../world/input.ts';
 import { IDLE_CLIP, Player, SNEAK_CLIP } from '../world/player.ts';
 import { playSettings } from '../world/playSettings.ts';
 import { game } from '../world/store.ts';
-import { lineFor, setTalkFartHook, talkTo } from '../world/talk.ts';
+import { setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
 import { playFart } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { LeanGirl } from './girl.ts';
-import { type FartSource, RoamGirls } from './roamGirls.ts';
+import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
 import { LeanSophie } from './sophie.ts';
 import { StairsTransit } from './stairs.ts';
 import type { LeanWorld } from './world.ts';
@@ -392,28 +392,9 @@ export class LeanRoam {
     else if (nearHer) talkTo(target?.id ?? 'sophie');
   }
 
+  /** E with the food near a girl (roamGirls.ts giveFood): she eats it, or says no. */
   private give(food: NonNullable<ReturnType<typeof game.get>['carrying']>, id: GirlId = 'sophie'): void {
-    const save = game.get().save;
-    if (!save) return;
-    const name = GIRLS[id].name;
-    const result = feed(save, food, GIRLS[id].taste, id);
-    if (!result.ok) {
-      game.set({ save: result.save });
-      if (result.reason === 'refused') {
-        const text = lineFor('refused', id, `${FOODS[food].name}? No way. Not even for you.`, { food: FOODS[food].name.toLowerCase() });
-        game.set({ dialog: { speaker: name, text, choices: [{ id: 'ok', label: 'Fair enough.' }], onPick: () => undefined } });
-      } else game.set({ carrying: null });
-      return;
-    }
-    game.set({ save: result.save, carrying: null, prompt: null });
-    const f = FOODS[food];
-    const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
-    const said = lineFor(result.favourite ? 'fed_favourite' : 'fed', id, 'Thanks.', { food: f.name });
-    // The sister never farts: no gas for her, only a better mood.
-    if (id === 'chiara') game.toast(`${name}: "${said}" (She looks happier.)`, 4.5);
-    else game.toast(`${name}: "${said}" (+${f.gas} gas in ${hours}${result.favourite ? ', her favourite' : ''})`, 4.5);
-    if (id === 'sophie') this.sophie.eat(EAT_SECONDS);
-    else this.girls.here(id)?.eat(EAT_SECONDS);
+    giveFood(food, id, (girl) => (girl === 'sophie' ? this.sophie.eat(EAT_SECONDS) : this.girls.here(girl)?.eat(EAT_SECONDS)));
   }
 
   /** A storey's rooms (loaded in the background; its textures go to the GPU as they come). */
