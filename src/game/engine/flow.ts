@@ -3,8 +3,8 @@
 // loading screen), the Sniff cut scene (the baked staging of her activity, his answer by his meter, then "want more?"),
 // the floor face-sit session and back to free roam. The same store, phases and screens as the studio runtime.
 // W3: a session plays its position's baked set (engine/positions: the couch real sit, dinner behind her chair; any other
-// the floor face-sit), hides the baked pieces its set names, and free roam picks up at its place; her seated offers in
-// free roam (seatedOffers.ts) start them.
+// the floor face-sit), hides or lifts the baked pieces the position names, and free roam picks up at the set's place;
+// her seated offers in free roam (seatedOffers.ts) start them.
 import { Vector3 } from 'three';
 import type { SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import type { Stage } from '../core/dress.ts';
