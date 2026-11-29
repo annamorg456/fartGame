@@ -91,7 +91,7 @@ export function LeanApp() {
       <div className="game-viewport lean-viewport" ref={host} data-testid="game-viewport" />
       <LeanLoading />
       {phase === 'boot' && <div className="game-screen game-boot">Loading…</div>}
-      {phase === 'title' && <Title onNew={() => void startCreator(INITIAL)} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} />}
+      {phase === 'title' && !picking && <Title onNew={() => void startCreator(INITIAL)} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} />}
       {phase === 'creator' && <Creator initial={INITIAL} onChange={updateCreator} onStart={start} onBack={() => game.set({ phase: 'title' })} />}
       {phase === 'roam' && <Hud />}
       {phase === 'roam' && <FridgeMenu onTake={takeFood} />}

@@ -438,11 +438,12 @@
   inset: 0;
   z-index: 30;
   display: flex;
-  justify-content: space-between;
+  flex-direction: row;
+  justify-content: center;
   align-items: stretch;
   padding: 24px;
   gap: 24px;
-  background: rgba(6, 6, 9, 0.55);
+  background: rgba(6, 6, 9, 0.78);
 }
 .game-freeplay-list { width: min(560px, 50vw); }
 .game-freeplay-note { margin: 0 0 6px; font-size: 14px; color: #c9c3b6; }
