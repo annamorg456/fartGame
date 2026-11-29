@@ -23,6 +23,15 @@ export const LIGHT = {
   fill: { value: 0.3 },
 };
 
+/**
+ * The skin's warmth (the user, 2026-11-29: "the skin tone of the girls is somewhat... white? sophie has almost the same
+ * color of the wall"): the baked skin is her flat albedo, without the films' skin shader's warm scattering, so under the
+ * game's light it read pale grey-cream (16-23% saturated, the walls 9-13%). The skin's albedo gets more saturation and
+ * a slight warm shift, as the films' scattering gives it.
+ */
+export const SKIN_SATURATION = 1.45;
+export const SKIN_WARM = new Color(1.04, 0.95, 0.88);
+
 const ROOM_VERTEX = /* glsl */ `
 attribute vec2 uv1;
 uniform mat3 uvTransform;
@@ -131,6 +140,8 @@ uniform float exposure;
 uniform float spec;
 uniform float wrap;
 uniform float fill;
+uniform float skinSat;
+uniform vec3 skinWarm;
 #ifdef USE_CARDS
 varying vec4 vColor;
 #endif
@@ -158,6 +169,10 @@ void main() {
 	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint * ( 1.0 / 0.214 ), vColor.a );
 	#else
 	albedo.rgb *= tint;
+	#endif
+	#ifdef USE_MASK
+	// The skin: saturation and warmth (SKIN_SATURATION, SKIN_WARM).
+	albedo.rgb = max( mix( vec3( dot( albedo.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), albedo.rgb, skinSat ), 0.0 ) * skinWarm;
 	#endif
 	vec3 n = normalize( vNormalW );
 	if ( !gl_FrontFacing ) n = -n;
@@ -187,6 +202,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
+      skinSat: { value: SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,

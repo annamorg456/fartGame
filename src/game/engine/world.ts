@@ -21,6 +21,12 @@ export type FrameHook = (dt: number) => void;
 const TARGET = 1.6;
 const AMBIENT = 0.55;
 const KEY = 0.75;
+/**
+ * The exposure at night (the house and the people): the night bake's lamps left the night frame about 1.5 times brighter
+ * than the day's (walls 169 against 114 in sRGB), so her skin went up into the tone curve's white shoulder (the user,
+ * 2026-11-29: "sophie has almost the same color of the wall"). Night now reads a little dimmer than day.
+ */
+const NIGHT_EXPOSURE = 0.6;
 const HEAD_A = new Vector3();
 const HEAD_B = new Vector3();
 
@@ -113,6 +119,7 @@ export class LeanWorld {
 
   /** The people's light: the probe of the room the focus is in (the creator: a studio light). */
   updateLight(): void {
+    LIGHT.exposure.value = !this.creator && this.house?.night ? NIGHT_EXPOSURE : 1;
     const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z, levelAtY(this.focus.y)) ?? null;
     const sh = room?.sh;
     // A single probe in the middle of a room sees mostly the dim floor and ceiling, so its light alone left faces
