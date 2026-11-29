@@ -14,6 +14,7 @@ import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { loadPack } from './assets.ts';
+import { preloadSounds } from './audio.ts';
 import { himParts, himSets, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
@@ -145,6 +146,9 @@ export async function enterRoam(start: SaveState): Promise<void> {
     setHook((dt) => roam?.frame(dt));
     game.set({ phase: 'roam', camMode: 'third' });
     void writeSlot(save);
+    // His voices in the cut scenes and sessions, fetched and decoded in the background once play starts (not on the
+    // first download, and not decoded in the middle of a scene).
+    window.setTimeout(() => void preloadSounds(['lib.mmm_m', 'lib.cough_m', 'lib.gag_m', 'lib.disgust_m', 'lib.gasp_m'], 1).catch(() => undefined), 1500);
   } catch (error) {
     fail(error);
   }
