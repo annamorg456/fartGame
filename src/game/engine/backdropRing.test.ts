@@ -95,6 +95,23 @@ describe('the ring of window views', () => {
     expect(Array.from({ length: 4 }, (_, i) => +uv.getY(i).toFixed(3))).toEqual([0, 1, 0, 1]);
   });
 
+  it('stretches the texture coordinates of each plane alone when the four share one set (as the bake merges them)', () => {
+    const r = ring();
+    const shared = r.east.geometry.getAttribute('uv');
+    for (const m of [r.west, r.north, r.south]) m.geometry.setAttribute('uv', shared);
+    closeBackdropRing(r);
+    const range = (m: Mesh, k: 0 | 1): number => {
+      const uv = m.geometry.getAttribute('uv');
+      const c = Array.from({ length: uv.count }, (_, i) => uv.getComponent(i, k));
+      return Math.max(...c) - Math.min(...c);
+    };
+    // East: 16 m along the wall became 20 m, 7 m high became 7 + 7 + 8 = 22 m; the north plane: 24 m became 25 m.
+    expect(range(r.east, 0)).toBeCloseTo(20 / 16);
+    expect(range(r.east, 1)).toBeCloseTo(22 / 7);
+    expect(range(r.north, 0)).toBeCloseTo(25 / 24);
+    expect(range(r.north, 1)).toBeCloseTo(22 / 7);
+  });
+
   it('never shrinks a plane that already reaches past its neighbours', () => {
     const m = plane(30, [12, 1.6, 0], -Math.PI / 2);
     stretchPlane(m, 'z', -9.5, 9.5);

@@ -40,7 +40,8 @@ export function mirrorWrap(map: Texture | null): void {
 
 /**
  * Stretches a plane along `axis` (its wall's direction, or up) so it spans `from`..`to` and OVERLAP more; the texture
- * coordinate that runs along that axis carries on at the same rate (a picture's scale never changes).
+ * coordinate that runs along that axis carries on at the same rate (a picture's scale never changes). It changes the
+ * geometry's own attributes: the caller gives it a geometry no other mesh shares.
  */
 export function stretchPlane(mesh: Mesh, axis: Axis, from: number, to: number): void {
   const g = mesh.geometry;
@@ -87,9 +88,12 @@ const span = (mesh: Mesh, axis: Axis): [number, number] => {
 
 /**
  * Closes one storey's ring of window views: east and west reach the north and south planes, and the reverse; each
- * reaches DOWN below its bottom and UP over its top.
+ * reaches DOWN below its bottom and UP over its top. Each plane gets its own copy of its geometry first: the bake
+ * merges identical accessors, so a storey's four planes share one set of texture coordinates (stretched four times
+ * over, the pictures came out as thin stripes).
  */
 export function closeBackdropRing(planes: Partial<Record<BackdropSide, Mesh>>): void {
+  for (const m of Object.values(planes)) m.geometry = m.geometry.clone();
   const xE = standsAt(planes.east, 'x');
   const xW = standsAt(planes.west, 'x');
   const zN = standsAt(planes.north, 'z');
