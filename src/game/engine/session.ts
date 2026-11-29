@@ -218,9 +218,7 @@ export class LeanSessionRun {
     }
     this.pending.push({ reachAt, stink: felt });
     this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
-    // Only a first fart plays the tap-out beat (the faint freezes on its cut): a run's follow-up that would finish him
-    // leaves the faint to the next fart (W1: the smoke check stalled at 100 with no PASSED OUT).
-    if (answer === 'tapout' && runIndex === 1 && !this.faintPredicted) this.faintPredicted = true;
+    if (answer === 'tapout' && !this.faintPredicted) this.faintPredicted = true;
     useSessionUi.setState({ lastHit: zone });
     if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted) {
       this.phase = 'run';
