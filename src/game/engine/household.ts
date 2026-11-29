@@ -13,7 +13,9 @@ import type { NavGrid } from '../core/nav.ts';
 import { rand, type Rand, seedOf } from '../core/random.ts';
 import { nextActivity, type Planned, RESIDENTS } from '../core/schedule.ts';
 import type { SaveState } from '../core/types.ts';
+import type { ActivitySpot } from '../data/activities.ts';
 import { leanStageable, sisterOutIn, type Visit, visitOn, visitsFor } from '../world/householdRules.ts';
+import { planSpotSniff, type SpotSniff } from '../world/sniffSpots.ts';
 import type { LeanCharacter } from './character.ts';
 import type { ClipSet } from './clips.ts';
 import { type GirlWorld, LeanGirl } from './girl.ts';
@@ -44,6 +46,8 @@ export class LeanHousehold {
   private readonly plans = new Map<GirlId, { day: number; plan: DaySlot[] }>();
   /** A scene holds everyone (the schedule waits, the girls not in it are hidden). */
   private frozen = false;
+  /** The Sniff staging of each spot (world/sniffSpots.ts on the walking grid), worked out once. */
+  private readonly stagings = new Map<string, SpotSniff | null>();
 
   constructor(private readonly ctx: HouseholdCtx, private readonly seed: number) {
     for (const id of OTHER_GIRLS) this.rands.set(id, rand(seedOf('schedule', id, seed)));
@@ -62,6 +66,7 @@ export class LeanHousehold {
     if (!p) {
       p = this.ctx.load(id).then(({ c, set }) => {
         const g = new LeanGirl(id, c, set);
+        g.sniffPlan = (activity, spot) => this.staging(activity, spot);
         c.setVisible(false);
         this.girls.set(id, g);
         return g;
@@ -72,6 +77,17 @@ export class LeanHousehold {
       this.loading.set(id, p);
     }
     return p;
+  }
+
+  /** The Sniff staging at a spot (null: none, or no walking grid). */
+  staging(activity: ActivityId, spot: ActivitySpot): SpotSniff | null {
+    const key = `${activity}@${spot.key}`;
+    if (this.stagings.has(key)) return this.stagings.get(key)!;
+    const nav = this.ctx.nav();
+    if (!nav) return null;
+    const plan = planSpotSniff(activity, spot, nav);
+    this.stagings.set(key, plan);
+    return plan;
   }
 
   /** The girls in the house now (besides Sophie). */

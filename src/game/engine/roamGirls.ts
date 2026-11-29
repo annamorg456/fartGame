@@ -97,7 +97,8 @@ export class RoamGirls {
     const save = game.get().save;
     if (!save) return false;
     for (const g of this.present()) {
-      if (!isFartGirl(g.id) || g.mode !== 'doing' || g.activity === 'sleep') continue;
+      // Only where his Sniff can be staged (world/sniffSpots.ts): she keeps her gas elsewhere.
+      if (!isFartGirl(g.id) || g.mode !== 'doing' || g.activity === 'sleep' || !g.sniffable) continue;
       const since = save.time - (this.lastFart.get(g.id) ?? -999);
       if (!rollFart(save.girls[g.id].gas, minutes, since, this.r)) continue;
       this.lastFart.set(g.id, save.time);

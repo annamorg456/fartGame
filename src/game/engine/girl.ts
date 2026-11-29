@@ -49,7 +49,10 @@ export interface GirlWorld {
 /** The fart she gets up for: where she faces, the stage, and what to call once she stands there. */
 interface Rising {
   yaw: number;
-  stage: 'up' | 'turn' | 'stand' | 'back';
+  /** Her step aside from the stand point before she turns (m, + her right), and where it ends. */
+  aside: number;
+  to: { x: number; z: number } | null;
+  stage: 'up' | 'step' | 'turn' | 'stand' | 'stepBack' | 'back';
   t: number;
   onStand: (() => void) | null;
 }
@@ -76,6 +79,11 @@ export class LeanGirl {
   private stepClip = '';
   /** She stood up to fart (the Sniff's standing staging at her seat). */
   stoodUp = false;
+  /**
+   * The Sniff's staging at a spot (world/sniffSpots.ts: her facing, her step aside at a seat), or null when the spot has
+   * none (she never farts there on her own). Set by the household.
+   */
+  sniffPlan: ((activity: ActivityId, spot: ActivitySpot) => { herYaw: number; aside: number } | null) | null = null;
   /** Called when she starts an activity. */
   onArrive: ((a: ActivityId) => void) | null = null;
   /** Called when she has walked out of the front door. */
@@ -107,11 +115,17 @@ export class LeanGirl {
     this.c.play(clip, o);
   }
 
-  /** The way she faces to fart at her spot: at a seat, facing it (her back to the room); else as she stands there. */
+  /** The way she faces to fart at her spot: the Sniff staging's (at a seat, facing it, her back to the room by default). */
   fartYaw(): number {
     const s = this.spot;
     if (!s) return this.yaw;
-    return rad(s.seat ? s.stand.yaw + 180 : s.stand.yaw);
+    const plan = this.sniffPlan?.(this.activity, s);
+    return rad(plan?.herYaw ?? (s.seat ? s.stand.yaw + 180 : s.stand.yaw));
+  }
+
+  /** Whether her spot now has a Sniff staging (she farts on her own only there). */
+  get sniffable(): boolean {
+    return this.mode === 'doing' && !!this.spot && !!this.sniffPlan?.(this.activity, this.spot);
   }
 
   /** Puts her into an activity at once (free roam starts, a scene ends): no walk, no transition. */
@@ -220,7 +234,7 @@ export class LeanGirl {
     if (!this.spot.seat) {
       this.stoodUp = false;
       this.mode = 'farting';
-      this.rising = { yaw: this.yaw, stage: 'stand', t: 0, onStand: null };
+      this.rising = { yaw: this.yaw, aside: 0, to: null, stage: 'stand', t: 0, onStand: null };
       onStand();
       return true;
     }
@@ -228,7 +242,7 @@ export class LeanGirl {
     if (!rise) return false;
     this.mode = 'farting';
     this.stoodUp = true;
-    this.rising = { yaw: this.fartYaw(), stage: 'up', t: 0, onStand };
+    this.rising = { yaw: this.fartYaw(), aside: this.sniffPlan?.(this.activity, this.spot)?.aside ?? 0, to: null, stage: 'up', t: 0, onStand };
     this.play(rise, { fade: 0.25, loop: false });
     return true;
   }
@@ -297,9 +311,39 @@ export class LeanGirl {
         this.z = s.stand.at[2];
         this.yaw = rad(s.stand.yaw);
         this.placeFree();
+        if (r.aside) {
+          // A step to the side first (the couch: past the coffee table's end), as the cut scene has her.
+          const yaw = r.yaw;
+          r.to = { x: this.x - Math.cos(yaw) * r.aside, z: this.z + Math.sin(yaw) * r.aside };
+          r.stage = 'step';
+          this.step('walk', WALK_RATE);
+          return;
+        }
         r.stage = 'turn';
         this.step('turn', 1);
         return;
+      case 'step':
+      case 'stepBack': {
+        const to = r.to!;
+        const dx = to.x - this.x;
+        const dz = to.z - this.z;
+        const d = Math.hypot(dx, dz);
+        const want = Math.atan2(dx, dz);
+        const turn = turnDelta(this.yaw, want);
+        this.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 6 * dt);
+        const stepLen = Math.min(d, ((this.set.meta.walk?.speed as number | undefined) ?? 1.5) * WALK_RATE * dt);
+        if (Math.abs(turn) < 1.2 && d > 1e-4) {
+          this.x += (dx / d) * stepLen;
+          this.z += (dz / d) * stepLen;
+        }
+        if (d - stepLen > 0.02) return;
+        this.x = to.x;
+        this.z = to.z;
+        r.stage = r.stage === 'step' ? 'turn' : 'back';
+        if (r.stage === 'back') r.to = null;
+        this.step('turn', 1);
+        return;
+      }
       case 'turn': {
         const d = turnDelta(this.yaw, r.yaw);
         this.yaw += Math.sign(d) * Math.min(Math.abs(d), 3.6 * dt);
@@ -318,6 +362,13 @@ export class LeanGirl {
         if (!s.seat) {
           this.rising = null;
           this.mode = 'doing';
+          return;
+        }
+        if (r.to) {
+          // Back to the stand point first (a step back from her step aside).
+          r.to = { x: s.stand.at[0], z: s.stand.at[2] };
+          r.stage = 'stepBack';
+          this.step('walk', WALK_RATE);
           return;
         }
         r.stage = 'back';
