@@ -116,7 +116,7 @@ clinic (breathing tests that train his tolerance a little), box and laundry roul
 
 | Girl | Age | Who | Loves | Refuses |
 |---|---|---|---|---|
-| Sophie | 24 | Your girlfriend, teasing and warm; long ones | Beans and more (see the fridge) | See the fridge |
+| Sophie | 24 | Your girlfriend, teasing and warm; long ones | Curry, cheese | Eggs |
 | Kiki | 21 | Chiara's loudest friend; sputters | Fizzy drinks, beans | Broccoli |
 | Elena | 25 | The gym friend who keeps score; the deadliest | Shakes, eggs | Fizzy drinks |
 | Maya | 20 | The shy one; silent ones | Cheese, garlic | Curry |
