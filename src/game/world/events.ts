@@ -2,6 +2,7 @@
 // its real situation, position and girls, a girl arriving. The world emits; the story's runtime (ui/logic/runtime.ts)
 // listens. Plain functions, no React.
 import type { FartGirlId, GirlId, PositionId, SituationId } from '../core/contracts.ts';
+import { game } from './store.ts';
 
 export type WorldEvent =
   | { kind: 'fed'; girl: GirlId }
@@ -25,6 +26,8 @@ export function onWorldEvent(fn: Listener): () => void {
 }
 
 export function emitWorld(e: WorldEvent): void {
+  // Free play counts nothing for the story.
+  if (game.get().freePlay) return;
   for (const fn of [...listeners]) {
     try {
       fn(e);

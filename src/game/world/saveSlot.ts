@@ -4,6 +4,7 @@
 import { idbDelete, idbGet, idbSet } from '../../persistence/idb.ts';
 import { parseSave } from '../core/save.ts';
 import type { SaveState } from '../core/types.ts';
+import { game } from './store.ts';
 
 const KEY = 'pass-out.save.1';
 
@@ -16,6 +17,8 @@ export async function loadSlot(): Promise<SaveState | null> {
 }
 
 export async function writeSlot(save: SaveState): Promise<boolean> {
+  // Free play saves nothing (the real save stays as it was).
+  if (game.get().freePlay) return true;
   try {
     return await idbSet(KEY, save);
   } catch {

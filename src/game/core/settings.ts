@@ -61,6 +61,6 @@ export function mouseDelta(s: Pick<Settings, 'mouse' | 'invertY'>, dx: number, d
 /** The key list (settings screen and docs). */
 export const KEYS: ReadonlyArray<readonly [string, string]> = [
   ['W A S D', 'Walk'], ['Shift', 'Sneak'], ['Mouse (click the view)', 'Look around'], ['V', 'POV / camera behind him (sessions: film cameras / POV)'],
-  ['E', 'Use, talk, give food'], ['F', 'Sniff (when she farts)'], ['Space / Enter', 'Stop the bar\'s cursor (sessions)'], ['1 – 4', 'Pick a dialog choice'],
+  ['E', 'Use, talk, give food'], ['F', 'Sniff (when she farts)'], ['T (hold)', 'Fast-forward the clock (free roam)'], ['Space / Enter', 'Stop the bar\'s cursor (sessions)'], ['1 – 4', 'Pick a dialog choice'],
   ['P', 'Phone: the delivery app (chapter 2 on)'], ['Esc', 'Menu: goals, settings, keys'],
 ];

@@ -7,18 +7,21 @@ import type { FoodId } from '../core/types.ts';
 import { FOODS } from '../data/foods.ts';
 import { Creator, type CreatorResult } from '../ui/Creator.tsx';
 import { DialogBox } from '../ui/DialogBox.tsx';
+import { FreePlay } from '../ui/FreePlay.tsx';
 import { FridgeMenu } from '../ui/FridgeMenu.tsx';
 import { GameSound } from '../ui/GameSound.tsx';
 import { Hud } from '../ui/Hud.tsx';
 import { ResultCard } from '../ui/ResultCard.tsx';
 import { SessionHud } from '../ui/SessionHud.tsx';
 import { Title } from '../ui/Title.tsx';
+import { closeFreePlay, openFreePlay, useFreePlayUi } from '../world/freePlayUi.ts';
 import { requestPointerLock } from '../world/input.ts';
 import { writeSlot } from '../world/saveSlot.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game, useGame } from '../world/store.ts';
 import { loadStats } from './assets.ts';
 import { endSession, enterRoam, startCreator, updateCreator } from './flow.ts';
+import { startFreePlay } from './freePlay.ts';
 import { createWorld } from './world.ts';
 
 const INITIAL: CreatorResult = { him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed' };
@@ -52,6 +55,15 @@ export function LeanApp() {
   const error = useGame((s) => s.error);
   const dialog = useGame((s) => s.dialog);
   const result = useSessionUi((s) => s.result);
+  const picking = useFreePlayUi((s) => s.open);
+
+  // The free play picker over free roam holds the world (and frees the mouse) until it closes.
+  useEffect(() => {
+    if (!picking || game.get().phase !== 'roam') return;
+    game.set({ paused: true });
+    document.exitPointerLock?.();
+    return () => game.set({ paused: false });
+  }, [picking]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -79,13 +91,14 @@ export function LeanApp() {
       <div className="game-viewport lean-viewport" ref={host} data-testid="game-viewport" />
       <LeanLoading />
       {phase === 'boot' && <div className="game-screen game-boot">Loading…</div>}
-      {phase === 'title' && <Title onNew={() => void startCreator(INITIAL)} onContinue={(s) => void enterRoam(s)} />}
+      {phase === 'title' && <Title onNew={() => void startCreator(INITIAL)} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} />}
       {phase === 'creator' && <Creator initial={INITIAL} onChange={updateCreator} onStart={start} onBack={() => game.set({ phase: 'title' })} />}
       {phase === 'roam' && <Hud />}
       {phase === 'roam' && <FridgeMenu onTake={takeFood} />}
       {(phase === 'session' || phase === 'result') && <SessionHud />}
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
+      {picking && (phase === 'title' || phase === 'roam') && <FreePlay onStart={(c) => void startFreePlay(c)} onBack={closeFreePlay} />}
       <GameSound />
       {error && <div className="game-error" role="alert">{error}</div>}
     </div>

@@ -61,6 +61,12 @@ async function ensureHim(look: HisLook, dress: DressLevel, stage: Stage): Promis
 }
 
 export const roamNow = (): LeanRoam | null => roam;
+
+/** Stops free roam's frame logic (back to the title from free play; the world keeps drawing). */
+export function leaveRoam(): void {
+  if (roam) roam.active = false;
+  setHook(null);
+}
 export const sessionNow = (): LeanSessionRun | null => run;
 export const scenePlayer = (): ScenePlayer | null => player;
 

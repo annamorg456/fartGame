@@ -10,6 +10,7 @@ import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { useDayEnd } from '../world/dayEndUi.ts';
 import { input } from '../world/input.ts';
 import { bridge } from '../world/bridge.ts';
+import { canWait, leaveToTitle, openFreePlay, waitForGas } from '../world/freePlayUi.ts';
 import { useGame } from '../world/store.ts';
 
 const PERIOD_NAMES = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' } as const;
@@ -61,6 +62,8 @@ export function Hud() {
   const toast = useGame((s) => s.toast);
   const carrying = useGame((s) => s.carrying);
   const camMode = useGame((s) => s.camMode);
+  const freePlay = useGame((s) => s.freePlay);
+  const fast = useGame((s) => s.fast);
   const girls = useGirlsHome();
   const card = useDayEnd((s) => s.card);
   // A toast goes when its time is up, also while the world holds (a request screen, the menu: its frame logic waits).
@@ -97,7 +100,18 @@ export function Hud() {
         <div className="hud-use" data-testid="use-prompt"><span className="hud-key">E</span> {prompt.label}</div>
       )}
       {toast && <div className="hud-toast" data-testid="toast">{toast.text}</div>}
-      <div className="hud-hints">WASD walk · Shift sneak · click + mouse look · V {camMode === 'pov' ? 'third person' : 'POV'} · E use · F sniff</div>
+      {fast && <div className="hud-fast" data-testid="hud-fast">FAST-FORWARD x12</div>}
+      {freePlay && (
+        <div className="hud-freeplay" data-testid="hud-freeplay">
+          FREE PLAY · no progress
+          <button type="button" data-testid="fp-open" onClick={openFreePlay}>Scenarios</button>
+          <button type="button" data-testid="fp-title" onClick={leaveToTitle}>Title</button>
+        </div>
+      )}
+      {canWait() && prompt?.kind !== 'sniff' && (
+        <button type="button" className="hud-wait" data-testid="wait-gas" onClick={waitForGas}>Wait for gas</button>
+      )}
+      <div className="hud-hints">WASD walk · Shift sneak · click + mouse look · V {camMode === 'pov' ? 'third person' : 'POV'} · E use · F sniff · hold T fast-forward</div>
       {card && (
         <div className={`hud-daycard${card.dark ? ' is-dark' : ''}`} data-testid="day-card">
           <div className="hud-daycard-title">{card.title}</div>

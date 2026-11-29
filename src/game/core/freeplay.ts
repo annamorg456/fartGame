@@ -1,0 +1,62 @@
+// Free play (the user, 2026-11-29: "allow also freeplay, meaning choosing the scenario instead of always waiting for the
+// game, of course it gives no progress"): the scenarios a player can start straight away, with his tolerance, the
+// dress level and her starting gas. Nothing is saved and nothing counts for the story (world/store.ts `freePlay`).
+// `ready` marks what the lean runtime can stage today; the rest are listed for the update (E2 sets them ready as it
+// ports each position). Pure data.
+import type { DressLevel, ToleranceId } from './types.ts';
+
+export type ScenarioId =
+  | 'facesit_floor' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'sniff_fridge' | 'roam_loaded'
+  | 'couch_sit' | 'bed_facesit' | 'dutch_oven' | 'fart_box' | 'seat_box' | 'dinner_chair' | 'hide_seek' | 'board_game'
+  | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls';
+
+export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
+
+export interface Scenario {
+  id: ScenarioId;
+  group: ScenarioGroup;
+  title: string;
+  detail: string;
+  /** The lean runtime can stage it now. */
+  ready: boolean;
+}
+
+export const SCENARIOS: readonly Scenario[] = [
+  { id: 'facesit_floor', group: 'Sessions', title: 'Face-sit on the floor', detail: 'Sophie sits on your face on the living room rug. The bar, until you pass out.', ready: true },
+  { id: 'couch_sit', group: 'Sessions', title: 'Real sit on the couch', detail: 'Your head on the couch, her full weight on it.', ready: false },
+  { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: false },
+  { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: false },
+  { id: 'fart_box', group: 'Sessions', title: 'The fart box', detail: 'Your head in the glass box. Weaker, but it builds up.', ready: false },
+  { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'Under her gaming chair.', ready: false },
+  { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'On all fours behind her stool.', ready: false },
+  { id: 'hide_seek', group: 'Sessions', title: 'Hide and seek: the closet', detail: 'She finds you in the closet. On all fours.', ready: false },
+  { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and a friend.', ready: false },
+  { id: 'talk_storm', group: 'Moments', title: 'Talk to her: a storm coming', detail: 'She sits on the couch, loaded. Talk to her (E) and she gets up to fart.', ready: true },
+  { id: 'sniff_couch', group: 'Moments', title: 'Sniff: the couch', detail: 'She gets up from the couch and lets one go. Sniff it (F).', ready: true },
+  { id: 'sniff_stove', group: 'Moments', title: 'Sniff: cooking at the stove', detail: 'She farts while she cooks. Sniff it (F).', ready: true },
+  { id: 'sniff_fridge', group: 'Moments', title: 'Sniff: at the fridge', detail: 'She farts at the open fridge. Sniff it (F).', ready: true },
+  { id: 'roam_loaded', group: 'Moments', title: 'Free roam, fully loaded', detail: 'The house as usual, but she starts with all the gas you set.', ready: true },
+  { id: 'board_game', group: 'Games', title: 'Board game on faces', detail: 'With Luca.', ready: false },
+  { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: the mask and the hose.', ready: false },
+  { id: 'duel', group: 'Games', title: 'Tolerance duel', detail: 'You and Luca side by side. Who passes out first?', ready: false },
+  { id: 'contest', group: 'Games', title: 'Contest training', detail: 'Rate her farts for the contest.', ready: false },
+  { id: 'guess_food', group: 'Games', title: 'Guess what I ate', detail: 'Sniff and guess.', ready: false },
+];
+
+export interface FreePlayChoice {
+  scenario: ScenarioId;
+  tolerance: ToleranceId;
+  dress: DressLevel;
+  /** Her gas at the start (0 to 100). */
+  gas: number;
+}
+
+export const DEFAULT_CHOICE: FreePlayChoice = { scenario: 'facesit_floor', tolerance: 'average', dress: 'dressed', gas: 100 };
+
+export const scenarioOf = (id: ScenarioId): Scenario => SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0]!;
+
+/** A choice made valid: a ready scenario (else the first ready one) and the gas within 0 to 100. */
+export function validChoice(c: FreePlayChoice): FreePlayChoice {
+  const ready = scenarioOf(c.scenario).ready ? c.scenario : SCENARIOS.find((s) => s.ready)!.id;
+  return { ...c, scenario: ready, gas: Math.max(0, Math.min(100, Math.round(c.gas))) };
+}

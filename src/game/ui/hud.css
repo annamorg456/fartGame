@@ -431,3 +431,72 @@
 .hud-daycard-sub { font-size: 16px; color: #d9d2c3; margin-top: 4px; }
 @keyframes hud-daycard-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes hud-daycard-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- Free play (the picker) and the clock skip (the HUD) ---------------------------------------------------------- */
+.game-freeplay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 24px;
+  gap: 24px;
+  background: rgba(6, 6, 9, 0.55);
+}
+.game-freeplay-list { width: min(560px, 50vw); }
+.game-freeplay-note { margin: 0 0 6px; font-size: 14px; color: #c9c3b6; }
+.game-freeplay-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.game-freeplay-item:disabled { opacity: 0.42; cursor: not-allowed; }
+.game-freeplay-soon { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #f7d36b; }
+.game-freeplay-gas { width: 100%; accent-color: #f7d36b; }
+
+.hud-freeplay {
+  position: absolute;
+  left: 20px;
+  top: 92px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  background: rgba(10, 10, 14, 0.72);
+  border: 1px solid rgba(247, 211, 107, 0.6);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f7d36b;
+}
+.hud-freeplay button, .hud-wait {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4f1ea;
+  background: rgba(244, 241, 234, 0.12);
+  border: 1px solid rgba(244, 241, 234, 0.5);
+  border-radius: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.hud-wait {
+  position: absolute;
+  right: 20px;
+  bottom: 56px;
+  pointer-events: auto;
+  font-size: 14px;
+  padding: 6px 12px;
+  background: rgba(10, 10, 14, 0.7);
+}
+.hud-fast {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  font-size: 18px;
+  font-weight: 800;
+  color: #f7d36b;
+  background: rgba(10, 10, 14, 0.7);
+  border-radius: 10px;
+  padding: 4px 14px;
+}

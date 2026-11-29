@@ -2,6 +2,7 @@
 // tied to it by the save's seed (a new game starts a new progress). LC may fold it into the save later.
 import { idbGet, idbSet } from '../../persistence/idb.ts';
 import { newProgress, parseProgress, type Progress } from '../core/progress.ts';
+import { game } from './store.ts';
 
 const KEY = 'pass-out.progress.1';
 
@@ -15,6 +16,8 @@ export async function loadProgress(seed: number): Promise<Progress> {
 }
 
 export async function writeProgress(p: Progress): Promise<boolean> {
+  // Free play gives no progress.
+  if (game.get().freePlay) return true;
   try {
     return await idbSet(KEY, p);
   } catch {

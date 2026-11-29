@@ -13,10 +13,12 @@ import { advance, feed, restock, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
+import { STORM_GAS } from '../core/talk.ts';
 import type { SaveState } from '../core/types.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
 import { HIM_START } from '../data/house.ts';
+import { setWaitHook } from '../world/freePlayUi.ts';
 import { GameCamera } from '../world/gameCamera.ts';
 import { input } from '../world/input.ts';
 import { IDLE_CLIP, Player, SNEAK_CLIP } from '../world/player.ts';
@@ -31,6 +33,10 @@ import { LeanSophie } from './sophie.ts';
 import type { LeanWorld } from './world.ts';
 
 export const SNIFF_WINDOW = 4.2;
+/** The clock's speed while T is held (one game hour in five seconds). */
+const FAST_FORWARD = 12;
+/** The longest "Wait for gas" skip, in game minutes. */
+const WAIT_MAX = 360;
 const FRIDGE = { x: -7.42, z: -4.25 };
 const NEAR_FRIDGE = 1.3;
 const NEAR_HER = 1.7;
@@ -68,6 +74,39 @@ export class LeanRoam {
     him.play(clipOf(himSet, 'idle'), { fade: 0 });
     // The end of a talk with gas (world/talk.ts): she gets up, turns her back to him and farts.
     setTalkFartHook((girl) => girl === 'sophie' && this.talkFart());
+    // The HUD's "Wait for gas" (the user: "there are times where i just wait for sophie or others to get gas").
+    setWaitHook(() => this.waitForGas());
+  }
+
+  /**
+   * Skips ahead (10 game minutes at a time, up to WAIT_MAX) until Sophie has gas for a storm, digesting what she ate;
+   * a toast says how long it took, or that she needs food first.
+   */
+  waitForGas(): void {
+    let save = game.get().save;
+    if (!save) return;
+    if (save.girls.sophie.gas >= STORM_GAS) {
+      game.toast('Sophie already has gas. Go and talk to her (E).', 3.5);
+      return;
+    }
+    let skipped = 0;
+    while (skipped < WAIT_MAX && save.girls.sophie.gas < STORM_GAS) {
+      save = advance(save, 10);
+      skipped += 10;
+    }
+    game.set({ save });
+    const h = Math.floor(skipped / 60);
+    const m = skipped % 60;
+    const took = `${h ? `${h} h ` : ''}${m ? `${m} min ` : ''}later`.trim();
+    game.toast(save.girls.sophie.gas >= STORM_GAS
+      ? `${took.charAt(0).toUpperCase()}${took.slice(1)}: Sophie has gas. Talk to her (E).`
+      : `${WAIT_MAX / 60} hours later and still no gas: she needs food. The fridge (E).`, 4.5);
+  }
+
+  /** She farts now (free play, the dev hooks): seated, she gets up first. */
+  fartNow(zone: HitZone = 'strong'): void {
+    if (this.sophie.seated) this.sophie.standToFart(this.player, () => this.fart(zone));
+    else this.fart(zone);
   }
 
   private clipFor(id: string): string {
@@ -126,7 +165,11 @@ export class LeanRoam {
 
   /** The game clock: digestion, regen, his meter, the morning restock; her farts; the prompt and the toast running out. */
   private clock(dt: number): void {
-    this.carry += dt * MINUTES_PER_SECOND;
+    // Fast-forward (T held): the clock runs FAST_FORWARD times faster; not over a dialog, the fridge or her Sniff prompt.
+    const g = game.get();
+    const fast = input.isHeld('KeyT') && !g.dialog && !g.fridgeOpen && g.prompt?.kind !== 'sniff';
+    if (fast !== g.fast) game.set({ fast });
+    this.carry += dt * MINUTES_PER_SECOND * (fast ? FAST_FORWARD : 1);
     const minutes = Math.floor(this.carry);
     if (minutes >= 1) {
       this.carry -= minutes;
