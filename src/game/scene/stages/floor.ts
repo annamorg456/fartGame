@@ -157,25 +157,27 @@ function cameras(t: StageInput['t'], p: FloorPlace): ShotSet {
 }
 
 /**
- * Where his eyes' lens rides from his eyes: toward his feet and up, clear of her seat (W6 §4: she faces his feet). His
- * eyes are under her (his head tipped back, 9 cm toward his crown from `face`): the lens stands between her knees over
- * his chest, 0.35-0.6 m from her chest and face (from 0.3 m her top filled the frame).
+ * Where his eyes' lens rides from his eyes: at them, 6 cm toward his crown (still inside his head) and 4 cm up. The user, 2026-11-29: "the pov is
+ * wrong, it makes everything see from the chest, not the eyes, when shes sat, i should see the back" (the lens stood
+ * 0.55 m toward his feet over his chest, looking at her front). Her bottom sits 16-18 cm above his eyes and 14 cm
+ * toward his feet, so a lens there is 13 cm and more off her skin on every body, at the rug and the kitchen
+ * (tools/povProbe.ts).
  */
-export const POV_OFFSET = { along: 0.55, up: 0.14 };
+export const POV_OFFSET = { crown: 0.06, up: 0.04 };
 
 /**
- * His eyes' aim (the session's and the lie-down cut scene's POV, off with Bare): from POV_OFFSET up at her head, her
- * face in the frame's upper half, her chest under it. The frame's top leans toward his feet (the look-at's up): looking
- * almost straight up, world up flipped the frame over whenever her head crossed above the lens (W6 screenshots, the
- * sit-down), so her face reads the right way up as she looks down at him.
+ * His eyes' aim (the session's and the lie-down cut scene's POV, Bare too): from his eyes up her back at her head, her
+ * head in the frame's top part, her back and her bottom below it. The frame's top leans toward his crown (the
+ * look-at's up; a lens looking almost straight up needs one, or the frame flips as her head crosses above it): as he
+ * lies, the top of what he sees is beyond his head, so she reads upright, from behind.
  */
 export function hisEyesAim(p: FloorPlace): PovAim {
-  const k = POV_OFFSET.along;
-  // 28 mm: at 20 mm her hands on her thighs, beside the lens, filled the frame's edges.
-  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet], mm: 28 };
+  const k = POV_OFFSET.crown;
+  const crown: Vec3 = [-p.feet[0], 0, -p.feet[2]];
+  return { eyes: p.face, offset: [crown[0] * k, POV_OFFSET.up, crown[2] * k], bone: 'head', frame: [0, 0.45], up: crown, mm: 20 };
 }
 
-/** His eyes (POV, off with Bare): hisEyesAim. */
+/** His eyes (POV): hisEyesAim. */
 function hisEyes(t: StageInput['t'], p: FloorPlace, man: CharacterEntity, her: CharacterEntity): CameraEntity {
   return povCamera(t, man, her, hisEyesAim(p));
 }
