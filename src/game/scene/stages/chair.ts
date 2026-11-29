@@ -2,7 +2,8 @@
 // backless stools (a chair's back would be between his face and her), eating; he is on all fours behind the stool of
 // the girl whose turn it is, his face at seat height, 0.1 m behind her back (knees 0.88 m behind the stool), she sits
 // back on it. A turn: he crawls over to the next girl's stool (under a cut). Cameras beside and behind her, his face from
-// the open side of her stool, her face over the table head-and-shoulders only.
+// the open side of her stool, her face over the table head-and-shoulders only. W3: place 'table_end' is the lean
+// runtime's dinner (stages/tableEnd.ts: its house has the dining chairs baked in; she sits sideways on the end chair).
 import type { CameraEntity, CharacterEntity, Vec3 } from '../../../document/types.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
 import { floorKneel } from '../../../../tools/partyFilm/attach.ts';
@@ -10,6 +11,7 @@ import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { EAT_CLIP } from '../../data/activities.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { aimPov, povCamera } from './pov.ts';
+import { tableEndStage } from './tableEnd.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
 /**
@@ -32,6 +34,7 @@ const facing = (yaw: number): Vec3 => [r3(Math.sin((yaw * Math.PI) / 180)), 0, r
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [r3(a[0] + b[0] * k), r3(a[1] + b[1] * k), r3(a[2] + b[2] * k)];
 
 export function chairStage(o: StageInput): Stage {
+  if (o.place === 'table_end') return tableEndStage(o);
   const t = o.t;
   for (const s of STOOLS) t.removePiece(s.chair);
   t.removePiece('Vase (dining)');

@@ -45,8 +45,10 @@ const COUCH: Place = {
     face: cam(t, 'His face, from behind the couch', [-5.75, 1.45, 0.95], [-5.8, 0.62, 1.8], 32),
     front: cam(t, 'Her, from the side', [-7.05, 1.15, 2.0], [-5.8, 0.95, 1.85], 30),
     herFace: cam(t, 'Her face', [-5.75, 1.45, 2.9], [-5.8, 1.42, 1.85], 50),
-    feet: cam(t, 'His legs', [-3.6, 0.9, 1.25], [-4.4, 0.55, 1.65], 35),
-    twoShot: cam(t, 'Side on, west', [-7.1, 1.0, 1.45], [-5.6, 0.75, 1.75], 26),
+    // W3: his legs from in front of the couch's east end (behind the side table its vase stood in the frame) and the
+    // side-on from in front of the floor lamp (behind it the lamp hid the two of them): seated.test.ts.
+    feet: cam(t, 'His legs', [-3.75, 0.85, 2.45], [-4.55, 0.55, 1.8], 35),
+    twoShot: cam(t, 'Side on, west', [-7.15, 1.0, 2.25], [-5.6, 0.75, 1.8], 26),
     overShoulder: cam(t, 'Over her shoulder', [-5.95, 1.65, 1.15], [-5.8, 0.65, 1.95], 28),
     top: cam(t, 'From above', [-5.7, 2.3, 1.45], [-5.8, 0.6, 1.85], 24),
   }),

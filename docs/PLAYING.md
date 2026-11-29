@@ -78,6 +78,10 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    face-sit), dinner (behind her chair), movie night (on the couch; the seat war with two girls), gaming (the seat box
    under the gaming chair), bedtime (the bed face-sit, the dutch oven, the trio), hide and seek (the closet, on all
    fours), the board game on faces with Luca, the fart box, the full sit, a dare, and the gas mask with the hose.
+   On the lean runtime Sophie offers two of them herself when you come to her: **dinner** while she cooks (18:00 to
+   21:30: she eats sitting sideways on the chair at the table's end, you on all fours behind her) and **movie night**
+   while she watches TV (19:00 to 01:00: you lie on the couch, she sits on your face with her full weight). "Not now"
+   and she asks again a couple of hours later; "yes" and not again that day.
 6. **Requests and games:** contest training (rate each act's sound and smell, 1 to 5 stars and a word, then name the
    stinkiest), guess what I ate (she farts, he sniffs, you guess), the sniff challenge (blindfolded: who was it?), the
    smell clinic (tolerance training: a little extra meter in every later session), box and laundry roulette, hide and
@@ -89,8 +93,8 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 ## Free play and waiting
 
 - **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session (on the rug or on
-  the kitchen floor), talk to her until
-  her storm, a Sniff at the couch, the stove or the fridge, or free roam with the gas you set; with your tolerance,
+  the kitchen floor), the real sit on the couch, dinner behind her chair, talk to her until her storm, a Sniff at the
+  couch or the stove, or free roam with the gas you set; with your tolerance,
   the dress level and her gas at the start. Nothing is saved and nothing counts for the story; the HUD's Scenarios
   button picks another, Title goes back (your saved game is untouched). More scenarios come with the update.
 - **Waiting for gas**: hold T to run the clock fast, or press **Wait for gas** (bottom right) to skip ahead until

@@ -5,7 +5,10 @@ describe('free play (pick a scenario, no progress)', () => {
   it('lists each scenario once, with what the lean runtime can stage now', () => {
     const ids = SCENARIOS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(['facesit_floor', 'facesit_kitchen', 'talk_storm', 'sniff_couch', 'sniff_stove', 'roam_loaded']);
+    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(expect.arrayContaining(['facesit_floor', 'talk_storm', 'sniff_couch', 'sniff_stove', 'facesit_kitchen', 'roam_loaded']));
+    // W3: the couch real sit and dinner behind her chair.
+    expect(scenarioOf('couch_sit').ready).toBe(true);
+    expect(scenarioOf('dinner_chair').ready).toBe(true);
     expect(scenarioOf(DEFAULT_CHOICE.scenario).ready).toBe(true);
   });
 

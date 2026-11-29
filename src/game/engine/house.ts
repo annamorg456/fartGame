@@ -173,6 +173,10 @@ export class LeanHouse {
         if (!mesh.isMesh) return;
         const src = mesh.material as MeshStandardMaterial;
         const alpha = src.alphaTest > 0 ? src.alphaTest : src.transparent ? 0.5 : 0;
+        // The baked piece it is (the bake merges a room by material: 'living:throw_pillows_01') and its room, for
+        // hideBaked and liftBaked (W3).
+        mesh.userData.material = src.name;
+        mesh.userData.room = id;
         mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
         if (upload && src.map) upload(src.map);
         mesh.matrixAutoUpdate = false;
@@ -381,5 +385,28 @@ export class LeanHouse {
   setMovable(visible: boolean): void {
     this.movableShown = visible;
     for (const m of this.movable.values()) m.object.visible = visible && this.level === 0;
+  }
+
+  /**
+   * Hides (or shows again) a piece baked into a room, by its material (W3: the couch session hides the throw pillows
+   * under him, as the old stage and the films took them away). Its light stays in the bake around it.
+   */
+  hideBaked(material: string, hidden: boolean): void {
+    this.group.traverse((o) => {
+      if ((o as Mesh).isMesh && o.userData.material === material) o.visible = !hidden;
+    });
+  }
+
+  /**
+   * Lifts (or lets go) the baked light of a piece to its room's mean at least (W3: the couch's fabric while the throw
+   * pillows are hidden: their baked shadow on its backrest read as a black stain). The rest of its shading stays.
+   */
+  liftBaked(material: string, on: boolean): void {
+    this.group.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh || o.userData.material !== material) return;
+      const floor = (mesh.material as { uniforms?: { lightFloor?: { value: number } } }).uniforms?.lightFloor;
+      if (floor) floor.value = on ? this.rooms.get(String(o.userData.room))?.lightMean ?? 0.2 : 0;
+    });
   }
 }

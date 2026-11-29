@@ -4,7 +4,8 @@
 // faints, the faint and the result card, back to the house; then (LB) a friend coming over, a dinner session behind
 // the stools with two girls taking turns, the seat box, a bedtime face-sit at night, and a night's sleep to the next
 // morning; and Continue from the save. On the lean runtime (W1) he also goes upstairs and back: "E Go upstairs" at
-// the foot of the stairs, the landing, "E Go downstairs" at the top, the entrance hall again. Screenshots go to
+// the foot of the stairs, the landing, "E Go downstairs" at the top, the entrance hall again. W3 (lean): movie night from her offer (the couch real sit) and dinner behind her
+// chair. Screenshots go to
 // game-runner/shots/LC/smoke/ (look at them); a page error or a
 // step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
 // (several minutes); later runs reuse Chrome's shader cache.
@@ -388,6 +389,105 @@ try {
     await snap('l07-morning');
   });
 
+  }
+
+  // --- W3: the seated sessions on the lean runtime (docs/work/W3-seated.md): the couch real sit and dinner behind her
+  // chair, each from its free roam way in (her offer) or straight from a request, two farts on the bar, back to the house.
+  if (LEAN) {
+    const pillowsShown = () => page.evaluate(() => {
+      let shown = null;
+      window.passOut.world().house.group.traverse((o) => {
+        if (o.isMesh && o.userData.material === 'living:throw_pillows_01') shown = o.visible;
+      });
+      return shown;
+    });
+    /** A seated session: it starts, plays `farts` farts, the card is dropped, back to the house. */
+    const seated = async (name, position, start, farts) => {
+      await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 60 } } })));
+      await start();
+      await waitFor(`the ${name} session`, (p) => window.passOut.state().phase === 'session' && window.passOut.session().position === p, position, 120_000);
+      await sleep(1500);
+      await snap(`w3-${name}-start`);
+      if (position === 'couch_sit' && (await pillowsShown()) !== false) throw new Error('the couch session left the throw pillows in');
+      let presses = 0;
+      const deadline = Date.now() + 120_000;
+      while (presses < farts && Date.now() < deadline) {
+        const ui = await page.evaluate(() => window.passOut.session());
+        if (ui.phase === 'faint' || ui.phase === 'done') break;
+        if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+          await page.evaluate(() => window.passOut.input.press('Space'));
+          presses++;
+          if (presses === 1) {
+            await sleep(3200);
+            await snap(`w3-${name}-beat`);
+          }
+          await sleep(400);
+        } else await sleep(25);
+      }
+      if (presses < farts) throw new Error(`${name}: only ${presses} of ${farts} farts on the bar`);
+      log(`${name}: meter`, (await page.evaluate(() => window.passOut.session().meter)).toFixed(1));
+      await page.evaluate(() => window.passOut.endSessionNow());
+      await waitFor(`free roam after the ${name}`, () => window.passOut.state().phase === 'roam', undefined, 120_000);
+      if (position === 'couch_sit' && (await pillowsShown()) !== true) throw new Error('the throw pillows did not come back after the couch session');
+      await sleep(800);
+      await snap(`w3-${name}-after`);
+    };
+
+    await step('movie night: her offer, the real sit on the couch', async () => {
+      await seated('couch', 'couch_sit', async () => {
+        // 21:00, she watches TV on the couch, he comes to her: she offers, he says yes.
+        await page.evaluate(() => {
+          window.passOut.clockTo(21 * 60);
+          window.passOut.game.patchSave((s) => ({ ...s, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 60 } } }));
+          window.passOut.girlPlace('sophie', 'tv');
+          window.passOut.teleport(-4.6, 2.9, 180);
+        });
+        await waitFor('her movie night offer', () => window.passOut.state().dialog?.speaker === 'Sophie', undefined, 30_000);
+        log('offer:', (await state()).dialog.text);
+        await snap('w3-couch-offer');
+        await page.click('[data-testid="choice-yes"]');
+      }, 2);
+    });
+
+    await step('dinner behind her chair, to the faint', async () => {
+      // Glass nose and a high meter: the first farts finish him (the tap-out beat, PASSED OUT, her smirk, the card).
+      const tolerance = (await state()).save.tolerance;
+      await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, tolerance: 'glass', meter: 85, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 60 } } })));
+      await page.evaluate(() => window.passOut.sessionNow({ situation: 'dinner', position: 'behind_chair', girls: ['sophie'] }));
+      await waitFor('the dinner session', () => window.passOut.state().phase === 'session' && window.passOut.session().position === 'behind_chair', undefined, 120_000);
+      await sleep(1500);
+      await snap('w3-dinner-start');
+      let presses = 0;
+      const deadline = Date.now() + 240_000;
+      while (Date.now() < deadline) {
+        const ui = await page.evaluate(() => window.passOut.session());
+        if (ui.phase === 'faint' || ui.phase === 'done' || (await state()).phase !== 'session') break;
+        if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.035) {
+          await page.evaluate(() => window.passOut.input.press('Space'));
+          presses++;
+          if (presses === 1) {
+            await sleep(3200);
+            await snap('w3-dinner-beat');
+          }
+          await sleep(300);
+        } else await sleep(20);
+      }
+      await waitFor('PASSED OUT at dinner', () => window.passOut.session().passedOut || window.passOut.state().phase === 'result', undefined, 60_000);
+      if (await page.evaluate(() => window.passOut.session().passedOut)) {
+        await sleep(400);
+        await snap('w3-dinner-passed-out');
+      }
+      await waitFor('the dinner result card', () => window.passOut.state().phase === 'result', undefined, 60_000);
+      const result = await page.evaluate(() => window.passOut.session().result);
+      log('dinner result:', JSON.stringify({ outcome: result.outcome, farts: result.record.farts, presses }));
+      if (result.outcome !== 'fainted') throw new Error(`he did not faint at dinner (${result.outcome})`);
+      await snap('w3-dinner-result');
+      await page.click('[data-testid="result-continue"]');
+      await waitFor('free roam after dinner', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+      await page.evaluate((t) => window.passOut.game.patchSave((s) => ({ ...s, tolerance: t, meter: 0 })), tolerance);
+      await sleep(800);
+      await snap('w3-dinner-after');
+    });
   }
 
   await step('continue from the save', async () => {

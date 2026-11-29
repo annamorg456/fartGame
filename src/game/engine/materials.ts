@@ -1,6 +1,7 @@
 // The lean runtime's fixed material set (docs/EFFICIENCY_PLAN.md §4.2): a handful of programs, all compiled behind the
 // loading screen, none created during play.
-//   room    lightmapped surfaces: albedo map x baked light (sqrt-encoded BC1) x exposure; alpha cut-out by uniform
+//   room    lightmapped surfaces: albedo map x baked light (sqrt-encoded BC1) x exposure; alpha cut-out by uniform; a
+//           floor under the baked light (0; W3: a session lifts the baked shadow of a piece it hides)
 //   basic   unlit maps (window views, blob shadows): three's MeshBasicMaterial
 //   skin    skinned + expression morphs + the outfit's mask cells; light from the room's probe (L2 SH) and one key light
 //   cards   skinned + morphs, alpha-tested (hair, brows, lashes), vertex colour (roots), hair tint
@@ -48,6 +49,7 @@ uniform sampler2D map;
 uniform sampler2D lightMap;
 uniform vec3 color;
 uniform float lightScale;
+uniform float lightFloor;
 uniform float exposure;
 uniform float alphaCut;
 varying vec2 vUv;
@@ -56,7 +58,7 @@ void main() {
 	vec4 albedo = texture2D( map, vUv ) * vec4( color, 1.0 );
 	if ( albedo.a < alphaCut ) discard;
 	vec3 lm = texture2D( lightMap, vUv1 ).rgb;
-	vec3 light = lm * lm * lightScale;
+	vec3 light = max( lm * lm * lightScale, vec3( lightFloor ) );
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -73,6 +75,7 @@ export interface RoomUniforms {
   lightMap: IUniform<Texture>;
   color: IUniform<Color>;
   lightScale: IUniform<number>;
+  lightFloor: IUniform<number>;
   exposure: IUniform<number>;
   alphaCut: IUniform<number>;
   uvTransform: IUniform<Matrix3>;
@@ -87,7 +90,7 @@ export function roomMaterial(map: Texture | null, color: Color, lightMap: Textur
   }
   const uniforms: RoomUniforms = {
     map: { value: map ?? WHITE }, lightMap: { value: lightMap }, color: { value: color.clone() }, lightScale: { value: lightScale },
-    exposure: LIGHT.exposure, alphaCut: { value: alphaCut }, uvTransform: { value: uvTransform },
+    lightFloor: { value: 0 }, exposure: LIGHT.exposure, alphaCut: { value: alphaCut }, uvTransform: { value: uvTransform },
   };
   const m = new ShaderMaterial({ name: 'room', uniforms, vertexShader: ROOM_VERTEX, fragmentShader: ROOM_FRAGMENT });
   return m;
