@@ -5,6 +5,8 @@
 // W6: the session happens where they are (a Sniff at the stove or the fridge: the kitchen floor; at the couch: the rug;
 // SessionRequest.room picks the place), opens with the lie-down cut scene (sessionIntro.ts), may turn Bare
 // (bareQuestion.ts), and free roam picks up at the place's after spot.
+// W5: a registered position (engine/positions/) plays its own library and props (positionSession.ts); the floor may
+// switch to all fours; her box idea after a Sniff and hide and seek in free roam lead to them (offers.ts).
 import { Vector3 } from 'three';
 import type { ActivityId, RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import { povAllowed, type Stage } from '../core/dress.ts';
@@ -23,6 +25,9 @@ import { preloadBare } from './bareQuestion.ts';
 import { bareBaked, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { offerBoxAfterSniff, installRoamOffers } from './offers.ts';
+import { endPositionParts, followPositionParts, positionParts, sayStartLine } from './positionSession.ts';
+import { leanPosition } from './positions/index.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
@@ -160,6 +165,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
     }
     roam.active = true;
     setHook((dt) => roam?.frame(dt));
+    installRoamOffers(w, { roam: () => roam, start: (req) => void startSession(req) });
     game.set({ phase: 'roam', camMode: 'third' });
     void writeSlot(save);
     // His voices in the cut scenes and sessions, fetched and decoded in the background once play starts (not on the
@@ -256,6 +262,7 @@ function afterSniff(): void {
     resumeRoam(endAt);
     return;
   }
+  if (offerBoxAfterSniff({ start: (req) => void startSession(req), no: () => resumeRoam(endAt) })) return;
   game.set({
     dialog: {
       speaker: 'Sophie',
@@ -302,9 +309,12 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
+        const lean = leanPosition(req);
         const [set] = await Promise.all([
-          sessionClips(save, floorPlaceOfRoom(req.room)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          lean ? clipSet(lean.set(save.him, req)) : sessionClips(save, floorPlaceOfRoom(req.room)), ensureHim(save.him, save.dress, 'session'),
+          w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
+        const parts = await positionParts(w, set, req, save.him, lean);
         const setup = set.meta['setup/him'];
         const after = setup?.after as { x: number; z: number; yaw: number } | undefined;
         sessionAfter = after ? { at: after, activity: afterActivity(setup?.afterActivity) } : RUG_AFTER;
@@ -317,7 +327,7 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         // Going bare (W6): her Bare outfit and this set's Bare camera coverage baked.
         const canBare = bareBaked(pack) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
-        const live = new LeanSessionRun(player, set, { ...req, position: 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        const live = new LeanSessionRun(player, set, { ...req, position: lean ? lean.position : 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare, fours: parts.fours });
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
@@ -327,7 +337,8 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
           if (run !== live) return;
           game.set({ phase: 'session', prompt: null });
           live.start();
-          setHook((dt) => run?.frame(dt));
+          sayStartLine(parts, req.girls[0] ?? 'sophie');
+          setHook((dt) => (run?.frame(dt), followPositionParts(w)));
         };
         if (!hasIntro(set)) {
           game.set({ dialog: null });
@@ -354,6 +365,7 @@ export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
+  endPositionParts();
   useSessionUi.setState({ result: null, passedOut: false, povOff: false });
   void (async () => {
     const w = leanWorld();
@@ -367,7 +379,7 @@ export function endSession(): void {
     sessionDone = null;
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
-      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: 'floor_facesit',
+      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
     });
   })();
 }

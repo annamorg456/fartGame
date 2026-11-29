@@ -5,7 +5,7 @@
 // transparent basic material (no program is added). Shown per where the lens is: the closet's two closets (the film's
 // set trick: from inside the big one, its front wall gone while the lens stands at its front; from the room the small
 // one), and a little darker while the lens is inside the closet (the films expose its inside under the room). No React.
-import { Color, DataTexture, Group, type Material, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, SRGBColorSpace } from 'three';
+import { Color, DataTexture, Group, type Material, type Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, SRGBColorSpace } from 'three';
 import { loadGlb, loadPack } from './assets.ts';
 import { LIGHT, roomMaterial, WHITE } from './materials.ts';
 
