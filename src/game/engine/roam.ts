@@ -6,8 +6,8 @@
 // Sniff prompt for 4.2 s), and E: the fridge, giving her the food, talking. Same prompts and labels as the studio
 // runtime's world/interact.ts (the smoke check waits for them). W1: the upstairs. He is on a storey (`level`); E at the
 // stairs takes him to the other one (engine/stairs.ts: a fade); the walking grid, the camera's floor and ceiling and
-// the rooms it keeps inside are that storey's. Sophie lives on the ground floor: upstairs she is hidden (unless she is
-// in the entrance hall, seen down the stairwell), she does not fart and there is nothing to say to her.
+// the rooms it keeps inside are that storey's. Sophie lives on the ground floor: upstairs she is hidden (unless her
+// room is drawn, seen down the stairwell), she does not fart and there is nothing to say to her.
 import { Vector3 } from 'three';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import { povAllowed } from '../core/dress.ts';
@@ -191,9 +191,9 @@ export class LeanRoam {
     });
     // Only the rooms the lens sees through the openings are drawn (a view across the house drew every room).
     house.cull(this.w.camera, { x: p.x, z: p.z });
-    // A girl the lens is inside of (right behind him) is hidden for those frames; upstairs she shows only down the
-    // stairwell (in the entrance hall).
-    this.w.sophie!.setVisible(downstairs ? !this.camera.blocking.includes('sophie') : house.roomAt(this.sophie.x, this.sophie.z, 0)?.id === 'entrance');
+    // A girl the lens is inside of (right behind him) is hidden for those frames; upstairs she shows only when her room
+    // is drawn (seen down the stairwell).
+    this.w.sophie!.setVisible(downstairs ? !this.camera.blocking.includes('sophie') : !!house.roomAt(this.sophie.x, this.sophie.z, 0)?.object.visible);
     this.w.focus.set(p.x, floorY + 1, p.z);
     this.interact();
     input.endFrame();

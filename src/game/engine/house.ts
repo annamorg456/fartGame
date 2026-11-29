@@ -2,11 +2,11 @@
 // room material: albedo x the baked light, one program for all), the window views (unlit), the pieces the game moves
 // (the coffee table and its books: lit like the rest of the room, by a flat light at the room's mean), the walking grid
 // (core/nav.ts from the baked inputs), BVH raycasts for the roam camera, and each room's light probe for the people.
-// W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus the room
-// seen through the stairwell from it: data/upstairs.ts SEEN_THROUGH), each has its own walking grid, and the camera's
-// raycasts only meet what is shown. In free roam, cut scenes and sessions only the rooms the lens can see through the
-// openings are drawn (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the
-// upper floor loads when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
+// W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus what is
+// seen of the other through the stairwell), each has its own walking grid, and the camera's raycasts only meet the
+// storey shown. In free roam, cut scenes and sessions only the rooms the lens can see through the openings are drawn
+// (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the upper floor loads
+// when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
 import {
   Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
   type Texture, Vector3,
@@ -14,8 +14,9 @@ import {
 import { acceleratedRaycast, computeBoundsTree, type MeshBVH } from 'three-mesh-bvh';
 import { NavGrid } from '../core/nav.ts';
 import type { RoomId } from '../core/contracts.ts';
-import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
+import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, THROUGH_STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
+import { type BackdropSide, closeBackdropRing, mirrorWrap } from './backdropRing.ts';
 import { roomMaterial, WHITE } from './materials.ts';
 import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
@@ -63,8 +64,10 @@ export class LeanHouse {
   private readonly backdrops = new Map<Level, Object3D>();
   private shownMeshes: Mesh[] = [];
   private movableShown = true;
-  /** The rooms setLevel shows (the culling picks among them). */
+  /** The rooms the culling may draw: the storey's and the other's seen through the stairwell (THROUGH_STAIRWELL). */
   private allowed = new Set<string>();
+  /** The rooms setLevel shows (the storey, the room seen through the stairwell): drawn when the culling has no start. */
+  private base = new Set<string>();
   private portals: Portal[] = [];
   private readonly viewProj = new Matrix4();
   /** Each room mesh's world-to-local matrix (the meshes never move). */
@@ -179,19 +182,28 @@ export class LeanHouse {
     this.setLevel(this.level);
   }
 
-  /** One storey's window views (a plane per side, unlit, its side's picture). */
+  /**
+   * One storey's window views (a plane per side, unlit, its side's picture), closed into a ring at the corners
+   * (engine/backdropRing.ts: a grazing look out of a window near a corner saw the clear colour between two planes).
+   */
   private async loadBackdrops(glb: string, maps: Record<string, string>): Promise<Object3D> {
     const gltf = await loadGlb(glb);
     const textures: Record<string, Texture> = {};
     await Promise.all(Object.entries(maps).map(async ([side, path]) => {
       textures[side] = await loadKtx2(path);
+      mirrorWrap(textures[side]);
     }));
+    const planes: Partial<Record<BackdropSide, Mesh>> = {};
+    gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
-      const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] ?? '';
-      mesh.material = new MeshBasicMaterial({ map: textures[side] ?? null, color: textures[side] ? 0xffffff : 0x9cc3e6, fog: false });
+      const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] as BackdropSide | undefined;
+      const map = side ? textures[side] : undefined;
+      mesh.material = new MeshBasicMaterial({ map: map ?? null, color: map ? 0xffffff : 0x9cc3e6, fog: false });
+      if (side) planes[side] = mesh;
     });
+    closeBackdropRing(planes);
     this.group.add(gltf.scene);
     return gltf.scene;
   }
@@ -220,7 +232,9 @@ export class LeanHouse {
       if (through) shown.add(through);
     }
     this.shownMeshes = [];
-    this.allowed = shown;
+    this.base = shown;
+    const through: readonly string[] = THROUGH_STAIRWELL[level];
+    this.allowed = new Set([...this.rooms.values()].filter((r) => r.level === level || through.includes(r.id)).map((r) => r.id));
     for (const r of this.rooms.values()) {
       r.object.visible = shown.has(r.id);
       // The camera's raycasts meet this storey only (the lens never leaves it: the ceiling clamp, the room guard).
@@ -251,17 +265,25 @@ export class LeanHouse {
     this.cullFrom(camera, [this.roomAt(at.x, at.z, levelAtY(at.y)), this.roomAt(stage.x, stage.z, levelAtY(stage.y))]);
   }
 
-  /** Draws the rooms seen through the openings from any of `starts` (of those setLevel shows); none: all of those. */
+  /**
+   * Draws the rooms seen through the openings from any of `starts` (up the stairwell too: the upstairs hall through the
+   * landing's archway), each storey's window views while one of its rooms is drawn; no start: what setLevel shows.
+   */
   private cullFrom(camera: PerspectiveCamera, starts: ReadonlyArray<RoomState | null>): void {
     const ids = new Set(starts.filter((r): r is RoomState => !!r && this.allowed.has(r.id)).map((r) => r.id));
-    let seen: ReadonlySet<string> = this.allowed;
+    let seen: ReadonlySet<string> = this.base;
     if (ids.size) {
       this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const all = new Set<string>();
       for (const id of ids) for (const room of visibleRooms(id, this.portals, this.viewProj, this.allowed)) all.add(room);
       seen = all;
     }
-    for (const r of this.rooms.values()) r.object.visible = seen.has(r.id);
+    const drawn = new Set<Level>();
+    for (const r of this.rooms.values()) {
+      r.object.visible = seen.has(r.id);
+      if (r.object.visible) drawn.add(r.level);
+    }
+    for (const [l, b] of this.backdrops) b.visible = drawn.has(l);
     const living = this.rooms.get('living')?.object.visible ?? true;
     for (const m of this.movable.values()) m.object.visible = this.movableShown && this.level === 0 && living;
   }

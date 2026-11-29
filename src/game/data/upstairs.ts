@@ -29,6 +29,12 @@ export const levelOfRoom = (room: RoomId): Level => (UPPER_ROOMS.includes(room) 
 export const STAIRWELL: readonly [number, number, number, number] = [4.8, 1.2, 5.74, 4.2];
 /** The room seen through the stairwell from the other floor (it is drawn with that floor). */
 export const SEEN_THROUGH: Readonly<Partial<Record<RoomId, RoomId>>> = { entrance: 'landing', landing: 'entrance' };
+/**
+ * The other storey's rooms the free-roam culling may draw through the stairwell. Up it, every upstairs room (the
+ * landing, and the upstairs hall or the guest room through its archway and doors); down it, the entrance hall alone:
+ * the staircase fills the hole below, and the slab hides the hall's archway to the corridor from every spot upstairs.
+ */
+export const THROUGH_STAIRWELL: Readonly<Record<Level, readonly RoomId[]>> = { 0: UPPER_ROOMS, 1: ['entrance'] };
 
 /** The staircase (prop.staircase, 0.916 x 3.81 m): its footprint centre, its foot to the south (yaw 0). */
 export const STAIRCASE = { assetId: 'prop.staircase', name: 'Staircase', at: [5.26, 0, 3.105], yaw: 0 } as const;
