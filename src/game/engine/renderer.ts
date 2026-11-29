@@ -2,7 +2,7 @@
 // tone mapping like the films, the quality tier's render scale, an FXAA pass (Medium and High), a frame cap, the
 // adaptive step-down below 45 fps (render scale first), and the counters the perf gate reads. No React.
 import {
-  AgXToneMapping, HalfFloatType, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, type Scene, ShaderMaterial, SRGBColorSpace,
+  AgXToneMapping, HalfFloatType, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SkinnedMesh, SRGBColorSpace,
   Vector2, WebGLRenderer, WebGLRenderTarget, type Material, type Object3D, type Texture,
 } from 'three';
 import { type QualityTier, TIERS } from './quality.ts';
@@ -179,6 +179,39 @@ export class Renderer {
     // A frame behind the screen uploads the textures and geometry.
     this.render(scene, performance.now());
     for (const o of extra) scene.remove(o);
+  }
+
+  /**
+   * Puts skinned meshes' geometry (with their morph textures) on the GPU ahead of time, one a frame, while they are hidden
+   * (E3C: a friend coming in was one 83 ms frame when her four parts were first drawn): each is drawn alone into a 1x1
+   * target of the frame's own kind, so with the same program (with no FXAA, into one pixel of the canvas).
+   */
+  async upload(meshes: readonly SkinnedMesh[]): Promise<void> {
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
+    for (const mesh of meshes) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const alone = new Scene();
+      const copy = new SkinnedMesh(mesh.geometry, mesh.material);
+      copy.frustumCulled = false;
+      copy.morphTargetInfluences = mesh.morphTargetInfluences?.slice();
+      copy.morphTargetDictionary = mesh.morphTargetDictionary;
+      copy.bind(mesh.skeleton, mesh.bindMatrix);
+      alone.add(copy);
+      if (this.target) {
+        this.gl.setRenderTarget(target);
+        this.gl.render(alone, this.camera);
+        this.gl.setRenderTarget(null);
+      } else {
+        this.gl.autoClear = false;
+        this.gl.setScissor(0, 0, 1, 1);
+        this.gl.setScissorTest(true);
+        this.gl.render(alone, this.camera);
+        this.gl.setScissorTest(false);
+        this.gl.autoClear = true;
+      }
+      alone.remove(copy);
+    }
+    target.dispose();
   }
 
   /** Texture and geometry bytes in the scene (an estimate: the perf gate's texture memory). */

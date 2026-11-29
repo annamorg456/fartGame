@@ -6,7 +6,7 @@ import { useFreePlayUi } from './freePlayUi.ts';
 import { game } from './store.ts';
 import { useTutorialUi } from './tutorialUi.ts';
 
-export type PauseTab = 'keys' | 'settings';
+export type PauseTab = 'goals' | 'keys' | 'settings';
 
 interface PauseUi {
   open: boolean;
@@ -27,7 +27,9 @@ export function canPause(): boolean {
 /** Opens the menu (the world holds); false when it may not open now. */
 export function openPause(): boolean {
   if (usePauseUi.getState().open || !canPause()) return false;
-  usePauseUi.setState((s) => ({ open: true, tab: 'keys', opened: s.opened + 1 }));
+  // The chapter's goals first in the story; free play and the tutorial have none.
+  const g = game.get();
+  usePauseUi.setState((s) => ({ open: true, tab: g.freePlay || g.tutorial ? 'keys' : 'goals', opened: s.opened + 1 }));
   game.set({ paused: true });
   if (typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
   return true;

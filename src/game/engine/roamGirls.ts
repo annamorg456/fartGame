@@ -93,6 +93,8 @@ export class RoamGirls {
     c.setVisible(false);
     this.w.scene.add(c.group, c.shadow);
     for (const t of c.textures()) this.w.renderer.gl.initTexture(t);
+    // Behind the loading screen the warm-up's frame does it; in play, a part a frame.
+    if (this.w.ready) await this.w.renderer.upload(c.meshes);
     return { c, set };
   }
 

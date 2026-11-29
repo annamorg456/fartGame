@@ -95,9 +95,7 @@ async function check(dir) {
     await page.waitForFunction(() => window.passOut.state().phase === 'roam');
     log('New game to playing:', Date.now() - at, 'ms;', counted.files, 'files,', mb(counted.bytes), 'downloaded so far');
     const first = { ...counted };
-    writeFileSync(join(shots, 'first-download.txt'), `${counted.list.join('
-')}
-`);
+    writeFileSync(join(shots, 'first-download.txt'), `${counted.list.join('\n')}\n`);
     await page.keyboard.down('KeyW');
     await page.waitForTimeout(1200);
     await page.keyboard.up('KeyW');
