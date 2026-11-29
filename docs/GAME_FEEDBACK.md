@@ -8,13 +8,13 @@ screenshots like everything else. Content rules (`CLAUDE.md`) hold for all of th
 | # | Item | Status |
 |---|---|---|
 | 1 | The walk: less arm swing | OPEN |
-| 2 | Talk replies that fit what she says | OPEN |
-| 3 | No farts sitting on the couch in free roam: she stands up first | OPEN |
+| 2 | Talk replies that fit what she says | DONE (2026-11-29, in chat, 21c4789): his replies per kind of line (data/lines/replies.ts), her answers per reply (data/lines/talk.ts), core/talk.ts with tests |
+| 3 | No farts sitting on the couch in free roam: she stands up first | PARTIAL (2026-11-29, in chat, 13be4b6): lean Sophie gets up from the couch before any fart (standToFart: a blend through a held placement), turns her back to him, sits back after; E2: the baked rise/sit clips and every girl |
 | 4 | Bigger, longer clouds; a lingering stink trail; Sniff available while it lasts | OPEN |
 | 5 | The fridge also restocks on its own during the day | OPEN |
 | 6 | His reactions: cough on DEADLY, gag + cough when his meter is high | OPEN |
 | 7 | Going bare in a session: her question once his meter passes 40 | OPEN |
-| 8 | Talk leads to a fart: a finished talk ends with her standing up and farting; "storm coming" lines and his replies | OPEN |
+| 8 | Talk leads to a fart: a finished talk ends with her standing up and farting; "storm coming" lines and his replies | DONE (2026-11-29, in chat, 21c4789 + 13be4b6): the cycle opener -> reply -> answer -> "I have a storm coming" -> "Don't worry, I won't get mad at a bit of gas" and others -> she gets up and farts (lean); the studio runtime farts in place |
 
 ## 1. The walk
 
@@ -81,3 +81,14 @@ from replies such as "Don't worry, I won't get mad at a bit of gas", "Let it out
 (and one that teases, for variety). Then she stands up (if seated) and farts, and the Sniff prompt shows (item 4). With
 no gas she says so and the talk ends normally. Lines are new and varied per girl (the line pools), never repeated
 back to back.
+
+## Built in chat (2026-11-29), for E2 to carry on
+
+- The talk cycle is runtime-agnostic: `src/game/world/talk.ts` (`talkTo`, `setTalkFartHook`), `src/game/core/talk.ts`
+  (pure, tested in `core/talk.test.ts`), `src/game/data/lines/replies.ts` and `talk.ts`. Keep it; extend the reply sets
+  and lines rather than going back to fixed choices.
+- The lean side lives in `engine/sophie.ts` (`standToFart`, `heldClip`, `held`, mode `standing`) and `engine/roam.ts`
+  (the talk-fart hook, `talkFart`, couch farts standing up). When the household generalises Sophie to every girl
+  (`engine/girl.ts` on branch `e2-wip`), carry these over to every girl and register the hook for any fart girl.
+- Item 3: replace the stand-up blend with the baked `rise:<spot>` / `sit:<spot>` clips and the seat's `fartYaw` (E2's
+  anim work), and do the same for the other seats and the bed.
