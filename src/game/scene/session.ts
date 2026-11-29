@@ -172,7 +172,12 @@ export class LiveSession {
     this.write(() => {
       const t = this.t;
       event = writeFart(t.doc, girl.id, kind, b.t, this.r, run).event;
-      if (st.box) event.into = st.box.id;
+      if (st.box) {
+        event.into = st.box.id;
+        // W5: writeFart's command copies the event into the document: the copy names the box too (its gas stays in it).
+        const written = t.doc.timeline.tracks[girl.id]?.events?.find((e) => e.id === event!.id);
+        if (written) written.into = st.box.id;
+      }
       const look = this.business.look(girl, b);
       if (look.before) t.expression(girl, look.before[0], b.t - 0.1 - look.before[2], look.before[2], look.before[1]);
       if (look.after) t.expression(girl, look.after[0], b.t + look.after[3], look.after[2], look.after[1]);
