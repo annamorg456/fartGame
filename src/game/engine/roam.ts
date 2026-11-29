@@ -93,6 +93,8 @@ export class LeanRoam {
   /** Seconds of free roam so far (the upper floor loads after UPSTAIRS_AFTER, or sooner near the stairs). */
   private played = 0;
   private upstairsAsked = false;
+  /** More things E does where he stands (W4: the bed at bedtime), after Sophie's and the fridge's: a label and the use. */
+  readonly spots: Array<(at: { x: number; z: number }, time: number) => { label: string; use: () => void } | null> = [];
 
   constructor(private readonly w: LeanWorld, readonly him: LeanCharacter, private readonly himSet: ClipSet, save: SaveState) {
     this.player = new Player(HIM_START.at[0], HIM_START.at[2], rad(HIM_START.yaw));
@@ -310,13 +312,19 @@ export class LeanRoam {
     else if (nearHer && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to Sophie`;
     else if (nearFridge) label = 'Open the fridge';
     else if (nearHer) label = 'Talk to Sophie';
+    // W4's spots (the bed at bedtime) are on the ground floor.
+    const spot = label || !downstairs ? null : this.spots.reduce<ReturnType<LeanRoam['spots'][number]>>((found, f) => found ?? f(p, g.save?.time ?? 0), null);
+    if (spot) label = spot.label;
     if (!sniffing) {
       if (label && g.prompt?.label !== label) game.set({ prompt: { kind: 'use', label, until: Infinity } });
       else if (!label && g.prompt?.kind === 'use') game.set({ prompt: null });
     }
     if (!input.take('KeyE') || !label) return;
     if (stairs) this.climb(stairs);
-    else if (nearHer && g.carrying) this.give(g.carrying);
+    else if (spot) {
+      game.set({ prompt: null });
+      spot.use();
+    } else if (nearHer && g.carrying) this.give(g.carrying);
     else if (nearFridge) game.set({ fridgeOpen: true, prompt: null });
     else if (nearHer) talkTo('sophie');
   }

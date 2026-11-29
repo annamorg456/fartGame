@@ -49,6 +49,11 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'dinner_chair':
       void startSession({ situation: 'dinner', position: 'behind_chair', girls: ['sophie'] });
       break;
+    // W4: bedtime on the bed (her face-sit, or under the duvet with her).
+    case 'bed_facesit':
+    case 'dutch_oven':
+      void startSession({ situation: 'bedtime', position: choice.scenario, girls: ['sophie'] });
+      break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);
       roam.resume(AT_COUCH);

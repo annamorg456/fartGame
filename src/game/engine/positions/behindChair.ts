@@ -1,7 +1,9 @@
-// Dinner behind her chair (docs/work/W3-seated.md; GAME_PLAN §5, the films' "Dinner judges"): she sits sideways on the
-// chair at the table's end, eating, he is on all fours behind her, his face at her seat (the stink model's behind the
-// chair, 1.0 with a low build-up). Staged by scene/stages/tableEnd.ts, baked by
-// `game-pack anims --only seated:behind_chair`.
+// W3: dinner behind her chair at the table's end (she sits sideways on the end chair, his face behind it). Its set's
+// meta names where free roam picks up.
 import type { LeanPosition } from './types.ts';
 
-export const behindChair: LeanPosition = { id: 'behind_chair', set: 'session-behind_chair', label: 'Behind her chair at dinner' };
+export const behindChair: LeanPosition = {
+  id: 'behind_chair',
+  set: (look) => `session-behind_chair-${look.body}`,
+  after: { at: { x: -4.3, z: 2.55, yaw: 180 }, activity: 'cook' },
+};

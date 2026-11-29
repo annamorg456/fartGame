@@ -9,7 +9,7 @@
 // the floor face-sit), hides or lifts the baked pieces the position names, and free roam picks up at the set's place;
 // her seated offers in free roam (seatedOffers.ts) start them.
 import { Vector3 } from 'three';
-import type { ActivityId, RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
+import type { RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
@@ -23,15 +23,17 @@ import { loadPack } from './assets.ts';
 import { preloadSounds } from './audio.ts';
 import { floorPlaceOfRoom } from '../scene/stages/floorPlaces.ts';
 import { preloadBare } from './bareQuestion.ts';
+import { bedSpot } from './bedtime.ts';
 import { bareBaked, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
+import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { STAGED } from './sophie.ts';
-import { bakedChanges, leanPosition, placeOf, positionSet, RUG_PLACE, type SessionPlace } from './positions/index.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
@@ -43,9 +45,9 @@ let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
-/** Where free roam picks up after the session, and what it changed in the baked house (W3). */
-let sessionPlace: SessionPlace = RUG_PLACE;
-let sessionBaked: ReturnType<typeof bakedChanges> = { hide: [], lift: [] };
+/** W4: what the session's position set up in the house (undone at its end) and where free roam picks up. */
+let stage: PositionStage | null = null;
+let sessionAfter: AfterSession | null = null;
 let offersOn = false;
 let warmed = false;
 
@@ -156,6 +158,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     him.setVisible(true);
     roam = new LeanRoam(w, him, himSet, save);
     roam.onSniff = () => void startSniff();
+    // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
+    roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
     roam.frame(0);
     if (!warmed) {
       // Every program the game draws, compiled behind the loading screen (the cut scene's and session's sets load too).
@@ -294,13 +298,10 @@ async function sessionClips(save: { him: SaveState['him'] }, place: string): Pro
   }
 }
 
-/** Her activity after the session (one the lean free roam stages), from the set's place. */
-const afterActivity = (a: unknown): 'tv' | 'cook' | 'fridge' | 'phone' =>
-  (typeof a === 'string' && STAGED.includes(a as ActivityId) ? a : 'tv') as 'tv' | 'cook' | 'fridge' | 'phone';
-
 /**
- * The floor face-sit on its baked stage where it happens (E1; W6: SessionRequest.room picks the rug or the kitchen
- * floor), opened by the lie-down cut scene; resolves when the card is closed.
+ * A session on its baked stage, resolving when the card is closed: a position's own set from engine/positions (W3:
+ * the couch real sit, dinner behind her chair; W4: the bed face-sit, the dutch oven), the floor face-sit where it happens
+ * (W6: SessionRequest.room picks the rug or the kitchen floor), each opened by its intro cut scene when its set has one.
  */
 export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Promise<SessionOutcome> {
   return new Promise((resolve) => {
@@ -314,29 +315,24 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
-        // The position's baked set (W3: engine/positions), else the floor face-sit's.
         const pos = leanPosition(req.position);
-        const own = positionSet(req.position, save.him);
         const [set] = await Promise.all([
-          own ? clipSet(own) : sessionClips(save, floorPlaceOfRoom(req.room)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
-        const setup = set.meta['setup/him'];
-        const after = setup?.after as { x: number; z: number; yaw: number } | undefined;
-        // W3's positions name their place (placeOf); the floor face-sit's set its after spot (W6).
-        sessionPlace = own ? placeOf(set) : after ? { at: after, activity: afterActivity(setup?.afterActivity) } : RUG_PLACE;
-        sessionBaked = bakedChanges(req.position);
         w.house!.setMovable(false);
-        for (const m of sessionBaked.hide) w.house!.hideBaked(m, true);
-        for (const m of sessionBaked.lift) w.house!.liftBaked(m, true);
         w.him!.setVisible(true);
         w.sophie!.setVisible(true);
         w.him!.clearFaces();
         w.sophie!.clearFaces();
         player = new ScenePlayer(w, w.him!, w.sophie!);
+        // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
+        stage = (await pos.enter?.({ world: w, set, player })) ?? null;
+        sessionAfter = afterOf(pos, set.meta['setup/him']);
         // Going bare (W6): her Bare outfit and this set's Bare camera coverage baked.
+        const setup = set.meta['setup/him'];
         const canBare = bareBaked(pack) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
-        const live = new LeanSessionRun(player, set, { ...req, position: pos ? req.position : 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
@@ -344,23 +340,30 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         live.onDone = () => game.set({ phase: 'result' });
         const begin = (): void => {
           if (run !== live) return;
-          game.set({ phase: 'session', prompt: null });
+          game.set({ phase: 'session', prompt: null, dialog: null });
           live.start();
-          setHook((dt) => run?.frame(dt));
+          setHook((dt) => {
+            run?.frame(dt);
+            stage?.frame?.(dt);
+          });
         };
-        if (!hasIntro(set)) {
-          game.set({ dialog: null });
-          begin();
-          return;
+        if (!hasIntro(set)) begin();
+        else {
+          // The intro cut scene first: the floor's lie-down with her line (W6 §3), the others' own (W4: the bed); his eyes
+          // from its mark (Bare too).
+          const intro = pos.id === 'floor_facesit'
+            ? new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'))
+            : new PositionIntro(player, set, povAllowed(save.dress, 'session'));
+          game.set({ phase: 'cutscene', prompt: null, dialog: null });
+          intro.start();
+          setHook((dt) => {
+            if (intro.frame(dt)) begin();
+            stage?.frame?.(dt);
+          });
         }
-        // The lie-down cut scene first (W6 §3): his eyes from its mark (Bare too).
-        const intro = new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'));
-        game.set({ phase: 'cutscene', prompt: null, dialog: null });
-        intro.start();
-        setHook((dt) => {
-          if (intro.frame(dt)) begin();
-        });
       } catch (error) {
+        stage?.leave();
+        stage = null;
         fail(error);
         resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
       }
@@ -368,12 +371,17 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
   });
 }
 
-/** The card's Continue (or a dropped session): back to free roam at the session's place (its after spot), her outfit back. */
+/** The card's Continue (or a dropped session): back to free roam at where the position says (its set's after spot), her outfit back. */
 export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
   useSessionUi.setState({ result: null, passedOut: false, povOff: false });
+  const st = stage;
+  stage = null;
+  st?.leave();
+  const after = sessionAfter ?? leanPosition('floor_facesit').after;
+  sessionAfter = null;
   void (async () => {
     const w = leanWorld();
     const save = game.get().save;
@@ -381,11 +389,7 @@ export function endSession(): void {
       const pack = await loadPack();
       await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
     }
-    const place = sessionPlace;
-    for (const m of sessionBaked.hide) w?.house?.hideBaked(m, false);
-    for (const m of sessionBaked.lift) w?.house?.liftBaked(m, false);
-    sessionBaked = { hide: [], lift: [] };
-    resumeRoam(place.at, place.activity);
+    resumeRoam(after.at, after.activity);
     const done = sessionDone;
     sessionDone = null;
     done?.({

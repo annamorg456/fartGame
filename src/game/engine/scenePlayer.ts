@@ -58,6 +58,8 @@ export class ScenePlayer {
   silentFarts = false;
   /** The beat's fart kind (the cloud's tint and the recording's length). */
   kind = 'puff';
+  /** A position's own fart cloud (W4: the dutch oven's duvet puffs and leaks at its hems), else the cloud at her hips. */
+  fartCloud: ((kind: string, size: number) => void) | null = null;
   run = 1;
   private fired = new Set<number>();
   private readonly cam = lens('__camera');
@@ -130,6 +132,10 @@ export class ScenePlayer {
   extraFart(delay: number): void {
     void playFart(false, 1, delay);
     window.setTimeout(() => {
+      if (this.fartCloud) {
+        this.fartCloud('puff', 0.7);
+        return;
+      }
       this.her.hipsPosition(hips);
       back.set(0, 0, -1).applyQuaternion(this.her.group.quaternion);
       back.y = 0;
@@ -153,7 +159,8 @@ export class ScenePlayer {
         back.normalize();
         const kind = this.silentFarts ? 'silent' : this.kind;
         const big = kind === 'deadly' || kind === 'long';
-        this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+        if (this.fartCloud) this.fartCloud(kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+        else this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
         if (!this.silentFarts) void playFart(big, this.run);
       }
     });

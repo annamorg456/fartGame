@@ -1,10 +1,11 @@
-// Movie night: the real sit on him on the couch (docs/work/W3-seated.md; GAME_PLAN §5): his head on the seat by its
-// west end, her full weight on his face, her feet on the floor, facing the TV (the stink model's real sit, 1.7). Staged
-// by scene/stages/realSit.ts, baked by `game-pack anims --only seated:couch_sit`. The couch's throw pillows are hidden
-// while it plays (the old stage and the films took them away; under him they went 12 cm into his arm), and the couch's
-// light lifted where their baked shadow was.
+// W3: the couch real sit (movie night): her full weight on his head on the couch. Its set's meta names where free roam
+// picks up; the throw pillows under her are hidden and the fabric's baked light lifted while it plays.
+import { bakedPieces } from './baked.ts';
 import type { LeanPosition } from './types.ts';
 
 export const couchSit: LeanPosition = {
-  id: 'couch_sit', set: 'session-couch_sit', label: 'Real sit on the couch', hide: ['living:throw_pillows_01'], lift: ['living:fabric'],
+  id: 'couch_sit',
+  set: (look) => `session-couch_sit-${look.body}`,
+  after: { at: { x: -4.3, z: 2.55, yaw: 180 }, activity: 'tv' },
+  enter: bakedPieces(['living:throw_pillows_01'], ['living:fabric']),
 };

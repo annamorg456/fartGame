@@ -1,0 +1,39 @@
+// Bedtime in free roam on the lean runtime (W4; core/bedtime.ts): at the bed at night ("Go to bed") or on a lazy
+// morning ("Stay in bed a little longer"), E brings Sophie's offer in the dialog box (her line from the pools): at night
+// her face-sit on the bed or under the duvet with her, in the morning the duvet; without the gas she says so. A pick
+// starts that session (engine/flow.ts startSession, situation 'bedtime'). The director's bedtime card takes this over
+// once the director runs on the lean runtime (game-runner/notes/W4.md, For the merge). No React.
+import { bedOffer, bedPrompt, bedReady } from '../core/bedtime.ts';
+import type { PositionId } from '../core/contracts.ts';
+import { game } from '../world/store.ts';
+import { lineFor } from '../world/talk.ts';
+
+export type BedStart = (position: Extract<PositionId, 'bed_facesit' | 'dutch_oven'>) => void;
+
+/** Free roam's E spot at the bed (engine/roam.ts `spots`): its label by the hour, her offer on E. */
+export function bedSpot(start: BedStart): (at: { x: number; z: number }, time: number) => { label: string; use: () => void } | null {
+  return (at, time) => {
+    const prompt = bedPrompt(at.x, at.z, time);
+    if (!prompt) return null;
+    return { label: prompt.label, use: () => offerBed(prompt.moment, start) };
+  };
+}
+
+/** Her offer at the bed (the dialog box); a position starts its session, anything else closes it. */
+export function offerBed(moment: 'night' | 'morning', start: BedStart): void {
+  const save = game.get().save;
+  if (!save) return;
+  const offer = bedOffer(moment, bedReady(save.girls.sophie));
+  game.set({
+    prompt: null,
+    dialog: {
+      speaker: 'Sophie',
+      text: lineFor(offer.line, 'sophie', offer.fallback),
+      choices: offer.choices.map((c) => ({ id: c.id, label: c.label })),
+      onPick: (id) => {
+        if (id === 'bed_facesit' || id === 'dutch_oven') start(id);
+        else if (moment === 'night') game.toast('Sophie: "Night, then."', 2.5);
+      },
+    },
+  });
+}
