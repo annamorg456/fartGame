@@ -49,10 +49,12 @@ export function installLeanDevHooks(): void {
     quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
       return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));
     },
-    teleport(x: number, z: number, yaw = 0): void {
+    /** Puts him at (x, z) facing `yaw` (degrees); `level` 1 upstairs, 0 the ground floor (default: where he is). */
+    teleport(x: number, z: number, yaw = 0, level?: 0 | 1): void {
       const r = roamNow();
-      const nav = leanWorld()?.house?.nav;
       if (!r) return;
+      if (level !== undefined && level !== r.level) r.toLevel(level);
+      const nav = leanWorld()?.house?.navOf(r.level);
       const p = nav?.nearestWalkable(x, z) ?? { x, z };
       r.player.x = p.x;
       r.player.z = p.z;
@@ -100,7 +102,7 @@ export function installLeanDevHooks(): void {
       const sophie = r ? { x: r.sophie.x, z: r.sophie.z, state: r.sophie.mode, activity: r.sophie.activity } : null;
       return {
         phase: g.phase, camMode: g.camMode, prompt: g.prompt, dialog: g.dialog ? { speaker: g.dialog.speaker, text: g.dialog.text } : null,
-        player: r ? { x: r.player.x, z: r.player.z, yaw: r.player.yaw, clip: r.player.clip } : null,
+        player: r ? { x: r.player.x, z: r.player.z, yaw: r.player.yaw, clip: r.player.clip, level: r.level, room: leanHost.view().him.room } : null,
         sophie, girls: sophie ? [{ id: 'sophie', ...sophie, spot: null }] : [],
         save: g.save, carrying: g.carrying, fridgeOpen: g.fridgeOpen, error: g.error,
         time: scenePlayer()?.t ?? 0, playing: !!scenePlayer(), session: !!sessionNow(),

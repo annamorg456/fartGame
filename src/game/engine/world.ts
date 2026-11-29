@@ -8,7 +8,7 @@ import { audioContext, preloadSounds } from './audio.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipSet } from './clips.ts';
 import { Clouds } from './clouds.ts';
-import { LeanHouse } from './house.ts';
+import { LeanHouse, levelAtY } from './house.ts';
 import { LIGHT } from './materials.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
@@ -35,7 +35,7 @@ export class LeanWorld {
   sophie: LeanCharacter | null = null;
   sophieSet: ClipSet | null = null;
   readonly hooks = new Set<FrameHook>();
-  /** Where the light comes from (the probe of the room this point is in). */
+  /** Where the light comes from (the probe of the room this point is in; its height picks the storey). */
   readonly focus = new Vector3(-3.3, 1, 1.7);
   private last = 0;
   private running = false;
@@ -103,13 +103,16 @@ export class LeanWorld {
   async warm(): Promise<void> {
     this.clouds.warm();
     this.updateLight();
+    // Both storeys for the warm-up frame, so every room's textures are on the GPU before play (no hitch upstairs).
+    this.house?.showAll(true);
     await this.renderer.warm(this.scene);
+    this.house?.showAll(false);
     this.ready = true;
   }
 
   /** The people's light: the probe of the room the focus is in (the creator: a studio light). */
   updateLight(): void {
-    const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z) ?? null;
+    const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z, levelAtY(this.focus.y)) ?? null;
     const sh = room?.sh;
     // A single probe in the middle of a room sees mostly the dim floor and ceiling, so its light alone left faces
     // several times darker than the walls beside them (light skin read dark), and fixed factors over it overshot in the

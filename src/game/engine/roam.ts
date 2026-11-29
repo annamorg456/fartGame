@@ -4,7 +4,10 @@
 // inside his room), Sophie's day (sophie.ts), the game clock (one game minute a second: digestion, regen, his meter's
 // drain, the fridge's morning), her farts during an activity (core/farts.ts: the cloud, a deep sound, a smirk, the
 // Sniff prompt for 4.2 s), and E: the fridge, giving her the food, talking. Same prompts and labels as the studio
-// runtime's world/interact.ts (the smoke check waits for them).
+// runtime's world/interact.ts (the smoke check waits for them). W1: the upstairs. He is on a storey (`level`); E at the
+// stairs takes him to the other one (engine/stairs.ts: a fade); the walking grid, the camera's floor and ceiling and
+// the rooms it keeps inside are that storey's. Sophie lives on the ground floor: upstairs she is hidden (unless she is
+// in the entrance hall, seen down the stairwell), she does not fart and there is nothing to say to her.
 import { Vector3 } from 'three';
 import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import { povAllowed } from '../core/dress.ts';
@@ -18,6 +21,7 @@ import type { SaveState } from '../core/types.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
 import { HIM_START } from '../data/house.ts';
+import { CEILING, type Level, LEVEL_Y } from '../data/upstairs.ts';
 import { setWaitHook } from '../world/freePlayUi.ts';
 import { GameCamera } from '../world/gameCamera.ts';
 import { input } from '../world/input.ts';
@@ -30,6 +34,7 @@ import { playFart } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import { LeanSophie } from './sophie.ts';
+import { StairsTransit } from './stairs.ts';
 import type { LeanWorld } from './world.ts';
 
 export const SNIFF_WINDOW = 4.2;
@@ -64,6 +69,9 @@ export class LeanRoam {
   /** F on the Sniff prompt (the cut scene, set by the app). */
   onSniff: (() => void) | null = null;
   active = false;
+  /** The storey he is on (0 the ground floor, 1 upstairs). */
+  level: Level = 0;
+  readonly stairs: StairsTransit;
 
   constructor(private readonly w: LeanWorld, readonly him: LeanCharacter, private readonly himSet: ClipSet, save: SaveState) {
     this.player = new Player(HIM_START.at[0], HIM_START.at[2], rad(HIM_START.yaw));
@@ -71,6 +79,10 @@ export class LeanRoam {
     this.sophie = new LeanSophie(w.sophie!, w.sophieSet!, save.seed);
     this.r = rand(save.seed ^ 0x5bd1e995);
     this.sophie.place('cook', save.time);
+    this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);
+    // A new game or Continue starts on the ground floor (the house may still show the upper floor from before).
+    w.house?.setLevel(0);
+    him.floorY = 0;
     him.play(clipOf(himSet, 'idle'), { fade: 0 });
     // The end of a talk with gas (world/talk.ts): she gets up, turns her back to him and farts.
     setTalkFartHook((girl) => girl === 'sophie' && this.talkFart());
@@ -125,7 +137,7 @@ export class LeanRoam {
       input.endFrame();
       return;
     }
-    const holding = !!g.dialog || g.fridgeOpen;
+    const holding = !!g.dialog || g.fridgeOpen || this.stairs.busy;
     const mouse = input.mouse();
     const look = playSettings();
     if (!holding) this.camera.turn(mouse.dx * look.mouse, mouse.dy * look.mouse, look.invertY);
@@ -139,26 +151,32 @@ export class LeanRoam {
     const sneak = input.isHeld('ShiftLeft') || input.isHeld('ShiftRight');
     const p = this.player;
     const house = this.w.house!;
+    const floorY = LEVEL_Y[this.level];
+    const downstairs = this.level === 0;
     const speedOf = (clip: string): number => (this.himSet.meta[this.clipFor(clip)]?.speed as number | undefined) ?? 1.4;
-    const changed = p.update(dt, { forward, right, sneak, camYaw: this.camera.yaw }, house.nav, speedOf, this.camera.mode === 'pov', [{ x: this.sophie.x, z: this.sophie.z }]);
+    const others = downstairs ? [{ x: this.sophie.x, z: this.sophie.z }] : [];
+    const changed = p.update(dt, { forward, right, sneak, camYaw: this.camera.yaw }, house.navOf(this.level), speedOf, this.camera.mode === 'pov', others);
     if (changed) this.him.play(clipOf(this.himSet, this.clipFor(p.clip)), { fade: 0.2, speed: p.rate });
-    this.him.group.position.set(p.x, 0, p.z);
+    this.him.group.position.set(p.x, floorY, p.z);
+    this.him.floorY = floorY;
     this.him.group.rotation.set(0, p.yaw, 0);
     this.him.setVisible(this.camera.mode !== 'pov');
     this.clock(dt);
     this.sophie.held = !!game.get().dialog;
-    this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, { x: p.x, z: p.z });
+    // Her walks are on the ground floor: upstairs he is never in her way.
+    this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, downstairs ? { x: p.x, z: p.z } : { x: 1e4, z: 1e4 });
     this.him.update(dt);
     this.w.sophie!.update(dt);
     this.camera.apply(this.w.camera, dt, {
       x: p.x, z: p.z, moving: p.moving, eye: this.him.eyePosition(this.eye),
       collide: (from, to) => house.clearDistance(from, to),
-      bodies: [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }],
-      rooms: house.rects,
+      bodies: downstairs ? [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }] : [],
+      rooms: house.rects, floorY, ceiling: CEILING,
     });
-    // A girl the lens is inside of (right behind him) is hidden for those frames.
-    this.w.sophie!.setVisible(!this.camera.blocking.includes('sophie'));
-    this.w.focus.set(p.x, 1, p.z);
+    // A girl the lens is inside of (right behind him) is hidden for those frames; upstairs she shows only down the
+    // stairwell (in the entrance hall).
+    this.w.sophie!.setVisible(downstairs ? !this.camera.blocking.includes('sophie') : house.roomAt(this.sophie.x, this.sophie.z, 0)?.id === 'entrance');
+    this.w.focus.set(p.x, floorY + 1, p.z);
     this.interact();
     input.endFrame();
   }
@@ -187,7 +205,8 @@ export class LeanRoam {
 
   private maybeFart(minutes: number): void {
     const save = game.get().save;
-    if (!save || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
+    // Upstairs he would neither see nor smell it: she keeps her gas for later.
+    if (!save || this.level !== 0 || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
     if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
     // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
     if (this.sophie.seated) {
@@ -208,7 +227,7 @@ export class LeanRoam {
   /** Sophie farts now: the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
   fart(zone: HitZone = 'normal'): void {
     const save = game.get().save;
-    if (!save) return;
+    if (!save || this.level !== 0) return;
     this.lastFartTime = save.time;
     const kind = kindFor(zone, save.girls.sophie.flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
@@ -222,10 +241,10 @@ export class LeanRoam {
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }
 
-  /** E and F: the fridge, giving her the food, talking; the Sniff prompt. */
+  /** E and F: the fridge, giving her the food, talking, the stairs; the Sniff prompt. */
   private interact(): void {
     const g = game.get();
-    if (g.dialog || g.fridgeOpen) return;
+    if (g.dialog || g.fridgeOpen || this.stairs.busy) return;
     const p = this.player;
     const sniffing = g.prompt?.kind === 'sniff';
     if (sniffing && input.take('KeyF')) {
@@ -234,11 +253,16 @@ export class LeanRoam {
       return;
     }
     const her = this.sophie;
-    const nearHer = her.mode === 'doing' || her.mode === 'eating' ? Math.hypot(p.x - her.x, p.z - her.z) < NEAR_HER : false;
+    const downstairs = this.level === 0;
+    const nearHer = downstairs && (her.mode === 'doing' || her.mode === 'eating') ? Math.hypot(p.x - her.x, p.z - her.z) < NEAR_HER : false;
     const toFridge = Math.hypot(p.x - FRIDGE.x, p.z - FRIDGE.z);
-    const nearFridge = toFridge < NEAR_FRIDGE && (!nearHer || reachScore(p, FRIDGE) < reachScore(p, her));
+    const nearFridge = downstairs && toFridge < NEAR_FRIDGE && (!nearHer || reachScore(p, FRIDGE) < reachScore(p, her));
+    // The stairs, unless she or the fridge is the nearer thing he faces.
+    let stairs = this.stairs.endAt(this.level, p);
+    if (stairs && (nearHer || nearFridge) && reachScore(p, stairs.target) >= reachScore(p, nearHer ? her : FRIDGE)) stairs = null;
     let label: string | null = null;
-    if (nearHer && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to Sophie`;
+    if (stairs) label = stairs.label;
+    else if (nearHer && g.carrying) label = `Give the ${FOODS[g.carrying].name.toLowerCase()} to Sophie`;
     else if (nearFridge) label = 'Open the fridge';
     else if (nearHer) label = 'Talk to Sophie';
     if (!sniffing) {
@@ -246,7 +270,8 @@ export class LeanRoam {
       else if (!label && g.prompt?.kind === 'use') game.set({ prompt: null });
     }
     if (!input.take('KeyE') || !label) return;
-    if (nearHer && g.carrying) this.give(g.carrying);
+    if (stairs) this.climb(stairs);
+    else if (nearHer && g.carrying) this.give(g.carrying);
     else if (nearFridge) game.set({ fridgeOpen: true, prompt: null });
     else if (nearHer) talkTo('sophie');
   }
@@ -271,8 +296,36 @@ export class LeanRoam {
     this.sophie.eat(EAT_SECONDS);
   }
 
-  /** Back to free roam after a scene: him at `at` (degrees), the standard look. */
+  /** E at the stairs: the fade, him at the other end facing into that floor (the camera mode kept), the fade back. */
+  private climb(end: NonNullable<ReturnType<StairsTransit['endAt']>>): void {
+    game.set({ prompt: null });
+    void this.stairs.go(end, (to) => {
+      const mode = this.camera.mode;
+      this.toLevel(to.level);
+      const p = this.player;
+      p.x = to.x;
+      p.z = to.z;
+      p.yaw = rad(to.yaw);
+      p.clip = IDLE_CLIP;
+      this.camera.resetLook(p.yaw);
+      this.camera.mode = mode;
+      this.him.play(clipOf(this.himSet, 'idle'), { fade: 0 });
+      this.him.group.position.set(p.x, LEVEL_Y[to.level], p.z);
+      this.him.group.rotation.set(0, p.yaw, 0);
+      input.mouse();
+    });
+  }
+
+  /** Puts him on a storey: the house shows it (and its walking grid and rooms are his). */
+  toLevel(level: Level): void {
+    this.level = level;
+    this.w.house?.setLevel(level);
+    this.him.floorY = LEVEL_Y[level];
+  }
+
+  /** Back to free roam after a scene (always on the ground floor): him at `at` (degrees), the standard look. */
   resume(at: { x: number; z: number; yaw: number }): void {
+    this.toLevel(0);
     const p = this.player;
     p.x = at.x;
     p.z = at.z;

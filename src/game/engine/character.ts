@@ -72,6 +72,8 @@ export class LeanCharacter {
   private hips: Bone | null = null;
   /** Hand-set expression weights (0–1) on top of the envelopes. */
   readonly held: Record<string, number> = {};
+  /** The floor under him (W1: the upper floor's height upstairs): where the blob shadow lies. */
+  floorY = 0;
 
   private constructor(readonly name: string) {
     this.group.name = '__group';
@@ -241,7 +243,7 @@ export class LeanCharacter {
     }
     if (this.hips) {
       this.hips.getWorldPosition(tmp);
-      this.shadow.position.set(tmp.x, 0.012, tmp.z);
+      this.shadow.position.set(tmp.x, this.floorY + 0.012, tmp.z);
     }
   }
 

@@ -17,7 +17,7 @@ export const leanHost: SceneHost = {
     const save = game.get().save;
     const time = save?.time ?? 0;
     const r = roamNow();
-    const room = r ? leanWorld()?.house?.roomAt(r.player.x, r.player.z)?.id ?? null : null;
+    const room = r ? leanWorld()?.house?.roomAt(r.player.x, r.player.z, r.level)?.id ?? null : null;
     return {
       time, day: Math.floor(time / 1440) + 1, weekday: Math.floor(time / 1440) % 7, timeOfDay: timeOfDay(time), chapter: 1, flags: [],
       girls: GIRL_IDS.map((id) => ({

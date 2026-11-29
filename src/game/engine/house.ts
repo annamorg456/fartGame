@@ -2,13 +2,17 @@
 // room material: albedo x the baked light, one program for all), the window views (unlit), the pieces the game moves
 // (the coffee table and its books: lit like the rest of the room, by a flat light at the room's mean), the walking grid
 // (core/nav.ts from the baked inputs), BVH raycasts for the roam camera, and each room's light probe for the people.
+// W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus the room
+// seen through the stairwell from it: data/upstairs.ts SEEN_THROUGH), each has its own walking grid, and the camera's
+// raycasts only meet what is shown.
 import {
   Color, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, Raycaster, type Texture, Vector3,
 } from 'three';
 import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh';
-import { NavGrid, type NavInput } from '../core/nav.ts';
+import { NavGrid } from '../core/nav.ts';
 import type { RoomId } from '../core/contracts.ts';
-import { type HousePack, loadGlb, loadKtx2, loadPack } from './assets.ts';
+import { type Level, LEVEL_Y, SEEN_THROUGH, UPPER_Y } from '../data/upstairs.ts';
+import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { roomMaterial, WHITE } from './materials.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
@@ -17,22 +21,42 @@ export interface RoomState {
   id: RoomId;
   object: Object3D;
   rect: readonly [number, number, number, number];
+  /** The storey (0 ground, 1 upper). */
+  level: Level;
   /** L2 SH (9 colours), or null. */
   sh: Vector3[] | null;
   lightScale: number;
   lightMean: number;
+  meshes: Mesh[];
 }
 
 const ray = new Raycaster();
 ray.firstHitOnly = true;
 
+/** The storey a height is on (a point a little under the upper floor still counts as below it). */
+export const levelAtY = (y: number): Level => (y > UPPER_Y - 0.3 ? 1 : 0);
+
+/** The storeys of a pack: its `levels`, or the one-storey fields of an older bake. */
+function levelsOf(house: HousePack): LevelPack[] {
+  if (house.levels?.length) return house.levels;
+  return [{ level: 0, y: 0, nav: house.nav ?? null, backdrops: house.backdrops ?? null, backdropMaps: house.backdropMaps ?? {} }];
+}
+
 export class LeanHouse {
   readonly group = new Group();
   readonly rooms = new Map<string, RoomState>();
+  /** Every room surface (the camera raycasts `shownMeshes`). */
   readonly collide: Mesh[] = [];
   readonly movable = new Map<string, { object: Object3D; home: Vector3 }>();
+  /** The ground floor's walking grid (Sophie's; his on the ground floor). */
   nav: NavGrid | null = null;
   pack: HousePack | null = null;
+  /** The storey shown. */
+  level: Level = 0;
+  private readonly navs = new Map<Level, NavGrid>();
+  private readonly backdrops = new Map<Level, Object3D>();
+  private shownMeshes: Mesh[] = [];
+  private movableShown = true;
 
   static async load(period = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
@@ -46,6 +70,7 @@ export class LeanHouse {
       const object = gltf.scene;
       object.name = `room-${id}`;
       const lightMap = lm ?? WHITE;
+      const meshes: Mesh[] = [];
       object.traverse((o) => {
         const mesh = o as Mesh;
         if (!mesh.isMesh) return;
@@ -56,27 +81,20 @@ export class LeanHouse {
         (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
         mesh.matrixAutoUpdate = false;
         h.collide.push(mesh);
+        meshes.push(mesh);
       });
       object.updateMatrixWorld(true);
       h.group.add(object);
       const sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
-      h.rooms.set(id, { id: id as RoomId, object, rect: room.rect, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2 });
+      const level: Level = room.level === 1 ? 1 : 0;
+      h.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2, meshes });
     }));
-    if (house.backdrops) {
-      const gltf = await loadGlb(house.backdrops);
-      const maps = (house as HousePack & { backdropMaps?: Record<string, string> }).backdropMaps ?? {};
-      const textures: Record<string, Texture> = {};
-      await Promise.all(Object.entries(maps).map(async ([side, path]) => {
-        textures[side] = await loadKtx2(path);
-      }));
-      gltf.scene.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] ?? '';
-        mesh.material = new MeshBasicMaterial({ map: textures[side] ?? null, color: textures[side] ? 0xffffff : 0x9cc3e6, fog: false });
-      });
-      h.group.add(gltf.scene);
+    for (const lv of levelsOf(house)) {
+      const level: Level = lv.level === 1 ? 1 : 0;
+      if (lv.nav) h.navs.set(level, new NavGrid(lv.nav));
+      if (lv.backdrops) h.backdrops.set(level, await h.loadBackdrops(lv.backdrops, lv.backdropMaps));
     }
+    h.nav = h.navs.get(0) ?? null;
     if (house.movable?.glb) {
       const gltf = await loadGlb(house.movable.glb);
       const living = h.rooms.get('living');
@@ -92,16 +110,75 @@ export class LeanHouse {
         h.movable.set(child.name, { object: child, home: child.position.clone() });
       }
     }
-    const nav = (house as HousePack & { nav?: NavInput | null }).nav;
-    if (nav) h.nav = new NavGrid(nav);
+    h.setLevel(0);
     return h;
   }
 
-  /** The room a floor point is in (the nearest within 0.3 m of a wall), or null. */
-  roomAt(x: number, z: number): RoomState | null {
+  /** One storey's window views (a plane per side, unlit, its side's picture). */
+  private async loadBackdrops(glb: string, maps: Record<string, string>): Promise<Object3D> {
+    const gltf = await loadGlb(glb);
+    const textures: Record<string, Texture> = {};
+    await Promise.all(Object.entries(maps).map(async ([side, path]) => {
+      textures[side] = await loadKtx2(path);
+    }));
+    gltf.scene.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] ?? '';
+      mesh.material = new MeshBasicMaterial({ map: textures[side] ?? null, color: textures[side] ? 0xffffff : 0x9cc3e6, fog: false });
+    });
+    this.group.add(gltf.scene);
+    return gltf.scene;
+  }
+
+  /** The walking grid of a storey (the ground floor's when it has none). */
+  navOf(level: Level): NavGrid | null {
+    return this.navs.get(level) ?? this.nav;
+  }
+
+  /** The storeys this house has. */
+  get levels(): Level[] {
+    return [...new Set([...this.rooms.values()].map((r) => r.level))].sort((a, b) => a - b);
+  }
+
+  /**
+   * Shows one storey: its rooms, the room seen through the stairwell from it, its window views; the movable pieces
+   * stay as the game set them (setMovable) but only on the ground floor. The camera's raycasts follow.
+   */
+  setLevel(level: Level): void {
+    this.level = level;
+    const shown = new Set<string>();
+    for (const r of this.rooms.values()) {
+      if (r.level !== level) continue;
+      shown.add(r.id);
+      const through = SEEN_THROUGH[r.id];
+      if (through) shown.add(through);
+    }
+    this.shownMeshes = [];
+    for (const r of this.rooms.values()) {
+      r.object.visible = shown.has(r.id);
+      if (r.object.visible) this.shownMeshes.push(...r.meshes);
+    }
+    for (const [l, b] of this.backdrops) b.visible = l === level;
+    for (const m of this.movable.values()) m.object.visible = this.movableShown && level === 0;
+  }
+
+  /** Every room and window view shown at once (the loading screen's warm-up uploads them all). */
+  showAll(on: boolean): void {
+    if (!on) {
+      this.setLevel(this.level);
+      return;
+    }
+    for (const r of this.rooms.values()) r.object.visible = true;
+    for (const b of this.backdrops.values()) b.visible = true;
+  }
+
+  /** The room a floor point is in on a storey (default: the one shown; the nearest within 0.3 m of a wall), or null. */
+  roomAt(x: number, z: number, level: Level = this.level): RoomState | null {
     let best: RoomState | null = null;
     let dist = 0.3;
     for (const r of this.rooms.values()) {
+      if (r.level !== level) continue;
       const [x0, z0, x1, z1] = r.rect;
       const d = Math.max(x0 - x, 0, x - x1) + Math.max(z0 - z, 0, z - z1);
       if (d === 0) return r;
@@ -113,24 +190,30 @@ export class LeanHouse {
     return best;
   }
 
-  /** The room floors ([x0, z0, x1, z1]) for the roam camera's room guard. */
+  /** The room floors ([x0, z0, x1, z1]) of the storey shown, for the roam camera's room guard. */
   get rects(): Array<readonly number[]> {
-    return [...this.rooms.values()].map((r) => r.rect);
+    return [...this.rooms.values()].filter((r) => r.level === this.level).map((r) => r.rect);
   }
 
-  /** Clear distance from `from` toward `to` (walls and furniture), as the studio's collide.ts. */
+  /** The floor height of the storey shown. */
+  get floorY(): number {
+    return LEVEL_Y[this.level];
+  }
+
+  /** Clear distance from `from` toward `to` (walls and furniture of what is shown), as the studio's collide.ts. */
   clearDistance(from: Vector3, to: Vector3): number {
     const dir = new Vector3().subVectors(to, from);
     const len = dir.length();
     if (len < 1e-6) return 0;
     ray.set(from, dir.divideScalar(len));
     ray.far = len;
-    const hit = ray.intersectObjects(this.collide, false)[0];
+    const hit = ray.intersectObjects(this.shownMeshes, false)[0];
     return hit ? hit.distance : len;
   }
 
   /** Free roam keeps the coffee table (and its books) where they stand; the floor session takes them away. */
   setMovable(visible: boolean): void {
-    for (const m of this.movable.values()) m.object.visible = visible;
+    this.movableShown = visible;
+    for (const m of this.movable.values()) m.object.visible = visible && this.level === 0;
   }
 }

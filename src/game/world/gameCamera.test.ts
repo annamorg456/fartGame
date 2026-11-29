@@ -59,6 +59,29 @@ describe('the free-roam camera', () => {
     expect(cam.position.z).toBeLessThan(-0.9);
   });
 
+  it('follows him upstairs: the same framing over a raised floor, a girl there still in the way', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    const collide = (a: Vector3, b: Vector3): number => a.distanceTo(b);
+    c.apply(cam, 0.016, { ...base, collide, bodies: [], floorY: 2.95 });
+    expect(cam.position.x).toBeCloseTo(-0.34, 2);
+    expect(cam.position.y).toBeGreaterThan(2.95 + 1.5);
+    c.apply(cam, 0.016, { ...base, collide, bodies: [{ id: 'gamesoph0001', x: -0.34, z: -0.2, radius: 0.42, height: 1.8 }], floorY: 2.95 });
+    expect(c.blocking).toEqual(['gamesoph0001']);
+  });
+
+  it('keeps the lens under the ceiling where the rays find none (the stairwell)', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // Looking down from high: the lens wants to rise well over 2.7 m.
+    c.turn(0, 2000);
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], ceiling: 2.7 });
+    expect(cam.position.y).toBeLessThanOrEqual(2.7 - 0.18 + 1e-6);
+    c.apply(cam, 0.016, { ...base, collide: (a: Vector3, b: Vector3) => a.distanceTo(b), bodies: [], floorY: 2.95, ceiling: 2.7 });
+    expect(cam.position.y).toBeLessThanOrEqual(2.95 + 2.7 - 0.18 + 1e-6);
+    expect(cam.position.y).toBeGreaterThan(2.95 + 1.5);
+  });
+
   it('hides a girl right at his shoulder (no room in front of her)', () => {
     const cam = new PerspectiveCamera();
     const c = new GameCamera(0);

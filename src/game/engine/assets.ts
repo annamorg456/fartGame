@@ -2,6 +2,7 @@
 // `npm run pipeline -- game-pack`), GLBs with meshopt geometry and KTX2 textures (BC blocks: no transcoder; zstd is
 // unpacked by three's KTX2Loader), one load per URL. Plain three.js, no React.
 import type { Texture, WebGLRenderer } from 'three';
+import type { NavInput } from '../core/nav.ts';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -16,6 +17,18 @@ export interface RoomPack {
   lightMean?: number;
   drawCalls?: number;
   probe?: { at: [number, number, number]; sh: number[] };
+  /** W1: the storey (0 the ground floor, 1 the upper floor); absent = 0. */
+  level?: number;
+}
+
+/** W1: a storey of the baked house: its floor height, walking grid and window views. */
+export interface LevelPack {
+  level: number;
+  y: number;
+  nav: NavInput | null;
+  /** The window views' GLB (one plane per side), or null. */
+  backdrops: string | null;
+  backdropMaps: Record<string, string>;
 }
 
 export interface HousePack {
@@ -23,6 +36,12 @@ export interface HousePack {
   backdrops?: string;
   movable?: { glb?: string; pieces: Array<{ name: string; position: number[]; rotationDeg: number[] }> };
   sun: { dirDeg: [number, number]; intensity: number; kelvin: number };
+  /** The ground floor's window views (also levels[0]). */
+  backdropMaps?: Record<string, string>;
+  /** The ground floor's walking grid (also levels[0]). */
+  nav?: NavInput | null;
+  /** W1: every storey (absent: a one-storey bake, the fields above). */
+  levels?: LevelPack[];
 }
 
 export interface CharPart {
