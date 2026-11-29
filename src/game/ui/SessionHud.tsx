@@ -58,7 +58,9 @@ export function SessionHud() {
             {ui.mode === 'guess' ? 'One to sniff: then guess what she ate' : `Rate every act · ${Math.min(ui.acts.done, ui.acts.total)} of ${ui.acts.total}`}
           </div>
         )}
-        <div className="hud-note">{POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''} · V: {ui.pov ? 'film' : 'POV'}</div>
+        <div className="hud-note" data-testid="session-note">
+          {POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''}{ui.povOff ? ' · POV off while she is bare' : ` · V: ${ui.pov ? 'film' : 'POV'}`}
+        </div>
       </div>
       {ui.phase !== 'faint' && ui.phase !== 'done' && (
         <div className={`fartbar${aiming ? '' : ' is-idle'}${ui.phase === 'run' ? ' is-run' : ''}`} data-testid="fart-bar"

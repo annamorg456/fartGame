@@ -18,6 +18,7 @@ const tmpQ = new Quaternion();
 const tmpM = new Matrix4();
 const tmpE = new Euler();
 const tmpV = new Vector3();
+const tmpUp = new Vector3();
 
 export interface CameraPose {
   position: Vector3;
@@ -40,10 +41,20 @@ export interface TargetResolver {
 
 export type CameraLike = CameraParams & { transform: Transform };
 
-/** Camera orientation looking from `eye` at `target` with world up +Y, then rolled by `rollDeg` about the view axis. */
-export function lookAtQuaternion(eye: Vector3, target: Vector3, rollDeg: number, out = new Quaternion()): Quaternion {
+/** A look-at's up: the camera's own hint (normalized) when it has a usable one, else world up +Y. */
+function upOf(hint: Vec3 | undefined): Vector3 {
+  if (!hint) return UP;
+  const len = Math.hypot(hint[0], hint[1], hint[2]);
+  return Number.isFinite(len) && len > 1e-6 ? tmpUp.set(hint[0] / len, hint[1] / len, hint[2] / len) : UP;
+}
+
+/**
+ * Camera orientation looking from `eye` at `target` with world up +Y (or `up`: the frame's top leans toward it), then
+ * rolled by `rollDeg` about the view axis.
+ */
+export function lookAtQuaternion(eye: Vector3, target: Vector3, rollDeg: number, out = new Quaternion(), up?: Vec3): Quaternion {
   if (eye.distanceToSquared(target) < 1e-12) out.identity();
-  else out.setFromRotationMatrix(tmpM.lookAt(eye, target, UP));
+  else out.setFromRotationMatrix(tmpM.lookAt(eye, target, upOf(up)));
   if (rollDeg !== 0) out.multiply(tmpQ.setFromAxisAngle(AXIS_Z, rollDeg * DEG));
   return out;
 }
@@ -51,14 +62,14 @@ export function lookAtQuaternion(eye: Vector3, target: Vector3, rollDeg: number,
 /**
  * QR11: a look-at that keeps the target at `frame` (normalized −1…1, y up) instead of the centre: the level look-at,
  * turned about world up and tilted about the camera's right by the angles of that frame position at the current lens
- * (exact on the centre lines, close elsewhere), then rolled.
+ * (exact on the centre lines, close elsewhere), then rolled. With `up` (the camera's hint) the turn is about that axis.
  */
-export function aimInFrame(eye: Vector3, target: Vector3, frame: readonly [number, number], camera: Pick<CameraParams, 'focalLengthMm' | 'aspect' | 'rollDeg'>, out = new Quaternion()): Quaternion {
+export function aimInFrame(eye: Vector3, target: Vector3, frame: readonly [number, number], camera: Pick<CameraParams, 'focalLengthMm' | 'aspect' | 'rollDeg'>, out = new Quaternion(), up?: Vec3): Quaternion {
   const fov = fieldOfView(camera.focalLengthMm, aspectRatio(camera.aspect, { width: 16, height: 9 }));
   const yaw = Math.atan(frame[0] * Math.tan((fov.horizontal / 2) * DEG));
   const pitch = Math.atan(frame[1] * Math.tan((fov.vertical / 2) * DEG));
-  lookAtQuaternion(eye, target, 0, out);
-  out.premultiply(tmpQ.setFromAxisAngle(UP, yaw));
+  lookAtQuaternion(eye, target, 0, out, up);
+  out.premultiply(tmpQ.setFromAxisAngle(upOf(up), yaw));
   out.multiply(tmpQ.setFromAxisAngle(AXIS_X, -pitch));
   if (camera.rollDeg !== 0) out.multiply(tmpQ.setFromAxisAngle(AXIS_Z, camera.rollDeg * DEG));
   return out;
@@ -108,8 +119,9 @@ export function resolveCameraPose(camera: CameraLike, t: number, resolver: Targe
   const aim = path?.lookAt ?? (tangent ? undefined : camera.lookAt);
   const look = aim ? resolver.point(aim.targetId, aim.bone, new Vector3()) : null;
   const frame = !path?.lookAt && camera.lookAt?.frame;
-  if (look && frame && (frame[0] !== 0 || frame[1] !== 0)) aimInFrame(out.position, look, frame, camera, out.quaternion);
-  else if (look) lookAtQuaternion(out.position, look, camera.rollDeg, out.quaternion);
+  const up = path?.lookAt ? undefined : camera.lookAt?.up;
+  if (look && frame && (frame[0] !== 0 || frame[1] !== 0)) aimInFrame(out.position, look, frame, camera, out.quaternion, up);
+  else if (look) lookAtQuaternion(out.position, look, camera.rollDeg, out.quaternion, up);
   else if (tangent) lookAtQuaternion(out.position, tmpV.set(tangent[0], tangent[1], tangent[2]).add(out.position), camera.rollDeg, out.quaternion);
   else baseQuaternion(camera.transform.rotationDeg, camera.rollDeg, out.quaternion);
 

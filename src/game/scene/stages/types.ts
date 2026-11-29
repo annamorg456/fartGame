@@ -24,6 +24,8 @@ export interface StageInput {
   guys: readonly GuyId[];
   /** The session timeline's length (blocks that run the whole session). */
   duration: number;
+  /** Where the position happens when it has several places (the floor face-sit: 'rug', 'kitchen'; stages/floorPlaces.ts). */
+  place?: string;
 }
 
 export interface Stage {
@@ -60,7 +62,7 @@ export interface Stage {
   /** Where he stands in free roam after the session, facing (degrees). */
   after: { x: number; z: number; yaw: number };
   /** Where each girl goes in free roam after it (an activity near the stage). */
-  afterActivity: 'tv' | 'phone' | 'bed_phone' | 'eat' | 'game_desk';
+  afterActivity: 'tv' | 'phone' | 'bed_phone' | 'eat' | 'game_desk' | 'cook';
 }
 
 export type StageBuilder = (input: StageInput) => Stage;

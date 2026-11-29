@@ -24,6 +24,8 @@ export interface SessionUi {
   gas: number;
   farts: number;
   pov: boolean;
+  /** POV is off and V refused (W6: she is Bare in the session). */
+  povOff?: boolean;
   passedOut: boolean;
   result: SessionResult | null;
   /** The girl whose turn it is (her name on the gas meter). */

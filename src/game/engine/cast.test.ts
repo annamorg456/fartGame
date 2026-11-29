@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GamePack } from './assets.ts';
-import { himParts, himSets, sophieParts } from './cast.ts';
+import { bareBaked, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { DEFAULT_LOOK } from '../core/save.ts';
 
 const part = (glb: string, cells: number[] = [], tinted = false) => ({ glb, hiddenCells: cells, tinted });
@@ -50,5 +50,20 @@ describe('the lean runtime\'s cast parts', () => {
     expect(p.skin).toBe('h/skin_f0_normal.glb');
     expect(p.clothes).toBe('h/clothes_normal_dressed.glb');
     expect(himSets({ ...DEFAULT_LOOK, body: 'skinny' })).toEqual({ roam: 'roam-him-skinny', cut: 'cut-skinny', session: 'session-skinny' });
+  });
+
+  it('the floor session\'s set where it happens (W6): the rug, the kitchen floor', () => {
+    expect(sessionSet({ ...DEFAULT_LOOK, body: 'fit' }, 'rug')).toBe('session-fit');
+    expect(sessionSet({ ...DEFAULT_LOOK, body: 'fit' }, 'kitchen')).toBe('session-kitchen-fit');
+    expect(sessionSet(DEFAULT_LOOK, 'attic')).toBe('session-normal');
+  });
+
+  it('her Bare outfit once it is baked (W6): Bare in a session, never in free roam', () => {
+    expect(bareBaked(PACK)).toBe(false);
+    const sophie = PACK.chars!.sophie!;
+    const baked: GamePack = { ...PACK, chars: { ...PACK.chars, sophie: { ...sophie, clothes: { ...sophie.clothes, bare: part('s/bare.glb', [6]) } } } };
+    expect(bareBaked(baked)).toBe(true);
+    expect(sophieParts(baked, 'bare', 'session').clothes).toBe('s/bare.glb');
+    expect(sophieParts(baked, 'bare', 'roam').clothes).toBe('s/underwear.glb');
   });
 });

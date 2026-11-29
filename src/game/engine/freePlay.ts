@@ -36,7 +36,12 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
   };
   switch (choice.scenario) {
     case 'facesit_floor':
-      void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] });
+      void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'living' });
+      break;
+    case 'facesit_kitchen':
+      // W6: the session where she is: she cooks, the floor face-sit on the kitchen floor (its lie-down cut scene first).
+      roam.sophie.place('cook', t, 180);
+      void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'kitchen' });
       break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);

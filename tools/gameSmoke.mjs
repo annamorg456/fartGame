@@ -8,6 +8,9 @@
 // game-runner/shots/LC/smoke/ (look at them); a page error or a
 // step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
 // (several minutes); later runs reuse Chrome's shader cache.
+// W6 (the lean runtime): "Yes, lie me down" after the stove Sniff plays the lie-down cut scene and the session on the
+// kitchen floor (shots s13b-s13e of the intro); then a session on the rug where she asks about going bare once his meter
+// passes 40, "Take them off", V refused (w01-w05).
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
@@ -45,7 +48,8 @@ const snap = async (name) => log('shot', await shot(page, OUT, name));
 /** A question inside a session (the escalation): the 'keep going' answer where there is one, else the first. */
 const answerQuestion = () => page.evaluate(() => {
   const d = window.passOut.game.get().dialog;
-  if (!d) return null;
+  // W6: after his answer her reply shows in the box (no choices) while the session is still between beats.
+  if (!d || !d.choices?.length) return null;
   const keep = d.choices.find((c) => ['no', 'keep', 'bed'].includes(c.id)) ?? d.choices[0];
   window.passOut.game.set({ dialog: null });
   d.onPick(keep.id);
@@ -156,6 +160,16 @@ try {
 
   await step('the session', async () => {
     await page.click('[data-testid="choice-yes"]');
+    if (LEAN) {
+      // W6: the lie-down cut scene first, where they are (the Sniff was at the stove: the kitchen floor): her line, he
+      // lies down, she steps over his head, his eyes as she sits, seated.
+      await waitFor('the lie-down cut scene', () => ['cutscene', 'session'].includes(window.passOut.state().phase), undefined, 60_000);
+      for (const [t, name] of [[1.0, 's13b-intro-line'], [3.9, 's13c-intro-lying'], [5.4, 's13d-intro-pov'], [7.6, 's13e-intro-seated']]) {
+        await waitFor(`the intro at ${t} s`, (x) => window.passOut.playback.get().time >= x || window.passOut.state().phase !== 'cutscene', t, 60_000);
+        if ((await state()).phase !== 'cutscene') break;
+        await snap(name);
+      }
+    }
     await waitFor('the session', () => window.passOut.state().phase === 'session', undefined, 60_000);
     await waitLoaded(page, { quietMs: 1500 });
     await snap('s14-session-start');
@@ -168,7 +182,9 @@ try {
       const phase = await page.evaluate(() => window.passOut.state().phase);
       if (phase !== 'session' || ui.phase === 'faint' || ui.phase === 'done') break;
       if (ui.phase === 'ask') {
-        log('question:', await answerQuestion());
+        const answered = await answerQuestion();
+        if (answered) log('question:', answered);
+        else await sleep(200);
         continue;
       }
       if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.035) {
@@ -244,6 +260,40 @@ try {
     });
   }
 
+  // --- W6: going bare on the rug (the lean runtime): her question once his meter passes 40, "Take them off", POV refused
+  if (LEAN) {
+    await step('going bare on the rug', async () => {
+      await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, meter: 39.8, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90 } } })));
+      await page.evaluate(() => window.passOut.sessionNow({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'living' }));
+      await waitFor('the rug session', () => window.passOut.state().phase === 'session', undefined, 120_000);
+      await waitFor('the bar', () => window.passOut.session().phase === 'aim', undefined, 60_000);
+      await snap('w01-rug-session');
+      await page.evaluate(() => window.passOut.input.press('Space'));
+      await waitFor('her question', () => window.passOut.session().phase === 'ask' && !!window.passOut.state().dialog, undefined, 60_000);
+      await sleep(1500);
+      await snap('w02-bare-question');
+      log('question:', await page.evaluate(() => {
+        const d = window.passOut.game.get().dialog;
+        window.passOut.game.set({ dialog: null });
+        d.onPick('off');
+        return `${d.text} -> ${d.choices.find((c) => c.id === 'off')?.label}`;
+      }));
+      await waitFor('the bar again', () => window.passOut.session().phase === 'aim', undefined, 60_000);
+      await page.evaluate(() => window.passOut.input.press('KeyV'));
+      await sleep(600);
+      const ui = await page.evaluate(() => window.passOut.session());
+      if (ui.pov || !ui.povOff) throw new Error(`POV was not off while she is bare (pov ${ui.pov}, povOff ${ui.povOff})`);
+      await snap('w03-bare-pov-refused');
+      await page.evaluate(() => window.passOut.input.press('Space'));
+      await sleep(3000);
+      await snap('w04-bare-beat');
+      await page.evaluate(() => window.passOut.endSessionNow());
+      await waitFor('free roam after the rug', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+      await sleep(1500);
+      await snap('w05-roam-after');
+    });
+  }
+
   // --- Lane LB: more girls, more positions, the night (the studio runtime; the lean one has them from E2) ------------
   if (!LEAN) {
   /** Presses the bar near its middle `n` times (each after the bar comes back), with a shot of the first beat. */
@@ -253,8 +303,11 @@ try {
     while (presses < n && Date.now() < deadline) {
       const ui = await page.evaluate(() => window.passOut.session());
       if (ui.phase === 'faint' || ui.phase === 'done') break;
-      if (ui.phase === 'ask') log('question:', await answerQuestion());
-      else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+      if (ui.phase === 'ask') {
+        const answered = await answerQuestion();
+        if (answered) log('question:', answered);
+        else await sleep(200);
+      } else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
         await page.evaluate(() => window.passOut.input.press('Space'));
         presses++;
         if (presses === 1) {

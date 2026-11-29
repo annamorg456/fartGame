@@ -15,6 +15,7 @@ import { ResultCard } from '../ui/ResultCard.tsx';
 import { SessionHud } from '../ui/SessionHud.tsx';
 import { Title } from '../ui/Title.tsx';
 import { LeanPause } from '../ui/menus/LeanPause.tsx';
+import { Toast } from '../ui/Toast.tsx';
 import { TutorialAsk } from '../ui/TutorialCards.tsx';
 import { TutorialCoach } from '../ui/TutorialCoach.tsx';
 import { closeFreePlay, leaveToTitle, openFreePlay, useFreePlayUi } from '../world/freePlayUi.ts';
@@ -145,6 +146,7 @@ export function LeanApp() {
       {phase === 'roam' && <Hud />}
       {phase === 'roam' && <FridgeMenu onTake={takeFood} />}
       {(phase === 'session' || phase === 'result') && <SessionHud />}
+      {(phase === 'session' || phase === 'cutscene') && <Toast />}
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
       {picking && (phase === 'title' || phase === 'roam') && <FreePlay onStart={(c) => void startFreePlay(c)} onBack={closeFreePlay} />}

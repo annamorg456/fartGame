@@ -1,7 +1,11 @@
+// The lean floor session's faint (engine/session.ts): a faint with no tap-out beat on air (a run's follow-up predicted
+// it, or the meter got there between beats) still freezes on PASSED OUT and ends in the card. Before, the faint frame
+// waited for a faint cut the beat on air did not have, and the lean smoke check hung there. A fake scene player keeps
+// it to the session's own rules (no world, no clips posed).
 import type { AnimationClip } from 'three';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { newSave, DEFAULT_LOOK } from '../core/save.ts';
-import { input } from '../world/input.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_LOOK, newSave } from '../core/save.ts';
+import type { SessionResult } from '../core/session.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import type { ClipMeta } from './assets.ts';
@@ -9,74 +13,118 @@ import type { ClipSet } from './clips.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
 
-/** The scene player as the session uses it: the part, its time, done, paused (no three, no characters). */
+/** The scene player's clock and parts without a world. */
 class FakePlayer {
   part: ScenePart | null = null;
   t = 0;
   paused = false;
   pov = false;
-  readonly played: string[] = [];
+  kind = 'puff';
+  run = 1;
+  readonly played: Array<{ name: string; from: number }> = [];
+
+  play(part: ScenePart, o: { from?: number; kind?: string; run?: number } = {}): void {
+    this.part = part;
+    this.t = o.from ?? 0;
+    this.paused = false;
+    this.kind = o.kind ?? this.kind;
+    this.run = o.run ?? 1;
+    this.played.push({ name: part.name, from: this.t });
+  }
 
   get done(): boolean {
     return !!this.part && this.t >= this.part.meta.duration - 1e-3;
   }
 
-  play(part: ScenePart, o: { from?: number } = {}): void {
-    this.part = part;
-    this.t = o.from ?? 0;
-    this.paused = false;
-    this.played.push(part.name);
-  }
-
-  extraFart(): void {
-    // A run's follow-up: a sound and a cloud in the real player.
-  }
-
   update(dt: number): void {
     if (this.part && !this.paused) this.t = Math.min(this.part.meta.duration, this.t + dt);
   }
+
+  extraFart(): void {
+    // The fake player plays no clouds or sounds.
+  }
 }
 
-/** A beat library like the baked one: the setup loop and six beats, the last (tap-out) with its faint cut and smirk. */
-function library(): ClipSet {
-  const clips = new Map<string, AnimationClip>();
-  const meta: Record<string, ClipMeta> = {};
-  const add = (name: string, m: ClipMeta): void => {
-    for (const who of ['him', 'her', 'camera']) clips.set(`${name}/${who}`, { name: `${name}/${who}` } as AnimationClip);
-    meta[`${name}/him`] = m;
-  };
-  add('setup', { duration: 3 });
-  for (let i = 0; i < 5; i++) add(`beat${i}`, { duration: 6, fartAt: 1.5, reachAt: 2.6 });
-  add('beat5', { duration: 9, fartAt: 1.5, reachAt: 2.6, faintCutAt: 4, smirkAt: 6.5 } as ClipMeta);
-  return { name: 'session-test', clips, meta };
+const PARTS = ['setup', 'beat0', 'beat1', 'beat2', 'beat3', 'beat4', 'beat5'];
+const clip = { name: 'fake', duration: 12 } as AnimationClip;
+const metaOf = (name: string): ClipMeta => (name === 'setup' ? { duration: 6 }
+  : name === 'beat5' ? { duration: 12, fartAt: 1.5, reachAt: 2.9, faintCutAt: 4.3, smirkAt: 8.1 } : { duration: 10, fartAt: 1.5, reachAt: 2.9 });
+const SET: ClipSet = {
+  name: 'session-test',
+  clips: new Map(PARTS.flatMap((p) => ['him', 'her', 'camera'].map((k) => [`${p}/${k}`, clip] as const))),
+  meta: Object.fromEntries(PARTS.map((p) => [`${p}/him`, metaOf(p)])),
+};
+const partOf = (name: string): ScenePart => ({ name, him: clip, her: clip, camera: clip, pov: null, meta: metaOf(name) });
+
+/** The session's state the smoke check reached (test access to its private fields). */
+interface Inside {
+  phase: string;
+  faintPredicted: boolean;
+  faintBeat: boolean;
+  meter: { meter: number };
+  /** The session clock when the beat on air started (hit() sets it). */
+  beatAt: number;
 }
 
-beforeEach(() => {
-  const save = newSave({ him: DEFAULT_LOOK, tolerance: 'glass', dress: 'dressed', seed: 1 });
-  game.set({ phase: 'session', paused: false, save: { ...save, meter: 75, girls: { ...save.girls, sophie: { ...save.girls.sophie, gas: 100 } } } });
-  useSessionUi.setState({ result: null, passedOut: false, lastHit: null });
-  input.endFrame();
+afterEach(() => {
+  game.set({ save: null });
+  useSessionUi.setState({ result: null, passedOut: false });
 });
 
-describe('the lean session\'s faint', () => {
-  it('a run\'s follow-up that finishes him plays the tap-out beat, and the faint comes (no freeze at 100)', () => {
+describe('the lean floor session', () => {
+  it('faints into PASSED OUT and the card when the beat on air has no faint cut', () => {
+    game.set({ save: newSave({ him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed', seed: 3 }) });
     const player = new FakePlayer();
-    const run = new LeanSessionRun(player as unknown as ScenePlayer, library(), { situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] }, {}, 11);
+    const run = new LeanSessionRun(player as unknown as ScenePlayer, SET, { situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] }, {}, 3);
+    let result: SessionResult | null = null;
+    run.onDone = (r) => {
+      result = r;
+    };
     run.start();
-    const pressedIn: string[] = [];
-    const dt = 1 / 30;
-    for (let i = 0; i < 30 * 90 && !useSessionUi.getState().result; i++) {
-      const ui = useSessionUi.getState();
-      // DEADLY on the bar (from 75 at Glass nose: 93, under 100), then DEADLY on its quick second bar (over 100).
-      if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.015 && pressedIn.length < 2) {
-        input.press('Space');
-        pressedIn.push(ui.phase);
-      }
-      run.frame(dt);
+    // A run's follow-up predicted the faint: a beat with no faint cut on air, the meter at 100.
+    player.play(partOf('beat2'));
+    const inside = run as unknown as Inside;
+    inside.phase = 'playing';
+    inside.beatAt = 0;
+    inside.faintPredicted = true;
+    inside.faintBeat = false;
+    inside.meter = { ...inside.meter, meter: 100 };
+    let passedOut = false;
+    for (let i = 0; i < 60 * 20 && !result; i++) {
+      run.frame(1 / 60);
+      if (useSessionUi.getState().passedOut) passedOut = true;
     }
-    expect(pressedIn).toEqual(['aim', 'run']);
-    expect(player.played).toContain('beat5');
-    expect(useSessionUi.getState().result?.outcome).toBe('fainted');
-    expect(useSessionUi.getState().result?.record.farts).toBe(2);
+    // The tap-out beat joined just before its faint cut, the frame froze on PASSED OUT, then the card.
+    const tap = player.played.find((p) => p.name === 'beat5');
+    expect(tap?.from).toBeCloseTo(3.9, 5);
+    expect(passedOut).toBe(true);
+    expect(result).not.toBeNull();
+    expect(result!.outcome).toBe('fainted');
+  });
+
+  it('keeps the tap-out beat on air when the faint comes through it', () => {
+    game.set({ save: newSave({ him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed', seed: 4 }) });
+    const player = new FakePlayer();
+    const run = new LeanSessionRun(player as unknown as ScenePlayer, SET, { situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] }, {}, 4);
+    let result: SessionResult | null = null;
+    run.onDone = (r) => {
+      result = r;
+    };
+    run.start();
+    player.play(partOf('beat5'), { from: 1.0 });
+    const inside = run as unknown as Inside;
+    inside.phase = 'playing';
+    inside.beatAt = 0;
+    inside.faintPredicted = true;
+    inside.faintBeat = true;
+    let passedOut = false;
+    for (let i = 0; i < 60 * 20 && !result; i++) {
+      run.frame(1 / 60);
+      if (useSessionUi.getState().passedOut) passedOut = true;
+    }
+    // No second start of the tap-out beat: it played on from 1 s to its faint cut.
+    expect(player.played.filter((p) => p.name === 'beat5')).toHaveLength(1);
+    expect(passedOut).toBe(true);
+    expect(result!.outcome).toBe('fainted');
   });
 });

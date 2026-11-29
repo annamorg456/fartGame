@@ -2,9 +2,12 @@
 // free roam (the house and Sophie loaded behind the title, him from the creator's parts, every program warmed behind the
 // loading screen), the Sniff cut scene (the baked staging of her activity, his answer by his meter, then "want more?"),
 // the floor face-sit session and back to free roam. The same store, phases and screens as the studio runtime.
+// W6: the session happens where they are (a Sniff at the stove or the fridge: the kitchen floor; at the couch: the rug;
+// SessionRequest.room picks the place), opens with the lie-down cut scene (sessionIntro.ts), may turn Bare
+// (bareQuestion.ts), and free roam picks up at the place's after spot.
 import { Vector3 } from 'three';
-import type { SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
-import type { Stage } from '../core/dress.ts';
+import type { ActivityId, RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
+import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
@@ -15,12 +18,16 @@ import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { loadPack } from './assets.ts';
 import { preloadSounds } from './audio.ts';
-import { himParts, himSets, sophieParts } from './cast.ts';
+import { floorPlaceOfRoom } from '../scene/stages/floorPlaces.ts';
+import { preloadBare } from './bareQuestion.ts';
+import { bareBaked, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
+import { hasIntro, SessionIntro } from './sessionIntro.ts';
+import { STAGED } from './sophie.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
@@ -28,9 +35,12 @@ let player: ScenePlayer | null = null;
 let run: LeanSessionRun | null = null;
 let hook: FrameHook | null = null;
 let himKey = '';
-let cut: { endAt: { x: number; z: number; yaw: number } } | null = null;
+let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
+/** Where free roam picks up after the session (the place's after spot, her activity). */
+const RUG_AFTER = { at: { x: -4.3, z: 2.55, yaw: 180 }, activity: 'tv' as const };
+let sessionAfter: { at: { x: number; z: number; yaw: number }; activity: 'tv' | 'cook' | 'fridge' | 'phone' } = RUG_AFTER;
 let warmed = false;
 
 function setHook(fn: FrameHook | null): void {
@@ -201,6 +211,9 @@ export async function startSniff(): Promise<void> {
     const stoodAtCouch = roam.lastFart.stood && STAGING[roam.lastFart.activity] === 'couch' && set.clips.has('couch_up.enjoy/him');
     const staging = stoodAtCouch ? 'couch_up' : (STAGING[roam.lastFart.activity] ?? 'stove');
     const part = partOf(set, `${staging}.${enjoy ? 'enjoy' : 'cough'}`);
+    const room: RoomId = staging === 'stove' || staging === 'fridge' ? 'kitchen' : 'living';
+    // "Want more?" may start the session where they are: its set loads while the cut scene plays.
+    void clipSet(sessionSet(save.him, floorPlaceOfRoom(room))).catch(() => undefined);
     roam.active = false;
     player = new ScenePlayer(w, w.him!, w.sophie!);
     w.him!.setVisible(true);
@@ -208,7 +221,7 @@ export async function startSniff(): Promise<void> {
     w.him!.clearFaces();
     w.sophie!.clearFaces();
     player.play(part, { silentFarts: true });
-    cut = { endAt: (part.meta.endAt as { x: number; z: number; yaw: number } | undefined) ?? { x: roam.player.x, z: roam.player.z, yaw: 0 } };
+    cut = { endAt: (part.meta.endAt as { x: number; z: number; yaw: number } | undefined) ?? { x: roam.player.x, z: roam.player.z, yaw: 0 }, room };
     game.set({ phase: 'cutscene', prompt: null });
     setHook((dt) => {
       if (!player) return;
@@ -223,6 +236,7 @@ export async function startSniff(): Promise<void> {
 
 function afterSniff(): void {
   const endAt = cut?.endAt ?? { x: -3.3, z: 1.7, yaw: 0 };
+  const room = cut?.room ?? 'living';
   cut = null;
   setHook(null);
   game.patchSave((s) => ({
@@ -242,7 +256,7 @@ function afterSniff(): void {
       text: lineFor('want_more', 'sophie', 'Mm. You liked that. Want more?'),
       choices: [{ id: 'yes', label: 'Yes. Lie me down.' }, { id: 'no', label: 'Not now.' }],
       onPick: (id) => {
-        if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] });
+        if (id === 'yes') void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room });
         else resumeRoam(endAt);
       },
     },
@@ -251,7 +265,25 @@ function afterSniff(): void {
 
 // ---- The session -----------------------------------------------------------------------------------------------
 
-/** The floor face-sit on its baked stage (E1); resolves when the card is closed. */
+/** The floor face-sit's clips where it happens; a place not baked yet falls back to the rug's (E1's set). */
+async function sessionClips(save: { him: SaveState['him'] }, place: string): Promise<ClipSet> {
+  try {
+    return await clipSet(sessionSet(save.him, place));
+  } catch (error) {
+    if (place === 'rug') throw error;
+    console.warn(`no ${place} session set, the rug's instead`, error);
+    return clipSet(himSets(save.him).session);
+  }
+}
+
+/** Her activity after the session (one the lean free roam stages), from the set's place. */
+const afterActivity = (a: unknown): 'tv' | 'cook' | 'fridge' | 'phone' =>
+  (typeof a === 'string' && STAGED.includes(a as ActivityId) ? a : 'tv') as 'tv' | 'cook' | 'fridge' | 'phone';
+
+/**
+ * The floor face-sit on its baked stage where it happens (E1; W6: SessionRequest.room picks the rug or the kitchen
+ * floor), opened by the lie-down cut scene; resolves when the card is closed.
+ */
 export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Promise<SessionOutcome> {
   return new Promise((resolve) => {
     void (async () => {
@@ -265,22 +297,44 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         roam.active = false;
         const pack = await loadPack();
         const [set] = await Promise.all([
-          clipSet(himSets(save.him).session), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          sessionClips(save, floorPlaceOfRoom(req.room)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
+        const setup = set.meta['setup/him'];
+        const after = setup?.after as { x: number; z: number; yaw: number } | undefined;
+        sessionAfter = after ? { at: after, activity: afterActivity(setup?.afterActivity) } : RUG_AFTER;
         w.house!.setMovable(false);
         w.him!.setVisible(true);
         w.sophie!.setVisible(true);
         w.him!.clearFaces();
         w.sophie!.clearFaces();
         player = new ScenePlayer(w, w.him!, w.sophie!);
-        run = new LeanSessionRun(player, set, { ...req, position: 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
+        // Going bare (W6): her Bare outfit and this set's Bare camera coverage baked.
+        const canBare = bareBaked(pack) && (setup?.bare === 'same' || setup?.bare === 'own');
+        if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
+        const live = new LeanSessionRun(player, set, { ...req, position: 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
+        run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
-        useSessionUi.setState({ result: null, passedOut: false, lastHit: null });
-        run.onDone = () => game.set({ phase: 'result' });
-        game.set({ phase: 'session', prompt: null, dialog: null });
-        run.start();
-        setHook((dt) => run?.frame(dt));
+        useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false });
+        live.onDone = () => game.set({ phase: 'result' });
+        const begin = (): void => {
+          if (run !== live) return;
+          game.set({ phase: 'session', prompt: null });
+          live.start();
+          setHook((dt) => run?.frame(dt));
+        };
+        if (!hasIntro(set)) {
+          game.set({ dialog: null });
+          begin();
+          return;
+        }
+        // The lie-down cut scene first (W6 §3): his eyes from its mark unless she is Bare.
+        const intro = new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'));
+        game.set({ phase: 'cutscene', prompt: null, dialog: null });
+        intro.start();
+        setHook((dt) => {
+          if (intro.frame(dt)) begin();
+        });
       } catch (error) {
         fail(error);
         resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
@@ -289,12 +343,12 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
   });
 }
 
-/** The card's Continue (or a dropped session): back to free roam beside the rug, Sophie on the couch. */
+/** The card's Continue (or a dropped session): back to free roam at the place's after spot, her outfit back. */
 export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
-  useSessionUi.setState({ result: null, passedOut: false });
+  useSessionUi.setState({ result: null, passedOut: false, povOff: false });
   void (async () => {
     const w = leanWorld();
     const save = game.get().save;
@@ -302,7 +356,7 @@ export function endSession(): void {
       const pack = await loadPack();
       await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
     }
-    resumeRoam({ x: -4.3, z: 2.55, yaw: 180 }, 'tv');
+    resumeRoam(sessionAfter.at, sessionAfter.activity);
     const done = sessionDone;
     sessionDone = null;
     done?.({

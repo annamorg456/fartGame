@@ -1,6 +1,6 @@
 // The player's settings that reach into the running world (lane LA's settings screen, wired at the merge): mouse
-// sensitivity and invert Y for the camera, Auto timing for the bar, and the smell clinic's training (extra meter points
-// before a faint). The settings and the story's progress push them here (ui/logic/runtime.ts); the world reads them
+// sensitivity and invert Y for the camera, Auto timing for the bar, the smell clinic's training (extra meter points
+// before a faint) and whether she asks about going bare in a session (core/bareAsk.ts). The settings and the story's progress push them here (ui/logic/runtime.ts); the world reads them
 // each frame. Plain module state, no React.
 
 export interface PlaySettings {
@@ -13,9 +13,11 @@ export interface PlaySettings {
   training: number;
   /** The house's light (the lean runtime reads it when the house loads). */
   lighting: 'night' | 'day';
+  /** In a session she asks whether her underwear comes off (the setting "Ask about going bare"; on by default). */
+  askBare: boolean;
 }
 
-let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'night' };
+let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'night', askBare: true };
 
 export const playSettings = (): PlaySettings => current;
 

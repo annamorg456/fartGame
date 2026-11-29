@@ -15,6 +15,8 @@
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
 //   --scenes roam,upstairs,cutscene,session   which scenes to measure (default all; upstairs: the lean runtime only)
+//   --session-room kitchen|living    where the floor face-sit happens (W6: default the kitchen floor; the session opens
+//                  with the lie-down cut scene, measured as its own scene 'intro')
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
 //   --out FILE             the report (default docs/perf/game-perf-<engine>.json)
 /* global window, requestAnimationFrame */
@@ -37,6 +39,7 @@ const option = (name, fallback) => {
 };
 const ENGINE = option('engine', 'lean');
 const SCENES = option('scenes', 'roam,upstairs,cutscene,session').split(',');
+const SESSION_ROOM = option('session-room', 'kitchen');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
 const PORT = Number(process.env.GAME_PORT) || 5190;
@@ -155,6 +158,14 @@ async function launch(profile) {
     channel: 'chrome', headless: true, viewport: { width: WIDTH, height: HEIGHT },
     args: [`--use-angle=${process.env.PASS_OUT_ANGLE ?? 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
+  });
+  // The adults-only gate (src/game/ageGate.ts) confirmed, as a player confirms it once (else it covers New game).
+  await ctx.addInitScript(() => {
+    try {
+      window.localStorage.setItem('passOut.adultConfirmed.v1', 'yes');
+    } catch {
+      // Storage blocked: the gate shows.
+    }
   });
   // A busy page can keep a persistent context's Chrome alive after close(): stop whatever still runs on this profile.
   const close = ctx.close.bind(ctx);
@@ -287,11 +298,17 @@ async function coldRun(report) {
       await waitQuiet(page, TIMEOUT_MIN * 60_000, 1500);
     }
     if (SCENES.includes('session')) {
-      await page.evaluate(() => {
+      await page.evaluate((room) => {
         window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90, mood: 80 } } }));
         window.passOut.autoBar(true);
-        window.passOut.sessionNow({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'] });
-      });
+        window.passOut.sessionNow({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room });
+      }, SESSION_ROOM);
+      // W6: the lie-down cut scene opens the session (its own scene), then the session.
+      await waitFor(page, 'the lie-down cut scene or the session', () => ['cutscene', 'session'].includes(window.passOut.state().phase), undefined, TIMEOUT_MIN * 60_000);
+      if ((await state(page)).phase === 'cutscene') {
+        await waitQuiet(page, TIMEOUT_MIN * 60_000, 500);
+        report.scenes.intro = await measureScene(page, 'the lie-down cut scene', 4000);
+      }
       await waitFor(page, 'the session', () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
       await waitQuiet(page, TIMEOUT_MIN * 60_000, 800);
       report.scenes.session = await measureScene(page, 'the floor face-sit session', 12000);

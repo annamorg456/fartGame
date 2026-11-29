@@ -6,7 +6,7 @@
 import type { DressLevel, ToleranceId } from './types.ts';
 
 export type ScenarioId =
-  | 'facesit_floor' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'sniff_fridge' | 'roam_loaded'
+  | 'facesit_floor' | 'facesit_kitchen' | 'talk_storm' | 'sniff_couch' | 'sniff_stove' | 'sniff_fridge' | 'roam_loaded'
   | 'couch_sit' | 'bed_facesit' | 'dutch_oven' | 'fart_box' | 'seat_box' | 'dinner_chair' | 'hide_seek' | 'board_game'
   | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls';
 
@@ -23,6 +23,7 @@ export interface Scenario {
 
 export const SCENARIOS: readonly Scenario[] = [
   { id: 'facesit_floor', group: 'Sessions', title: 'Face-sit on the floor', detail: 'Sophie sits on your face on the living room rug. The bar, until you pass out.', ready: true },
+  { id: 'facesit_kitchen', group: 'Sessions', title: 'Face-sit on the kitchen floor', detail: 'Right where she cooks: you lie down on the kitchen floor and she sits on your face.', ready: true },
   { id: 'couch_sit', group: 'Sessions', title: 'Real sit on the couch', detail: 'Your head on the couch, her full weight on it.', ready: false },
   { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: false },
   { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: false },
