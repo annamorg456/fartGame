@@ -144,6 +144,13 @@ export async function w5Steps(h) {
       window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 80 } } }));
       window.passOut.girlPlace('sophie', 'tv');
     });
+    // Once a game day: an earlier step of this run may have had it by its own chance (1 in 40 a game minute from 11:00).
+    log('hide and seek offered earlier in this run (game day):', await page.evaluate(async () => {
+      const m = await import('/src/game/engine/offers.ts');
+      const was = m.hideOfferDay();
+      m.forgetHideOffer();
+      return was;
+    }));
     await chances({ boxIdea: 0, hidePerMinute: 1 });
     try {
       await waitFor('her hide and seek offer', () => /hide/i.test(window.passOut.game.get().dialog?.text ?? '') && (window.passOut.game.get().dialog?.choices?.length ?? 0) > 0, undefined, 60_000);

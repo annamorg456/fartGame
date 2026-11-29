@@ -54,6 +54,8 @@ export class LeanSophie {
   private wanted: ActivityId | null = null;
   /** Seconds she has waited for him to clear her way. */
   private blocked = 0;
+  /** Seconds left of walking on past him (held up too long). */
+  private passing = 0;
   /** Held in place (a talk with him is open, or his Sniff prompt is up): her activity does not end, she stays up. */
   held = false;
   /** The last clip made by heldClip (its cached action is dropped when the next one is made). */
@@ -150,6 +152,21 @@ export class LeanSophie {
     this.c.play(this.clip('eat'), { fade: 0.3 });
   }
 
+  /** A waypoint beside him (the clearer side), then the rest of her way. */
+  private stepRound(nav: NavGrid | null, him: { x: number; z: number }): void {
+    const goal = this.path[this.path.length - 1];
+    if (!goal) return;
+    const len = Math.hypot(this.x - him.x, this.z - him.z) || 1;
+    const ax = (this.x - him.x) / len;
+    const az = (this.z - him.z) / len;
+    for (const s of [1, -1]) {
+      const p = { x: him.x - az * s * 0.85 + ax * 0.2, z: him.z + ax * s * 0.85 + az * 0.2 };
+      if (nav && !nav.walkable(p.x, p.z)) continue;
+      this.path = [p, ...(nav?.findPath(p, goal) ?? []), goal];
+      return;
+    }
+  }
+
   /** One frame (free roam): the clock (game minutes), walking, arriving. */
   tick(dt: number, time: number, nav: NavGrid | null, him: { x: number; z: number }): void {
     switch (this.mode) {
@@ -235,19 +252,19 @@ export class LeanSophie {
         const dx = next.x - this.x;
         const dz = next.z - this.z;
         const d = Math.hypot(dx, dz);
-        // He is in the way: she waits, then steps round him (a waypoint to the side away from him), and after 3 s
-        // walks on (a game never sticks on it).
-        if (this.blocked < 3 && Math.hypot(him.x - (this.x + (dx / (d || 1)) * 0.3), him.z - (this.z + (dz / (d || 1)) * 0.3)) < 0.45) {
+        // He is in the way: she waits a second, steps round him (as the other girls: girlWalk.ts), and held up for 3 s
+        // she walks on past him for a moment (her timer used to reset at each step: she crept 2 cm every 3 s and, as long
+        // as he stood there, never arrived).
+        this.passing = Math.max(0, this.passing - dt);
+        if (this.passing === 0 && Math.hypot(him.x - (this.x + (dx / (d || 1)) * 0.3), him.z - (this.z + (dz / (d || 1)) * 0.3)) < 0.45) {
           this.blocked += dt;
-          if (this.blocked > 1 && this.blocked - dt <= 1) {
-            const side = (dx * (him.z - this.z) - dz * (him.x - this.x)) > 0 ? -1 : 1;
-            const px = this.x + (-dz / (d || 1)) * 0.55 * side;
-            const pz = this.z + (dx / (d || 1)) * 0.55 * side;
-            if (!nav || nav.walkable(px, pz)) this.path.unshift({ x: px, z: pz });
-          }
+          if (this.blocked >= 3) {
+            this.blocked = 0;
+            this.passing = 1.5;
+          } else if (this.blocked > 1 && this.blocked - dt <= 1) this.stepRound(nav, him);
           break;
         }
-        this.blocked = 0;
+        if (this.passing === 0) this.blocked = Math.max(0, this.blocked - dt * 0.5);
         const want = Math.atan2(dx, dz);
         const turn = turnDelta(this.yaw, want);
         // Sharp corners are turned on the spot (no sliding feet).

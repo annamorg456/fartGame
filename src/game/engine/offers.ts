@@ -72,6 +72,12 @@ let installed = false;
 let offeredDay: number | null = null;
 let carry = 0;
 
+/** The smoke check: whether hide and seek was already offered today (once a game day), and a fresh day for its own step. */
+export const hideOfferDay = (): number | null => offeredDay;
+export function forgetHideOffer(): void {
+  offeredDay = null;
+}
+
 /** Hide and seek in free roam (installed once: a frame hook on the world that only acts while free roam is quiet). */
 export function installRoamOffers(w: LeanWorld, o: { roam: () => LeanRoam | null; start: (req: SessionRequest) => void }): void {
   if (installed) return;
