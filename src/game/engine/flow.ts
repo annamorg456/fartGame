@@ -24,7 +24,7 @@ import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
-import { leanPosition, placeOf, positionSet, RUG_PLACE, type SessionPlace } from './positions/index.ts';
+import { bakedChanges, leanPosition, placeOf, positionSet, RUG_PLACE, type SessionPlace } from './positions/index.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
 import { type FrameHook, leanWorld } from './world.ts';
 
@@ -36,8 +36,9 @@ let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number } } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
-/** Where free roam picks up after the session, and the baked pieces it hid (W3). */
+/** Where free roam picks up after the session, and what it changed in the baked house (W3). */
 let sessionPlace: SessionPlace = RUG_PLACE;
+let sessionBaked: ReturnType<typeof bakedChanges> = { hide: [], lift: [] };
 let offersOn = false;
 let warmed = false;
 
@@ -284,8 +285,10 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
           clipSet(positionSet(req.position, save.him) ?? himSets(save.him).session), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
         sessionPlace = placeOf(set);
+        sessionBaked = bakedChanges(req.position);
         w.house!.setMovable(false);
-        for (const m of sessionPlace.hide) w.house!.hideBaked(m, true);
+        for (const m of sessionBaked.hide) w.house!.hideBaked(m, true);
+        for (const m of sessionBaked.lift) w.house!.liftBaked(m, true);
         w.him!.setVisible(true);
         w.sophie!.setVisible(true);
         w.him!.clearFaces();
@@ -321,7 +324,9 @@ export function endSession(): void {
       await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
     }
     const place = sessionPlace;
-    for (const m of place.hide) w?.house?.hideBaked(m, false);
+    for (const m of sessionBaked.hide) w?.house?.hideBaked(m, false);
+    for (const m of sessionBaked.lift) w?.house?.liftBaked(m, false);
+    sessionBaked = { hide: [], lift: [] };
     resumeRoam(place.at, place.activity);
     const done = sessionDone;
     sessionDone = null;

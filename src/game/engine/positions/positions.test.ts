@@ -12,7 +12,7 @@ import type { ClipMeta } from '../assets.ts';
 import type { ClipSet } from '../clips.ts';
 import type { ScenePart, ScenePlayer } from '../scenePlayer.ts';
 import { LeanSessionRun } from '../session.ts';
-import { leanPosition, placeOf, POSITIONS, positionSet, RUG_PLACE } from './index.ts';
+import { bakedChanges, leanPosition, placeOf, POSITIONS, positionSet, RUG_PLACE } from './index.ts';
 
 /** A set with only its setup meta (what placeOf reads). */
 const setWith = (meta: ClipMeta | undefined): ClipSet => ({ name: 'test', clips: new Map(), meta: meta ? { 'setup/him': meta } : {} });
@@ -24,16 +24,18 @@ describe('the lean runtime\'s positions', () => {
     expect(positionSet('behind_chair', DEFAULT_LOOK)).toBe(`session-behind_chair-${DEFAULT_LOOK.body}`);
     expect(positionSet('floor_facesit', DEFAULT_LOOK)).toBeNull();
     expect(leanPosition('fart_box')).toBeNull();
+    // The couch hides its baked throw pillows and lifts their shadow on its fabric; the others change nothing.
+    expect(bakedChanges('couch_sit')).toEqual({ hide: ['living:throw_pillows_01'], lift: ['living:fabric'] });
+    expect(bakedChanges('behind_chair')).toEqual({ hide: [], lift: [] });
+    expect(bakedChanges('floor_facesit')).toEqual({ hide: [], lift: [] });
   });
 
   it('reads where free roam picks up from the set (the rug\'s when the set says nothing)', () => {
     expect(placeOf(setWith(undefined))).toEqual(RUG_PLACE);
     expect(placeOf(setWith({ duration: 2 }))).toEqual(RUG_PLACE);
-    expect(placeOf(setWith({ duration: 2, after: { x: -2.6, z: -1.7, yaw: 90 }, afterActivity: 'cook' }))).toEqual({ at: { x: -2.6, z: -1.7, yaw: 90 }, activity: 'cook', hide: [] });
-    // An activity the lean free roam does not stage sends her to the couch; the pieces to hide come along.
-    expect(placeOf(setWith({ duration: 2, after: { x: -3.6, z: 2.6, yaw: -90 }, afterActivity: 'eat', hide: ['living:throw_pillows_01', 3] }))).toEqual({
-      at: { x: -3.6, z: 2.6, yaw: -90 }, activity: 'tv', hide: ['living:throw_pillows_01'],
-    });
+    expect(placeOf(setWith({ duration: 2, after: { x: -2.6, z: -1.7, yaw: 90 }, afterActivity: 'cook' }))).toEqual({ at: { x: -2.6, z: -1.7, yaw: 90 }, activity: 'cook' });
+    // An activity the lean free roam does not stage sends her to the couch.
+    expect(placeOf(setWith({ duration: 2, after: { x: -3.6, z: 2.6, yaw: -90 }, afterActivity: 'eat' }))).toEqual({ at: { x: -3.6, z: 2.6, yaw: -90 }, activity: 'tv' });
   });
 });
 

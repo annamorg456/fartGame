@@ -73,8 +73,8 @@ export function tableLenses(): Record<'wide' | 'face' | 'profileL' | 'profileTig
     wide: { name: 'The dinner · wide', eye: P(-1.65, 1.6, 1.23), target: P(-0.35, 0.6, -0.02), mm: 20, sees: [...both, 'hisFeet'] },
     face: { name: 'His face at her seat', eye: P(-0.55, 0.75, 0.73), target: P(-0.25, 0.5, -0.1), mm: 32, sees: ['hisFace', 'herBottom'] },
     profileL: { name: 'His side profile', eye: P(-0.4, 0.55, 0.78), target: P(-0.25, 0.5, -0.1), mm: 45, sees: ['hisFace', 'herBottom'] },
-    profileTight: { name: 'His side profile, tight', eye: P(-0.35, 0.53, 0.55), target: P(-0.25, 0.5, -0.1), mm: 55, sees: ['hisFace', 'herBottom'] },
-    front: { name: 'Her at the table, over it', eye: P(0.05, 1.5, -0.67), target: P(-0.15, 0.75, -0.1), mm: 30, sees: ['herHead', 'herBottom', 'hisFace'] },
+    profileTight: { name: 'His side profile, tight', eye: P(-0.38, 0.56, 0.72), target: P(-0.25, 0.52, -0.1), mm: 50, sees: ['hisFace', 'herBottom'] },
+    front: { name: 'Her at the table, over it', eye: P(-0.25, 1.5, -0.67), target: P(-0.2, 0.75, -0.1), mm: 30, sees: ['herHead', 'herBottom', 'hisFace'] },
     herFace: { name: 'Her face', eye: P(0.95, 1.22, -0.1), target: P(0, 1.18, -0.15), mm: 50, sees: ['herHead'] },
     feet: { name: 'His legs', eye: P(-0.95, 0.55, 0.98), target: P(-0.8, 0.25, -0.1), mm: 35, sees: ['hisBack', 'hisKnees', 'hisFeet'] },
     twoShot: { name: 'Side on, from the south-west', eye: P(-1.25, 0.95, 1.13), target: P(-0.2, 0.6, -0.08), mm: 26, sees: both },
@@ -83,8 +83,10 @@ export function tableLenses(): Record<'wide' | 'face' | 'profileL' | 'profileTig
   };
 }
 
-/** Where she sits for the Bare check (her hips on the chair, facing east). */
-export const TABLE_HER: Her = { at: fromChair(-0.11, 0.56, -0.13), facing: F, shoulderY: 1.05 };
+/** Where she sits for the Bare check (her hips on the chair, facing as she is turned). */
+export const TABLE_HER: Her = {
+  at: fromChair(-0.11, 0.56, -0.13), facing: [r3(Math.sin((HER_YAW * Math.PI) / 180)), 0, r3(Math.cos((HER_YAW * Math.PI) / 180))], shoulderY: 1.05,
+};
 
 function cameras(t: StageInput['t']): ShotSet {
   const l = tableLenses();

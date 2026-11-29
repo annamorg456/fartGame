@@ -16,6 +16,12 @@ export const POSITIONS: readonly LeanPosition[] = [
 
 export const leanPosition = (id: PositionId): LeanPosition | null => POSITIONS.find((p) => p.id === id) ?? null;
 
+/** What a position changes in the baked house while it plays (W3: LeanHouse.hideBaked, liftBaked). */
+export function bakedChanges(id: PositionId): { hide: readonly string[]; lift: readonly string[] } {
+  const p = leanPosition(id);
+  return { hide: p?.hide ?? [], lift: p?.lift ?? [] };
+}
+
 /** The clip set a position plays for his body (null: not in the registry, the floor face-sit's). */
 export function positionSet(id: PositionId, look: HisLook): string | null {
   const p = leanPosition(id);
@@ -24,15 +30,14 @@ export function positionSet(id: PositionId, look: HisLook): string | null {
 
 export type LeanActivity = 'tv' | 'cook' | 'fridge' | 'phone';
 
-/** Where free roam picks up after a session: his spot (degrees), her activity, the baked pieces it hid. */
+/** Where free roam picks up after a session: his spot (degrees), her activity. */
 export interface SessionPlace {
   at: { x: number; z: number; yaw: number };
   activity: LeanActivity;
-  hide: string[];
 }
 
 /** E1's floor face-sit on the rug: beside it, Sophie back on the couch. */
-export const RUG_PLACE: SessionPlace = { at: { x: -4.3, z: 2.55, yaw: 180 }, activity: 'tv', hide: [] };
+export const RUG_PLACE: SessionPlace = { at: { x: -4.3, z: 2.55, yaw: 180 }, activity: 'tv' };
 
 const ACTIVITIES: readonly LeanActivity[] = ['tv', 'cook', 'fridge', 'phone'];
 
@@ -42,6 +47,5 @@ export function placeOf(set: ClipSet): SessionPlace {
   const after = meta?.after as { x: number; z: number; yaw: number } | undefined;
   if (!after) return RUG_PLACE;
   const activity = ACTIVITIES.includes(meta?.afterActivity as LeanActivity) ? (meta!.afterActivity as LeanActivity) : 'tv';
-  const hide = Array.isArray(meta?.hide) ? (meta!.hide as unknown[]).filter((h): h is string => typeof h === 'string') : [];
-  return { at: { x: after.x, z: after.z, yaw: after.yaw }, activity, hide };
+  return { at: { x: after.x, z: after.z, yaw: after.yaw }, activity };
 }
