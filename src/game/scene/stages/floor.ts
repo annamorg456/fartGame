@@ -13,7 +13,7 @@ import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import type { HisLook } from '../../core/types.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { type FloorPlace, floorPlace, FLOOR_PLACES, herYawOf, placeAt, placeLenses } from './floorPlaces.ts';
-import { aimPov, povCamera } from './pov.ts';
+import { aimPov, povCamera, type PovAim } from './pov.ts';
 import { cam16, type Stage, type StageInput } from './types.ts';
 
 /** His face on the rug (the coffee table is pushed aside for the session), his feet toward +X. */
@@ -153,16 +153,27 @@ function cameras(t: StageInput['t'], p: FloorPlace): ShotSet {
   };
 }
 
-/** Where his eyes' lens rides from his face: toward his feet and up, clear of her seat (W6 §4: she faces his feet). */
-export const POV_OFFSET = { along: 0.3, up: 0.18 };
+/**
+ * Where his eyes' lens rides from his eyes: toward his feet and up, clear of her seat (W6 §4: she faces his feet). His
+ * eyes are under her (his head tipped back, 9 cm toward his crown from `face`): the lens stands between her knees over
+ * his chest, 0.35-0.6 m from her chest and face (from 0.3 m her top filled the frame).
+ */
+export const POV_OFFSET = { along: 0.45, up: 0.14 };
 
 /**
- * His eyes (POV, off with Bare): her seat covers his face, so the lens rides in front of her, between her thighs (toward
- * his feet and up, clear of her body and his own head), and looks up at her face over her belly and chest.
+ * His eyes' aim (the session's and the lie-down cut scene's POV, off with Bare): from POV_OFFSET up at her head, her
+ * face in the frame's upper half, her chest under it. The frame's top leans toward his feet (the look-at's up): looking
+ * almost straight up, world up flipped the frame over whenever her head crossed above the lens (W6 screenshots, the
+ * sit-down), so her face reads the right way up as she looks down at him.
  */
-function hisEyes(t: StageInput['t'], p: FloorPlace, man: CharacterEntity, her: CharacterEntity): CameraEntity {
+export function hisEyesAim(p: FloorPlace): PovAim {
   const k = POV_OFFSET.along;
-  return povCamera(t, man, her, { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head' });
+  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet] };
+}
+
+/** His eyes (POV, off with Bare): hisEyesAim. */
+function hisEyes(t: StageInput['t'], p: FloorPlace, man: CharacterEntity, her: CharacterEntity): CameraEntity {
+  return povCamera(t, man, her, hisEyesAim(p));
 }
 
 /**

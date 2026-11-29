@@ -30,6 +30,11 @@ export interface CameraLookAt {
    * its headroom and look-room on the thirds.
    */
   frame?: [number, number];
+  /**
+   * The world direction the frame's top leans toward (absent = world up, +Y). A lens that looks almost straight up
+   * (his eyes under a girl, Pass Out's sessions) gives one here, so its roll holds when the target crosses overhead.
+   */
+  up?: Vec3;
 }
 
 export interface CameraFollow {

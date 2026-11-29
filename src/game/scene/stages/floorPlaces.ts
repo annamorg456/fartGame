@@ -12,6 +12,8 @@ export type FloorPlaceId = 'rug' | 'kitchen';
 
 /** The floor stage's lenses (a ShotSet's roles). */
 export type FloorLensRole = 'wide' | 'twoShot' | 'profileL' | 'profileTight' | 'face' | 'front' | 'herFace' | 'feet' | 'overShoulder';
+/** The lie-down cut scene's lenses (scene/lieDownScene.ts). */
+export type IntroLensRole = 'herFace' | 'wide' | 'step' | 'sitting';
 
 export interface FloorLens {
   name: string;
@@ -32,8 +34,10 @@ export const FLOOR_LENSES: Readonly<Record<FloorLensRole, FloorLens>> = {
   profileTight: { name: 'His side profile, tight', eye: [0.05, 0.33, 0.95], target: [-0.03, 0.24, 0], mm: 50 },
   face: { name: 'His face, from behind her', eye: [-0.55, 0.62, 0.62], target: [0.02, 0.3, 0], mm: 28 },
   front: { name: 'Her, from the side', eye: [0.0, 1.0, 1.35], target: [0.05, 0.62, 0], mm: 28 },
-  // Head and shoulders only (she faces this way; Bare is below): a long lens on her face from a metre, above his chest.
-  herFace: { name: 'Her face', eye: [0.95, 0.98, 0.45], target: [0.06, 0.95, 0], mm: 45 },
+  // Head and shoulders only (she faces this way; Bare is below), as the films' ("Three on his face": from low in front
+  // of her right shoulder, up at her face as she looks down at his chest): her collarbones at the frame's foot, her
+  // hips far below it. (Level with her face from a metre, the lens saw the top of her bent head.)
+  herFace: { name: 'Her face', eye: [0.85, 0.58, 0.38], target: [0.3, 0.9, 0.02], mm: 45 },
   feet: { name: 'His legs', eye: [1.7, 0.5, 1.15], target: [1.2, 0.15, 0], mm: 45 },
   overShoulder: { name: 'Over her shoulder', eye: [-0.5, 1.28, 0.28], target: [0.15, 0.3, 0], mm: 26 },
 };
@@ -52,8 +56,10 @@ export interface FloorPlace {
   clear: readonly string[];
   /** Where a girl waits her turn: [along, side] from his face, the next one a step along his body; her yaw. */
   wait: { at: [number, number]; step: number; yaw: number };
-  /** Lenses that do not fit at the shared offsets (they would stand in the furniture or a wall). */
+  /** Lenses that do not fit at the shared offsets (they would stand in the furniture or a wall, or see it close up). */
   lenses: Partial<Record<FloorLensRole, Partial<FloorLens>>>;
+  /** The same for the lie-down cut scene's lenses (scene/lieDownScene.ts). */
+  introLenses: Partial<Record<IntroLensRole, Partial<FloorLens>>>;
   /** Where he stands in free roam after the session, facing (degrees), and her activity then. */
   after: { x: number; z: number; yaw: number };
   afterActivity: 'tv' | 'cook';
@@ -64,19 +70,26 @@ export const FLOOR_PLACES: Readonly<Record<FloorPlaceId, FloorPlace>> = {
   // kneels beside his head on the couch side, her back to the cameras.
   rug: {
     id: 'rug', cell: 'living', face: [-5.9, 0.26, 2.75], feet: [1, 0, 0], side: [0, 0, 1],
-    clear: ['Coffee table', 'Books'], wait: { at: [-0.35, -0.75], step: 0.75, yaw: 180 }, lenses: {},
+    clear: ['Coffee table', 'Books'], wait: { at: [-0.35, -0.75], step: 0.75, yaw: 180 }, lenses: {}, introLenses: {},
     after: { x: -4.3, z: 2.55, yaw: 180 }, afterActivity: 'tv',
   },
   // The kitchen's south-west corner (game-runner/notes/W6.md D1, D3): he lies along the west wall's strip (0.85 m from
   // the wall and from the island's west end), his face to the south (1.1 m from the south wall: she stands beyond his
   // crown before she steps over him), his feet toward the stove; the cameras east of him, where the floor is open south
-  // of the stools. His legs from the west side (the shared offsets would stand in the island). A waiting girl stands by
-  // the west wall beside his legs, her back to the cameras.
+  // of the stools. His legs from the west side (the shared offsets would stand in the island). The wide shots and the
+  // side-on stand south-east of him (game-runner/notes/W6.md D8: at the shared offsets a bar stool stood right under
+  // the wide and between the side-on and his legs; the stools stay, baked into the room). A waiting girl stands by the
+  // west wall beside his legs, her back to the cameras.
   kitchen: {
     id: 'kitchen', cell: 'kitchen', face: [-6.95, 0.26, -1.9], feet: [0, 0, -1], side: [1, 0, 0],
     clear: [], wait: { at: [1.0, -0.6], step: 0.6, yaw: -90 },
     lenses: {
+      wide: { eye: [-0.75, 2.05, 1.25], target: [0.55, 0.35, 0] },
+      twoShot: { eye: [-0.5, 1.05, 1.45], target: [0.3, 0.45, 0] },
       feet: { eye: [1.3, 0.5, -0.65], target: [1.2, 0.15, 0] },
+    },
+    introLenses: {
+      wide: { eye: [-0.75, 1.75, 1.55], target: [0.1, 0.6, 0] },
     },
     after: { x: -6.3, z: -1.3, yaw: 180 }, afterActivity: 'cook',
   },

@@ -8,7 +8,7 @@ import { docs } from '../../../document/store.ts';
 import { bareShots, LiveSession } from '../session.ts';
 import { BEYOND_CROWN } from './floor.ts';
 import { FLOOR_PLACES, type FloorPlaceId, floorPlace, floorPlaceOfRoom, herYawOf, placeAt, placeLenses } from './floorPlaces.ts';
-import { insideRect as inside, PLACE_ROOMS as ROOMS, roomPieces } from './roomPieces.ts';
+import { insideRect as inside, inTheWay, PLACE_ROOMS as ROOMS, roomPieces } from './roomPieces.ts';
 
 const session = (place: FloorPlaceId, dress: 'underwear' | 'bare'): LiveSession =>
   new LiveSession({ him: DEFAULT_LOOK, dress, preset: 'day', seed: 5, position: 'floor_facesit', girls: ['sophie'], place });
@@ -39,11 +39,16 @@ describe('the floor face-sit where they are', () => {
       const pieces = roomPieces(live.doc, p.cell);
       if (place === 'kitchen') expect(pieces.map((x) => x.name)).toEqual(expect.arrayContaining(['Kitchen island', 'Fridge', 'Stove', 'Kitchen counter']));
       const room = ROOMS[place];
+      // The bodies the lenses frame: her head and hips on his face, his face, chest, knees and feet.
+      const subjects = ([['her head', [0.3, 0.95, 0]], ['her hips', [0.07, 0.4, 0]], ['his face', [0, 0.22, 0]], ['his chest', [0.45, 0.2, 0]],
+        ['his knees', [1.15, 0.15, 0]], ['his feet', [1.7, 0.1, 0]]] as const).map(([name, at]) => ({ name, at: placeAt(p, [...at]) }));
       for (const [role, l] of Object.entries(placeLenses(p))) {
         const [x, y, z] = l.eye;
         expect(inside(room, x, z, -0.05), `${role} inside the room`).toBe(true);
         expect(y, `${role} under the ceiling`).toBeLessThan(2.55);
         for (const f of pieces) expect(inside(f.rect, x, z, 0.08) && y < f.top + 0.1, `${role} in ${f.name}`).toBe(false);
+        // Nothing of the room between the lens and the bodies in its frame, nor close in front of it (W6: a bar stool).
+        expect(inTheWay(l, pieces, subjects), role).toEqual([]);
       }
       // His body (crown to feet), her squat beside his head, and where she stands before she sits (beyond his crown).
       for (let along = BEYOND_CROWN - 0.2; along <= 1.85; along += 0.05) {

@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOOK } from '../core/save.ts';
 import { bareSafe } from '../session/bareSafe.ts';
 import { buildLieDownScene } from './lieDownScene.ts';
+import { BEYOND_CROWN } from './stages/floor.ts';
 import { FLOOR_PLACES, placeAt } from './stages/floorPlaces.ts';
-import { insideRect, PLACE_ROOMS, roomPieces } from './stages/roomPieces.ts';
+import { insideRect, inTheWay, PLACE_ROOMS, roomPieces } from './stages/roomPieces.ts';
 
 describe('the lie-down cut scene', () => {
   for (const place of ['rug', 'kitchen'] as const) {
@@ -36,10 +37,15 @@ describe('the lie-down cut scene', () => {
       // Every lens: in the room, clear of its furniture, and safe with Bare where she is while it is on air.
       const room = PLACE_ROOMS[place];
       const pieces = roomPieces(s.doc, p.cell);
+      // Where the two of them are through the scene: facing each other, him lying, her over his head and on his face.
+      const subjects = ([['her head standing', [BEYOND_CROWN, 1.65, 0]], ['her hips standing', [BEYOND_CROWN, 0.95, 0]], ['his head standing', [0.75, 1.6, 0]],
+        ['his face', [0, 0.15, 0]], ['his chest', [0.45, 0.15, 0]], ['his feet', [1.7, 0.1, 0]], ['her hips over him', [0, 0.9, 0]],
+        ['her head on him', [0.3, 0.95, 0]]] as const).map(([what, at]) => ({ name: what, at: placeAt(p, [...at]) }));
       for (const { name, lens, her } of s.lenses) {
         const [x, y, z] = lens.eye;
         expect(insideRect(room, x, z, -0.05), `${name} inside the room`).toBe(true);
         for (const f of pieces) expect(insideRect(f.rect, x, z, 0.08) && y < f.top + 0.1, `${name} in ${f.name}`).toBe(false);
+        expect(inTheWay(lens, pieces, subjects), name).toEqual([]);
         const hips = placeAt(p, [her.along, her.standing ? 0.95 : 0.35, 0]);
         expect(bareSafe(lens, { at: hips, facing: [...p.feet], shoulderY: her.standing ? 1.33 : 0.85 }), `${name}, her at ${her.along}`).toBe(true);
       }

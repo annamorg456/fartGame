@@ -309,7 +309,7 @@ const cameraEntity = z.object({
   whiteBalanceK: range(1000, 20000),
   // LGT2 (§34.4): bloom and grading. Optional: older cameras use the defaults.
   look: z.object({ bloom: unit, contrast: range(-1, 1), saturation: range(-1, 1), warmth: range(-1, 1) }).optional(),
-  lookAt: z.object({ targetId: z.string().min(1), bone: z.string().min(1).optional(), frame: z.tuple([range(-1, 1), range(-1, 1)]).optional() }).optional(),
+  lookAt: z.object({ targetId: z.string().min(1), bone: z.string().min(1).optional(), frame: z.tuple([range(-1, 1), range(-1, 1)]).optional(), up: vec3.optional() }).optional(),
   follow: z.object({
     targetId: z.string().min(1),
     bone: z.string().min(1).optional(),

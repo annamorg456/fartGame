@@ -19,8 +19,8 @@ import type { DressLevel, HisLook } from '../core/types.ts';
 import type { Lens } from '../session/bareSafe.ts';
 import { makeGirl, makeHim, parkOthers } from './cast.ts';
 import { gameFilm, type LightingPreset } from './house.ts';
-import { BEYOND_CROWN, floorLie, floorSeat, POV_OFFSET, seatY } from './stages/floor.ts';
-import { type FloorPlace, floorPlace, herYawOf, placeAt } from './stages/floorPlaces.ts';
+import { BEYOND_CROWN, floorLie, floorSeat, hisEyesAim, seatY } from './stages/floor.ts';
+import { type FloorLens, type FloorPlace, floorPlace, herYawOf, type IntroLensRole, placeAt } from './stages/floorPlaces.ts';
 import { povCamera } from './stages/pov.ts';
 
 export interface LieDownInput {
@@ -113,8 +113,7 @@ export function buildLieDownScene(o: LieDownInput): LieDownScene {
     { camera: cams.step, at: STEP_AT - 0.1 },
     { camera: cams.sitting, at: povAt },
   ]);
-  const k = POV_OFFSET.along;
-  const pov = povCamera(t, man, her, { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head' });
+  const pov = povCamera(t, man, her, hisEyesAim(p));
   filmLook(t.doc);
   t.doc.timeline.duration = duration;
   // The other cast is out of the scene; no automatic foley over a short scene that the game plays once.
@@ -143,16 +142,26 @@ function standAt(t: ReturnType<typeof gameFilm>, c: CharacterEntity, at: Vec3, y
   t.place(c, 0, at, yaw);
 }
 
-/** The scene's film lenses at a place ([along, up, side] from his face, as the session's: floorPlaces.ts). */
-export function lenses(p: FloorPlace): Record<'herFace' | 'wide' | 'step' | 'sitting', { name: string; lens: Lens }> {
-  const l = (name: string, eye: Vec3, target: Vec3, mm: number): { name: string; lens: Lens } => ({ name, lens: { eye: placeAt(p, eye), target: placeAt(p, target), mm } });
-  return {
-    // From his side of her, a metre off: her head and shoulders (she faces his feet; Bare is below).
-    herFace: l('Lie down · her face', [BEYOND_CROWN + 0.95, 1.45, 0.4], [BEYOND_CROWN, 1.47, 0], 50),
-    wide: l('Lie down · the two of them', [0.25, 1.6, 2.3], [0.0, 0.55, 0], 22),
-    step: l('Lie down · she steps over him', [-0.1, 0.95, 1.7], [-0.25, 0.55, 0], 26),
-    sitting: l('Lie down · she sits down', [0.1, 0.6, 1.35], [0.0, 0.45, 0], 32),
-  };
+/**
+ * The scene's film lenses ([along, up, side] from his face, as the session's: floorPlaces.ts), each where a place has
+ * its own (`introLenses`: the kitchen's wide stands clear of the bar stools).
+ */
+const LENSES: Readonly<Record<IntroLensRole, FloorLens>> = {
+  // From his side of her, a metre off: her head and shoulders (she faces his feet; Bare is below). Sophie stands tall
+  // (eyes 1.73 m, collarbones 1.46 m): aimed at 1.47 m the frame held her chin and chest.
+  herFace: { name: 'Lie down · her face', eye: [BEYOND_CROWN + 0.9, 1.62, 0.38], target: [BEYOND_CROWN, 1.66, 0], mm: 45 },
+  wide: { name: 'Lie down · the two of them', eye: [0.25, 1.6, 2.3], target: [0.0, 0.55, 0], mm: 22 },
+  step: { name: 'Lie down · she steps over him', eye: [-0.1, 0.95, 1.7], target: [-0.25, 0.55, 0], mm: 26 },
+  sitting: { name: 'Lie down · she sits down', eye: [0.1, 0.6, 1.35], target: [0.0, 0.45, 0], mm: 32 },
+};
+
+export function lenses(p: FloorPlace): Record<IntroLensRole, { name: string; lens: Lens }> {
+  const out = {} as Record<IntroLensRole, { name: string; lens: Lens }>;
+  for (const [role, base] of Object.entries(LENSES) as Array<[IntroLensRole, FloorLens]>) {
+    const l = { ...base, ...p.introLenses[role] };
+    out[role] = { name: l.name, lens: { eye: placeAt(p, l.eye), target: placeAt(p, l.target), mm: l.mm } };
+  }
+  return out;
 }
 
 function cam16(t: ReturnType<typeof gameFilm>, name: string, lens: Lens): CameraEntity {

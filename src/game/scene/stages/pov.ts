@@ -19,6 +19,11 @@ export interface PovAim {
   mm?: number;
   /** Roll (degrees): 180 where the look-at's world up would put his crown at the bottom of the frame. */
   roll?: number;
+  /**
+   * The world direction the frame's top leans toward (the look-at's up; none: world up). A lens that looks almost
+   * straight up at her gives one, or the frame flips over as her head crosses above it (W6: his feet on the floor).
+   */
+  up?: Vec3;
 }
 
 export function povCamera(t: StageInput['t'], man: CharacterEntity, her: CharacterEntity, aim: PovAim): CameraEntity {
@@ -29,7 +34,7 @@ export function povCamera(t: StageInput['t'], man: CharacterEntity, her: Charact
   c.near = 0.03;
   if (aim.roll) c.rollDeg = aim.roll;
   c.follow = { targetId: man.id, offset: [...aim.offset], space: aim.space ?? 'world', smoothing: 0 };
-  c.lookAt = { targetId: her.id, ...(aim.bone ? { bone: aim.bone } : {}), ...(aim.frame ? { frame: aim.frame } : {}) };
+  c.lookAt = { targetId: her.id, ...(aim.bone ? { bone: aim.bone } : {}), ...(aim.frame ? { frame: aim.frame } : {}), ...(aim.up ? { up: [...aim.up] as Vec3 } : {}) };
   return c;
 }
 
