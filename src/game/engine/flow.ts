@@ -15,9 +15,11 @@ import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { loadPack } from './assets.ts';
 import { preloadSounds } from './audio.ts';
+import { bedSpot } from './bedtime.ts';
 import { himParts, himSets, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
@@ -31,6 +33,9 @@ let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number } } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
+/** W4: what the session's position set up in the house (undone at its end) and where free roam picks up. */
+let stage: PositionStage | null = null;
+let sessionAfter: AfterSession | null = null;
 let warmed = false;
 
 function setHook(fn: FrameHook | null): void {
@@ -140,6 +145,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     him.setVisible(true);
     roam = new LeanRoam(w, him, himSet, save);
     roam.onSniff = () => void startSniff();
+    // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
+    roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
     roam.frame(0);
     if (!warmed) {
       // Every program the game draws, compiled behind the loading screen (the cut scene's and session's sets load too).
@@ -251,7 +258,10 @@ function afterSniff(): void {
 
 // ---- The session -----------------------------------------------------------------------------------------------
 
-/** The floor face-sit on its baked stage (E1); resolves when the card is closed. */
+/**
+ * A session on its baked stage (E1: the floor face-sit; W4: the position's own from engine/positions, the bed face-sit
+ * and the dutch oven); resolves when the card is closed.
+ */
 export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Promise<SessionOutcome> {
   return new Promise((resolve) => {
     void (async () => {
@@ -264,8 +274,9 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
+        const pos = leanPosition(req.position);
         const [set] = await Promise.all([
-          clipSet(himSets(save.him).session), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
+          clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'), w.sophie!.setParts(sophieParts(pack, save.dress, 'session')),
         ]);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
@@ -273,15 +284,23 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
         w.him!.clearFaces();
         w.sophie!.clearFaces();
         player = new ScenePlayer(w, w.him!, w.sophie!);
-        run = new LeanSessionRun(player, set, { ...req, position: 'floor_facesit' }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
+        // W4: what the house does for this position (the dutch oven's duvet), where free roam picks up after it.
+        stage = (await pos.enter?.({ world: w, set, player })) ?? null;
+        sessionAfter = afterOf(pos, set.meta['setup/him']);
+        run = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0);
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null });
         run.onDone = () => game.set({ phase: 'result' });
         game.set({ phase: 'session', prompt: null, dialog: null });
         run.start();
-        setHook((dt) => run?.frame(dt));
+        setHook((dt) => {
+          run?.frame(dt);
+          stage?.frame?.(dt);
+        });
       } catch (error) {
+        stage?.leave();
+        stage = null;
         fail(error);
         resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
       }
@@ -289,12 +308,17 @@ export function startSession(req: SessionRequest, hooks: SessionHooks = {}): Pro
   });
 }
 
-/** The card's Continue (or a dropped session): back to free roam beside the rug, Sophie on the couch. */
+/** The card's Continue (or a dropped session): back to free roam where the position says (the rug: beside it, Sophie on the couch). */
 export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
   useSessionUi.setState({ result: null, passedOut: false });
+  const st = stage;
+  stage = null;
+  st?.leave();
+  const after = sessionAfter ?? leanPosition('floor_facesit').after;
+  sessionAfter = null;
   void (async () => {
     const w = leanWorld();
     const save = game.get().save;
@@ -302,12 +326,12 @@ export function endSession(): void {
       const pack = await loadPack();
       await Promise.all([ensureHim(save.him, save.dress, 'roam'), w.sophie!.setParts(sophieParts(pack, save.dress, 'roam'))]);
     }
-    resumeRoam({ x: -4.3, z: 2.55, yaw: 180 }, 'tv');
+    resumeRoam(after.at, after.activity);
     const done = sessionDone;
     sessionDone = null;
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
-      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: 'floor_facesit',
+      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
     });
   })();
 }

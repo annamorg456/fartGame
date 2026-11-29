@@ -24,8 +24,8 @@ export interface Scenario {
 export const SCENARIOS: readonly Scenario[] = [
   { id: 'facesit_floor', group: 'Sessions', title: 'Face-sit on the floor', detail: 'Sophie sits on your face on the living room rug. The bar, until you pass out.', ready: true },
   { id: 'couch_sit', group: 'Sessions', title: 'Real sit on the couch', detail: 'Your head on the couch, her full weight on it.', ready: false },
-  { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: false },
-  { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: false },
+  { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: true },
+  { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: true },
   { id: 'fart_box', group: 'Sessions', title: 'The fart box', detail: 'Your head in the glass box. Weaker, but it builds up.', ready: false },
   { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'Under her gaming chair.', ready: false },
   { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'On all fours behind her stool.', ready: false },

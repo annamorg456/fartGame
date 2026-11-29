@@ -1,11 +1,15 @@
 // Bedtime on the bed (docs/GAME_PLAN.md §5): the bed face-sit ("Sleepover", "Three on his face": he lies on the bed's
-// north half, lie_left, his face on the pillow; she sits on his face facing his feet, east, the bed seat 0.08 m up) and
+// north half, lie_left, his face on the pillow, his head tipped back; she squats on his face facing his feet, east, as
+// the films' fix F41 seats her: BED_SEAT, re-measured for the game's girl with tools/gameProbe.ts) and
 // the dutch oven ("Dutch oven: on her side": she lies on her side on the south half, he lies on his front with his cheek
 // on her hip, the duvet over them, the gas trapped under it and leaking at the hems). She is bare below in the face-sit
 // with Bare, so every lens is south or north of her, or above and behind her (west); her face head-and-shoulders only.
 import type { CameraEntity, CharacterEntity, Vec3 } from '../../../document/types.ts';
+import type { Attachment } from '../../../interaction/attachment/model.ts';
 import { pose } from '../../../../tools/boxFilmBuilder.ts';
+import { FACE_DEEPER } from '../../../../tools/filmLook.ts';
 import { faceSit } from '../../../../tools/partyFilm/attach.ts';
+import type { HisLook } from '../../core/types.ts';
 import type { ShotSet } from '../../../../tools/longFilms/shots.ts';
 import { makeGirl, makeHim } from '../cast.ts';
 import { settle } from './floor.ts';
@@ -13,9 +17,25 @@ import { LongFilm } from '../../../../tools/longFilms/kit.ts';
 import { aimPov, povCamera } from './pov.ts';
 import { cam16, cur, type Stage, type StageInput } from './types.ts';
 
-/** His face on the pillow (lie_left; the trio film's), her seat height on a bed. */
-const FACE: Vec3 = [-1.05, 0.78, 2.57];
-const BED_RIDER = 0.08;
+/** His face on the pillow (lie_left, his head tipped back; the trio film's, measured). */
+const FACE: Vec3 = [-1.06, 0.85, 2.57];
+/**
+ * Her seat on his face (W4; the films' fix F41, tools/longFilms/trioBed.ts: "at 0.08 his whole head was 5 cm inside
+ * her"): the seat height before the bury pass (attachment.offset.y; tools/filmLook.ts then lowers it 4 cm), the seat
+ * point up his spine_01 (her feet flat beside his head in the squat, clear of his shoulders), per body type of his a
+ * correction of the height. Measured with `npx tsx tools/gameProbe.ts --position bed_facesit` (game-runner/notes/W4.md).
+ */
+export const BED_SEAT = { y: 0.14, upSpine: 0.65, body: { normal: 0, skinny: -0.01, built: 0.005, fit: 0.005 } as Record<HisLook['body'], number> };
+
+/** Her seat height on him for his body type (before the bury pass). */
+export const bedSeatY = (body: HisLook['body']): number => Math.round((BED_SEAT.y + (BED_SEAT.body[body] ?? 0)) * 10000) / 10000;
+
+/** Her seat on his face on the bed, facing his feet (before the bury pass). */
+export function bedSeat(manId: string, body: HisLook['body']): Attachment & { clipId: string } {
+  const seat = faceSit(manId, 'feet', bedSeatY(body));
+  if (seat.autoFrame) seat.autoFrame.position = [0, BED_SEAT.upSpine, 0.092];
+  return seat;
+}
 /** Where a girl waits: standing at the foot of the bed, facing it (out of the south wide's way). */
 const WAIT: Vec3 = [1.35, 0, 3.75];
 /** The dutch oven: his prone placement on lie_left ("Game night" S4: his head rests on her hip), her face, the hip. */
@@ -30,15 +50,19 @@ export function bedStage(o: StageInput): Stage {
   t.seat(man, 'Bed', 'lie_left', 'clip.lie_back');
   t.attachAt(man, 0, t.seatOn('Bed', 'lie_left', 'clip.lie_back'), pose([0.3, 0, 1.9], 180), 'clip.lie_back');
   t.lookAt(man, [FACE[0], 1.95, FACE[2]]);
-  t.riderY = BED_RIDER;
+  // F41: his head tipped back under her (level, his forehead and scalp went into her seat).
+  t.block(man, 'head', 'clip.lie_head_back', 0, o.duration - 1, { loop: true, blendIn: 0, blendOut: 0.4 });
+  const seatY = bedSeatY(o.him.body);
+  t.riderY = seatY;
   const onFace = (her: CharacterEntity, at: number): void => {
-    const seat = faceSit(man.id, 'feet', BED_RIDER);
+    const seat = bedSeat(man.id, o.him.body);
     if (at < 0.05) {
       her.attachment = structuredClone(seat);
       her.pose.clipId = 'clip.sit_couch';
     }
     t.attachAt(her, at, seat, pose([0.35, 0, 1.7], 180), 'clip.sit_couch');
-    t.keys(her.id, 'attachment.offset.y', [[at, BED_RIDER]]);
+    t.keys(her.id, 'attachment.offset.y', [[at, seatY]]);
+    t.legs(cur(t, her), at, 'crouching');
     t.lookAt(cur(t, her), [0.6, 0.7, 2.57]);
   };
   const wait = (her: CharacterEntity, slot: number, at: number): void => {
@@ -51,6 +75,7 @@ export function bedStage(o: StageInput): Stage {
     }
     t.attachAt(her, at, null, pose(spot, -100), 'clip.idle_breathing');
     t.place(her, at, spot, -100);
+    if (at > 0.05) t.legs(cur(t, her), at, 'auto');
   };
   onFace(girls[0]!, 0);
   girls.slice(1).forEach((g, i) => wait(g, i, 0));
@@ -62,10 +87,10 @@ export function bedStage(o: StageInput): Stage {
   const stage: Stage = {
     // His eyes: above his brow toward the pillow (behind her, she faces his feet), up her back to her head.
     man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: FACE, offset: [-0.14, 0.12, 0], bone: 'head' }),
-    posture: 'lying', rider, riderY: BED_RIDER - 0.04,
+    posture: 'lying', rider, riderY: seatY - FACE_DEEPER,
     focus: FACE, after: { x: 0.9, z: 1.6, yaw: -90 }, afterActivity: 'bed_phone',
     bare: [{ at: [-0.98, 0.85, 2.57], facing: [1, 0, 0], shoulderY: 1.28 }],
-    settle: (from) => settle(t.doc, rider, man, BED_RIDER - 0.04, from, settled),
+    settle: (from) => settle(t.doc, rider, man, seatY - FACE_DEEPER, from, settled),
     swap: (g, at) => {
       if (g === rider) return;
       wait(rider, Math.max(0, girls.indexOf(rider) - 1), at);

@@ -1,5 +1,6 @@
 // Every line pool (GAME_LANES LA 2). The director and the story pick from here through core/director/lines.ts.
 import { ASK_LINES } from './asks.ts';
+import { BEDTIME_LINES } from './bedtime.ts';
 import { GIRL_LINES } from './girls.ts';
 import { SISTER_LINES } from './sister.ts';
 import { TALK_LINES } from './talk.ts';
@@ -11,6 +12,6 @@ function merged(...sets: LinePools[]): LinePools {
   return out;
 }
 
-export const LINES: LinePools = merged(GIRL_LINES, SISTER_LINES, ASK_LINES, TALK_LINES);
+export const LINES: LinePools = merged(GIRL_LINES, SISTER_LINES, ASK_LINES, TALK_LINES, BEDTIME_LINES);
 
 export type { LinePool, LinePools } from './types.ts';

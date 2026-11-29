@@ -5,12 +5,17 @@ describe('free play (pick a scenario, no progress)', () => {
   it('lists each scenario once, with what the lean runtime can stage now', () => {
     const ids = SCENARIOS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(['facesit_floor', 'talk_storm', 'sniff_couch', 'sniff_stove', 'sniff_fridge', 'roam_loaded']);
+    expect(SCENARIOS.filter((s) => s.ready).map((s) => s.id)).toEqual(expect.arrayContaining(['facesit_floor', 'talk_storm', 'sniff_couch', 'sniff_stove', 'sniff_fridge', 'roam_loaded']));
+    // W4: the bed face-sit and the dutch oven play on the lean runtime.
+    expect(scenarioOf('bed_facesit').ready).toBe(true);
+    expect(scenarioOf('dutch_oven').ready).toBe(true);
     expect(scenarioOf(DEFAULT_CHOICE.scenario).ready).toBe(true);
   });
 
   it('never starts a scenario that is not ready, and keeps her gas within 0 to 100', () => {
-    expect(validChoice({ ...DEFAULT_CHOICE, scenario: 'dutch_oven' }).scenario).toBe('facesit_floor');
+    const notReady = SCENARIOS.find((s) => !s.ready)!.id;
+    expect(validChoice({ ...DEFAULT_CHOICE, scenario: notReady }).scenario).toBe('facesit_floor');
+    expect(validChoice({ ...DEFAULT_CHOICE, scenario: 'dutch_oven' }).scenario).toBe('dutch_oven');
     expect(validChoice({ ...DEFAULT_CHOICE, scenario: 'sniff_stove' }).scenario).toBe('sniff_stove');
     expect(validChoice({ ...DEFAULT_CHOICE, gas: 140 }).gas).toBe(100);
     expect(validChoice({ ...DEFAULT_CHOICE, gas: -5 }).gas).toBe(0);

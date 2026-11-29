@@ -1,0 +1,210 @@
+// The dutch oven's duvet on the lean runtime (W4): the studio's blanket baked over the two of them (game-pack anims,
+// tools/gamePack/duvetBake.ts: a cloth grid in house space with its fold shade, and its hem binding), drawn with the
+// characters' cloth program (a skinned mesh without morphs, as the clothes: no new GPU program) on a two-bone skeleton:
+// the root holds it still, the second bone under her hips lifts it when she farts (the studio's fart bump,
+// src/blanket/fartBump.ts: up in 0.3 s, held, down in 1.5 s); the trapped gas leaks out at the hems nearest her hips as
+// small clouds. While it shows, the bedroom's own baked duvet is hidden (the studio does the same: a blanket replaces
+// the bed's duvet). No React.
+import {
+  Bone, BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, type Mesh, type Object3D, RGBAFormat, type ShaderMaterial,
+  Skeleton, SkinnedMesh, UnsignedByteType, Vector3,
+} from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { BUMP_LIFE, bumpEnvelope } from '../../../blanket/fartBump.ts';
+import { loadGlb, loadPack } from '../assets.ts';
+import { charMaterial } from '../materials.ts';
+import type { LeanWorld } from '../world.ts';
+
+export interface DuvetMeta {
+  glb: string;
+  /** The cloth grid (along, across): (along + 1) × (across + 1) points, row by row. */
+  grid: [number, number];
+  /** Her hips (house space): the fart bump's centre. */
+  bump: [number, number, number];
+  height: number;
+  sigma: number;
+  /** Hem points nearest her hips: x, y, z, then the outward direction (x, z). */
+  hems: number[][];
+  hemShade: number;
+}
+
+/** The bedroom duvet's colour (its baked material) when the room's own cannot be read. */
+const DUVET_COLOR = new Color(0.738, 0.776, 0.807);
+
+/** Her farts' bump sizes (the studio's event size: big ones swell more) and the leaks after them. */
+const BIG = new Set(['deadly', 'long']);
+
+/** The bump bone's share of each point: a Gaussian round her hips on the floor plan (the studio's bump shape). */
+export function bumpWeights(positions: ArrayLike<number>, at: readonly [number, number, number], sigma: number): Float32Array {
+  const n = positions.length / 3;
+  const out = new Float32Array(n);
+  const inv = 1 / (2 * sigma * sigma);
+  for (let i = 0; i < n; i++) {
+    const dx = positions[i * 3]! - at[0];
+    const dz = positions[i * 3 + 2]! - at[2];
+    const w = Math.exp(-(dx * dx + dz * dz) * inv);
+    out[i] = w < 0.002 ? 0 : w;
+  }
+  return out;
+}
+
+/** How high the bump stands now: every fart's envelope (seconds since it, its size). */
+export function bumpLift(farts: ReadonlyArray<{ age: number; size: number }>, height: number): number {
+  let lift = 0;
+  for (const f of farts) lift += height * Math.sqrt(Math.min(4, Math.max(0.25, f.size))) * bumpEnvelope(f.age);
+  return Math.min(lift, height * 2.2);
+}
+
+/** The bedroom's own baked duvet surface (its glTF material `bedroom:duvet`), found through the loader's associations. */
+async function roomDuvet(world: LeanWorld): Promise<Mesh[]> {
+  const pack = await loadPack();
+  const glb = pack.house?.day?.rooms.bedroom?.glb;
+  const room = world.house?.rooms.get('bedroom')?.object;
+  if (!glb || !room) return [];
+  const gltf: GLTF = await loadGlb(glb);
+  const json = gltf.parser.json as { meshes?: Array<{ primitives: Array<{ material?: number }> }>; materials?: Array<{ name?: string }> };
+  const out: Mesh[] = [];
+  room.traverse((o: Object3D) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const ref = gltf.parser.associations.get(mesh) as { meshes?: number; primitives?: number } | undefined;
+    if (ref?.meshes === undefined || ref.primitives === undefined) return;
+    const mat = json.meshes?.[ref.meshes]?.primitives[ref.primitives]?.material;
+    const name = mat === undefined ? '' : (json.materials?.[mat]?.name ?? '');
+    if (/(^|:)duvet$/.test(name)) out.push(mesh);
+  });
+  return out;
+}
+
+/** A skinned copy of a baked mesh on the duvet's skeleton (weights: the bump's share). */
+function skinned(src: Mesh, weights: Float32Array, material: ShaderMaterial, skeleton: Skeleton, uv: Float32Array | null): SkinnedMesh {
+  const g = new BufferGeometry();
+  const pos = src.geometry.getAttribute('position');
+  g.setAttribute('position', pos);
+  g.setAttribute('normal', src.geometry.getAttribute('normal'));
+  if (src.geometry.index) g.setIndex(src.geometry.index);
+  const n = pos.count;
+  g.setAttribute('uv', new BufferAttribute(uv ?? new Float32Array(n * 2), 2));
+  const idx = new Uint16Array(n * 4);
+  const wts = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    idx[i * 4 + 1] = 1;
+    wts[i * 4] = 1 - weights[i]!;
+    wts[i * 4 + 1] = weights[i]!;
+  }
+  g.setAttribute('skinIndex', new BufferAttribute(idx, 4));
+  g.setAttribute('skinWeight', new BufferAttribute(wts, 4));
+  const mesh = new SkinnedMesh(g, material);
+  mesh.frustumCulled = false;
+  mesh.bind(skeleton);
+  return mesh;
+}
+
+export class Duvet {
+  readonly group = new Group();
+  private readonly root = new Bone();
+  private readonly bump = new Bone();
+  private readonly farts: Array<{ age: number; size: number }> = [];
+  private readonly timers: number[] = [];
+  private hidden: Mesh[] = [];
+  private readonly textures: DataTexture[] = [];
+  private leakAt = 0;
+
+  private constructor(private readonly world: LeanWorld, readonly meta: DuvetMeta) {
+    this.group.name = 'duvet';
+  }
+
+  /** Loads the baked duvet, hides the bedroom's own and shows this one over them. */
+  static async show(world: LeanWorld, meta: DuvetMeta): Promise<Duvet> {
+    const d = new Duvet(world, meta);
+    const [gltf, own] = await Promise.all([loadGlb(meta.glb), roomDuvet(world)]);
+    const color = ((own[0]?.material as ShaderMaterial | undefined)?.uniforms?.color?.value as Color | undefined)?.clone() ?? DUVET_COLOR.clone();
+    const meshes: Mesh[] = [];
+    gltf.scene.traverse((o) => {
+      if ((o as Mesh).isMesh) meshes.push(o as Mesh);
+    });
+    const cloth = meshes.find((m) => !m.name.startsWith('duvet-hem'));
+    const hem = meshes.find((m) => m.name.startsWith('duvet-hem'));
+    if (!cloth) throw new Error(`${meta.glb}: no duvet mesh`);
+    d.root.add(d.bump);
+    d.bump.position.set(...meta.bump);
+    d.group.add(d.root);
+    d.group.updateMatrixWorld(true);
+    const skeleton = new Skeleton([d.root, d.bump]);
+    const clothMesh = cloth;
+    const pos = clothMesh.geometry.getAttribute('position');
+    const [na, nw] = meta.grid;
+    const row = nw + 1;
+    // The fold shade (the studio's curvature occlusion) as a small texture on the grid, one texel per point.
+    const shade = clothMesh.geometry.getAttribute('color');
+    const uv = new Float32Array(pos.count * 2);
+    const texel = new Uint8Array(row * (na + 1) * 4).fill(255);
+    for (let k = 0; k < pos.count; k++) {
+      const i = Math.floor(k / row);
+      const j = k % row;
+      uv[k * 2] = (j + 0.5) / row;
+      uv[k * 2 + 1] = (i + 0.5) / (na + 1);
+      const s = shade ? Math.round(shade.getX(k) * 255) : 255;
+      texel.set([s, s, s, 255], k * 4);
+    }
+    const tex = new DataTexture(texel, row, na + 1, RGBAFormat, UnsignedByteType);
+    tex.magFilter = LinearFilter;
+    tex.minFilter = LinearFilter;
+    tex.needsUpdate = true;
+    d.textures.push(tex);
+    const main = skinned(clothMesh, bumpWeights(pos.array, meta.bump, meta.sigma), charMaterial('cloth', tex, { tint: color }), skeleton, uv);
+    main.name = 'duvet-cloth';
+    d.group.add(main);
+    if (hem) {
+      const h = hem;
+      const hm = skinned(h, bumpWeights(h.geometry.getAttribute('position').array, meta.bump, meta.sigma), charMaterial('cloth', null, { tint: color.clone().multiplyScalar(meta.hemShade) }), skeleton, null);
+      hm.name = 'duvet-hem';
+      d.group.add(hm);
+    }
+    d.hidden = own.filter((m) => m.visible);
+    for (const m of d.hidden) m.visible = false;
+    world.scene.add(d.group);
+    return d;
+  }
+
+  /** Her fart under it: the bump swells, then the gas leaks at the hems nearest her hips. */
+  fart(kind: string, size: number): void {
+    const big = BIG.has(kind);
+    this.farts.push({ age: 0, size: size * (big ? 1.2 : 0.85) });
+    const hems = this.meta.hems;
+    if (!hems.length) return;
+    const n = big ? 3 : 2;
+    for (let k = 0; k < n; k++) {
+      const h = hems[(this.leakAt++) % hems.length]!;
+      const delay = 0.55 + k * 0.7;
+      this.timers.push(window.setTimeout(() => {
+        const at = new Vector3(h[0]!, h[1]! + 0.03, h[2]!);
+        const out = new Vector3(h[3] ?? 0, 0.35, h[4] ?? 0).normalize();
+        this.world.clouds.burst(at, out, kind === 'silent' ? 'silent' : kind, big ? 0.55 : 0.4, 0);
+      }, delay * 1000));
+    }
+  }
+
+  frame(dt: number): void {
+    for (const f of this.farts) f.age += dt;
+    while (this.farts.length && this.farts[0]!.age > BUMP_LIFE) this.farts.shift();
+    this.bump.position.y = this.meta.bump[1] + bumpLift(this.farts, this.meta.height);
+  }
+
+  /** Back to the bedroom's own duvet. */
+  remove(): void {
+    for (const t of this.timers) window.clearTimeout(t);
+    this.timers.length = 0;
+    this.world.scene.remove(this.group);
+    for (const m of this.hidden) m.visible = true;
+    this.hidden = [];
+    this.group.traverse((o) => {
+      const m = o as SkinnedMesh;
+      if (!m.isSkinnedMesh) return;
+      m.geometry.dispose();
+      (m.material as ShaderMaterial).dispose();
+      m.skeleton.dispose();
+    });
+    for (const t of this.textures) t.dispose();
+  }
+}
