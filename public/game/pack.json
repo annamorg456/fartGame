@@ -70139,6 +70139,2538 @@
      "duration": 12.4
     }
    }
+  },
+  "session-hip-normal": {
+   "glb": "anims/session-hip-normal.glb",
+   "clips": {
+    "setup/him": {
+     "duration": 2.4,
+     "loop": true,
+     "position": "hip_sniff",
+     "place": "living",
+     "bare": "own",
+     "focus": [
+      -3.3,
+      0.95,
+      3.3000000000000003
+     ],
+     "after": {
+      "x": -2.6,
+      "z": 2.9,
+      "yaw": -90
+     },
+     "afterActivity": "tv",
+     "events": [
+      {
+       "t": 0.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "setup/her": {
+     "duration": 2.4
+    },
+    "setup/camera": {
+     "duration": 2.4
+    },
+    "setup/pov": {
+     "duration": 2.4
+    },
+    "bare.setup/camera": {
+     "duration": 2.4,
+     "events": [
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat0/him": {
+     "duration": 9,
+     "kind": "puff",
+     "answer": "sniff",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -2.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.85,
+       "deadly": false
+      },
+      {
+       "t": 2.445,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 3.262,
+       "weight": 1
+      },
+      {
+       "t": 2.8,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.7
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.633,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 5.745,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_surprised",
+       "length": 1.055,
+       "weight": 0.5137696307961688
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat0/her": {
+     "duration": 9
+    },
+    "beat0/camera": {
+     "duration": 9
+    },
+    "beat0/pov": {
+     "duration": 9
+    },
+    "bare.beat0/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat1/him": {
+     "duration": 9,
+     "kind": "long",
+     "answer": "enjoy",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.002,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 1.1,
+       "weight": 0.7
+      },
+      {
+       "t": 0.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_hold_breath",
+       "length": 1.3,
+       "weight": 0.75
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 1.9,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 1.8,
+       "weight": 0.8
+      },
+      {
+       "t": 2.319,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 2.264,
+       "weight": 0.7482098537069792
+      },
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      },
+      {
+       "t": 3.167,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.519,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 2.264,
+       "weight": 0.4836551809933294
+      },
+      {
+       "t": 4.833,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.mmm_m"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat1/her": {
+     "duration": 9
+    },
+    "beat1/camera": {
+     "duration": 9
+    },
+    "beat1/pov": {
+     "duration": 9
+    },
+    "bare.beat1/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat2/him": {
+     "duration": 9,
+     "kind": "squeak",
+     "answer": "none",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 1.4,
+       "weight": 0.35
+      },
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.8,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 3.246,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1.755,
+       "weight": 0.566627910700919
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat2/her": {
+     "duration": 9
+    },
+    "beat2/camera": {
+     "duration": 9
+    },
+    "beat2/pov": {
+     "duration": 9
+    },
+    "bare.beat2/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat3/him": {
+     "duration": 9,
+     "kind": "sputter",
+     "answer": "gag",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.5,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 0.9,
+       "weight": 0.6
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 2,
+       "weight": 0.4
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      },
+      {
+       "t": 2.999,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.25,
+       "weight": 0.9875217845046529
+      },
+      {
+       "t": 3.4,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.gag_m"
+      },
+      {
+       "t": 5.1,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 1.26,
+       "weight": 0.7448418768685506
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat3/her": {
+     "duration": 9
+    },
+    "beat3/camera": {
+     "duration": 9
+    },
+    "beat3/pov": {
+     "duration": 9
+    },
+    "bare.beat3/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat4/him": {
+     "duration": 9,
+     "kind": "deadly",
+     "answer": "protest",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -0.3,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.7,
+       "weight": 0.55
+      },
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_relief",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.929,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 2.618,
+       "weight": 0.9578445121235423
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.disgust_m"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat4/her": {
+     "duration": 9
+    },
+    "beat4/camera": {
+     "duration": 9
+    },
+    "beat4/pov": {
+     "duration": 9
+    },
+    "bare.beat4/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/him": {
+     "duration": 12.4,
+     "kind": "deadly",
+     "answer": "tapout",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "faintCutAt": 4.3,
+     "smirkAt": 8.1,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.4,
+       "weight": 0.9
+      },
+      {
+       "t": 2.846,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.168,
+       "weight": 0.9334920427545402
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 5.546,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 2.348,
+       "weight": 0.831899814076675
+      },
+      {
+       "t": 6.233,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sigh_m"
+      },
+      {
+       "t": 8.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 4,
+       "weight": 0.85
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/her": {
+     "duration": 12.4
+    },
+    "beat5/camera": {
+     "duration": 12.4
+    },
+    "beat5/pov": {
+     "duration": 12.4
+    },
+    "bare.beat5/camera": {
+     "duration": 12.4,
+     "events": [
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "Side on"
+    }
+   }
+  },
+  "session-hip-skinny": {
+   "glb": "anims/session-hip-skinny.glb",
+   "clips": {
+    "setup/him": {
+     "duration": 2.4,
+     "loop": true,
+     "position": "hip_sniff",
+     "place": "living",
+     "bare": "own",
+     "focus": [
+      -3.3,
+      0.95,
+      3.3000000000000003
+     ],
+     "after": {
+      "x": -2.6,
+      "z": 2.9,
+      "yaw": -90
+     },
+     "afterActivity": "tv",
+     "events": [
+      {
+       "t": 0.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "setup/her": {
+     "duration": 2.4
+    },
+    "setup/camera": {
+     "duration": 2.4
+    },
+    "setup/pov": {
+     "duration": 2.4
+    },
+    "bare.setup/camera": {
+     "duration": 2.4,
+     "events": [
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat0/him": {
+     "duration": 9,
+     "kind": "puff",
+     "answer": "sniff",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -2.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.85,
+       "deadly": false
+      },
+      {
+       "t": 2.445,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 3.262,
+       "weight": 1
+      },
+      {
+       "t": 2.8,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.7
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.633,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 5.745,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_surprised",
+       "length": 1.055,
+       "weight": 0.5137696307961688
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat0/her": {
+     "duration": 9
+    },
+    "beat0/camera": {
+     "duration": 9
+    },
+    "beat0/pov": {
+     "duration": 9
+    },
+    "bare.beat0/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat1/him": {
+     "duration": 9,
+     "kind": "long",
+     "answer": "enjoy",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.002,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 1.1,
+       "weight": 0.7
+      },
+      {
+       "t": 0.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_hold_breath",
+       "length": 1.3,
+       "weight": 0.75
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 1.9,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 1.8,
+       "weight": 0.8
+      },
+      {
+       "t": 2.319,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 2.264,
+       "weight": 0.7482098537069792
+      },
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      },
+      {
+       "t": 3.167,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.519,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 2.264,
+       "weight": 0.4836551809933294
+      },
+      {
+       "t": 4.833,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.mmm_m"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat1/her": {
+     "duration": 9
+    },
+    "beat1/camera": {
+     "duration": 9
+    },
+    "beat1/pov": {
+     "duration": 9
+    },
+    "bare.beat1/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat2/him": {
+     "duration": 9,
+     "kind": "squeak",
+     "answer": "none",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 1.4,
+       "weight": 0.35
+      },
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.8,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 3.246,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1.755,
+       "weight": 0.566627910700919
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat2/her": {
+     "duration": 9
+    },
+    "beat2/camera": {
+     "duration": 9
+    },
+    "beat2/pov": {
+     "duration": 9
+    },
+    "bare.beat2/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat3/him": {
+     "duration": 9,
+     "kind": "sputter",
+     "answer": "gag",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.5,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 0.9,
+       "weight": 0.6
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 2,
+       "weight": 0.4
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      },
+      {
+       "t": 2.999,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.25,
+       "weight": 0.9875217845046529
+      },
+      {
+       "t": 3.4,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.gag_m"
+      },
+      {
+       "t": 5.1,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 1.26,
+       "weight": 0.7448418768685506
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat3/her": {
+     "duration": 9
+    },
+    "beat3/camera": {
+     "duration": 9
+    },
+    "beat3/pov": {
+     "duration": 9
+    },
+    "bare.beat3/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat4/him": {
+     "duration": 9,
+     "kind": "deadly",
+     "answer": "protest",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -0.3,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.7,
+       "weight": 0.55
+      },
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_relief",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.929,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 2.618,
+       "weight": 0.9578445121235423
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.disgust_m"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat4/her": {
+     "duration": 9
+    },
+    "beat4/camera": {
+     "duration": 9
+    },
+    "beat4/pov": {
+     "duration": 9
+    },
+    "bare.beat4/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/him": {
+     "duration": 12.4,
+     "kind": "deadly",
+     "answer": "tapout",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "faintCutAt": 4.3,
+     "smirkAt": 8.1,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.4,
+       "weight": 0.9
+      },
+      {
+       "t": 2.846,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.168,
+       "weight": 0.9334920427545402
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 5.546,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 2.348,
+       "weight": 0.831899814076675
+      },
+      {
+       "t": 6.233,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sigh_m"
+      },
+      {
+       "t": 8.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 4,
+       "weight": 0.85
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/her": {
+     "duration": 12.4
+    },
+    "beat5/camera": {
+     "duration": 12.4
+    },
+    "beat5/pov": {
+     "duration": 12.4
+    },
+    "bare.beat5/camera": {
+     "duration": 12.4,
+     "events": [
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "Side on"
+    }
+   }
+  },
+  "session-hip-built": {
+   "glb": "anims/session-hip-built.glb",
+   "clips": {
+    "setup/him": {
+     "duration": 2.4,
+     "loop": true,
+     "position": "hip_sniff",
+     "place": "living",
+     "bare": "own",
+     "focus": [
+      -3.3,
+      0.95,
+      3.3000000000000003
+     ],
+     "after": {
+      "x": -2.6,
+      "z": 2.9,
+      "yaw": -90
+     },
+     "afterActivity": "tv",
+     "events": [
+      {
+       "t": 0.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "setup/her": {
+     "duration": 2.4
+    },
+    "setup/camera": {
+     "duration": 2.4
+    },
+    "setup/pov": {
+     "duration": 2.4
+    },
+    "bare.setup/camera": {
+     "duration": 2.4,
+     "events": [
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat0/him": {
+     "duration": 9,
+     "kind": "puff",
+     "answer": "sniff",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -2.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.85,
+       "deadly": false
+      },
+      {
+       "t": 2.445,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 3.262,
+       "weight": 1
+      },
+      {
+       "t": 2.8,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.7
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.633,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 5.745,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_surprised",
+       "length": 1.055,
+       "weight": 0.5137696307961688
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat0/her": {
+     "duration": 9
+    },
+    "beat0/camera": {
+     "duration": 9
+    },
+    "beat0/pov": {
+     "duration": 9
+    },
+    "bare.beat0/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat1/him": {
+     "duration": 9,
+     "kind": "long",
+     "answer": "enjoy",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.002,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 1.1,
+       "weight": 0.7
+      },
+      {
+       "t": 0.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_hold_breath",
+       "length": 1.3,
+       "weight": 0.75
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 1.9,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 1.8,
+       "weight": 0.8
+      },
+      {
+       "t": 2.319,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 2.264,
+       "weight": 0.7482098537069792
+      },
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      },
+      {
+       "t": 3.167,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.519,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 2.264,
+       "weight": 0.4836551809933294
+      },
+      {
+       "t": 4.833,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.mmm_m"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat1/her": {
+     "duration": 9
+    },
+    "beat1/camera": {
+     "duration": 9
+    },
+    "beat1/pov": {
+     "duration": 9
+    },
+    "bare.beat1/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat2/him": {
+     "duration": 9,
+     "kind": "squeak",
+     "answer": "none",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 1.4,
+       "weight": 0.35
+      },
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.8,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 3.246,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1.755,
+       "weight": 0.566627910700919
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat2/her": {
+     "duration": 9
+    },
+    "beat2/camera": {
+     "duration": 9
+    },
+    "beat2/pov": {
+     "duration": 9
+    },
+    "bare.beat2/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat3/him": {
+     "duration": 9,
+     "kind": "sputter",
+     "answer": "gag",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.5,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 0.9,
+       "weight": 0.6
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 2,
+       "weight": 0.4
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      },
+      {
+       "t": 2.999,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.25,
+       "weight": 0.9875217845046529
+      },
+      {
+       "t": 3.4,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.gag_m"
+      },
+      {
+       "t": 5.1,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 1.26,
+       "weight": 0.7448418768685506
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat3/her": {
+     "duration": 9
+    },
+    "beat3/camera": {
+     "duration": 9
+    },
+    "beat3/pov": {
+     "duration": 9
+    },
+    "bare.beat3/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat4/him": {
+     "duration": 9,
+     "kind": "deadly",
+     "answer": "protest",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -0.3,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.7,
+       "weight": 0.55
+      },
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_relief",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.929,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 2.618,
+       "weight": 0.9578445121235423
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.disgust_m"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat4/her": {
+     "duration": 9
+    },
+    "beat4/camera": {
+     "duration": 9
+    },
+    "beat4/pov": {
+     "duration": 9
+    },
+    "bare.beat4/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/him": {
+     "duration": 12.4,
+     "kind": "deadly",
+     "answer": "tapout",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "faintCutAt": 4.3,
+     "smirkAt": 8.1,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.4,
+       "weight": 0.9
+      },
+      {
+       "t": 2.846,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.168,
+       "weight": 0.9334920427545402
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 5.546,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 2.348,
+       "weight": 0.831899814076675
+      },
+      {
+       "t": 6.233,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sigh_m"
+      },
+      {
+       "t": 8.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 4,
+       "weight": 0.85
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/her": {
+     "duration": 12.4
+    },
+    "beat5/camera": {
+     "duration": 12.4
+    },
+    "beat5/pov": {
+     "duration": 12.4
+    },
+    "bare.beat5/camera": {
+     "duration": 12.4,
+     "events": [
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "Side on"
+    }
+   }
+  },
+  "session-hip-fit": {
+   "glb": "anims/session-hip-fit.glb",
+   "clips": {
+    "setup/him": {
+     "duration": 2.4,
+     "loop": true,
+     "position": "hip_sniff",
+     "place": "living",
+     "bare": "own",
+     "focus": [
+      -3.3,
+      0.95,
+      3.3000000000000003
+     ],
+     "after": {
+      "x": -2.6,
+      "z": 2.9,
+      "yaw": -90
+     },
+     "afterActivity": "tv",
+     "events": [
+      {
+       "t": 0.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "setup/her": {
+     "duration": 2.4
+    },
+    "setup/camera": {
+     "duration": 2.4
+    },
+    "setup/pov": {
+     "duration": 2.4
+    },
+    "bare.setup/camera": {
+     "duration": 2.4,
+     "events": [
+      {
+       "t": 1.99,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat0/him": {
+     "duration": 9,
+     "kind": "puff",
+     "answer": "sniff",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -2.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.85,
+       "deadly": false
+      },
+      {
+       "t": 2.445,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 3.262,
+       "weight": 1
+      },
+      {
+       "t": 2.8,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.6,
+       "weight": 0.7
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.633,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 5.745,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_surprised",
+       "length": 1.055,
+       "weight": 0.5137696307961688
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat0/her": {
+     "duration": 9
+    },
+    "beat0/camera": {
+     "duration": 9
+    },
+    "beat0/pov": {
+     "duration": 9
+    },
+    "bare.beat0/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.28,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat1/him": {
+     "duration": 9,
+     "kind": "long",
+     "answer": "enjoy",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.002,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 1.1,
+       "weight": 0.7
+      },
+      {
+       "t": 0.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_hold_breath",
+       "length": 1.3,
+       "weight": 0.75
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 1.9,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 1.8,
+       "weight": 0.8
+      },
+      {
+       "t": 2.319,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 2.264,
+       "weight": 0.7482098537069792
+      },
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      },
+      {
+       "t": 3.167,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 4.519,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_smile",
+       "length": 2.264,
+       "weight": 0.4836551809933294
+      },
+      {
+       "t": 4.833,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.mmm_m"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat1/her": {
+     "duration": 9
+    },
+    "beat1/camera": {
+     "duration": 9
+    },
+    "beat1/pov": {
+     "duration": 9
+    },
+    "bare.beat1/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.38,
+       "kind": "cut",
+       "camera": "His side profile, west"
+      }
+     ],
+     "onAir": "The two of them · wide · push 1"
+    },
+    "beat2/him": {
+     "duration": 9,
+     "kind": "squeak",
+     "answer": "none",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 1.4,
+       "weight": 0.35
+      },
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 0.8,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 3.246,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1.755,
+       "weight": 0.566627910700919
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      }
+     ],
+     "onAir": "Her face, from in front"
+    },
+    "beat2/her": {
+     "duration": 9
+    },
+    "beat2/camera": {
+     "duration": 9
+    },
+    "beat2/pov": {
+     "duration": 9
+    },
+    "bare.beat2/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 1.2,
+       "kind": "cut",
+       "camera": "His side profile"
+      }
+     ],
+     "onAir": "Her from the side"
+    },
+    "beat3/him": {
+     "duration": 9,
+     "kind": "sputter",
+     "answer": "gag",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": 0.5,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_eyes_closed",
+       "length": 0.9,
+       "weight": 0.6
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smile",
+       "length": 2,
+       "weight": 0.4
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      },
+      {
+       "t": 2.999,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.25,
+       "weight": 0.9875217845046529
+      },
+      {
+       "t": 3.4,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.gag_m"
+      },
+      {
+       "t": 5.1,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 5.4,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 1.26,
+       "weight": 0.7448418768685506
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat3/her": {
+     "duration": 9
+    },
+    "beat3/camera": {
+     "duration": 9
+    },
+    "beat3/pov": {
+     "duration": 9
+    },
+    "bare.beat3/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 2.31,
+       "kind": "cut",
+       "camera": "Side on"
+      }
+     ],
+     "onAir": "The two of them · wide"
+    },
+    "beat4/him": {
+     "duration": 9,
+     "kind": "deadly",
+     "answer": "protest",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "events": [
+      {
+       "t": -0.3,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.7,
+       "weight": 0.55
+      },
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_relief",
+       "length": 2.2,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.929,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_disgusted",
+       "length": 2.618,
+       "weight": 0.9578445121235423
+      },
+      {
+       "t": 3.733,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.disgust_m"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat4/her": {
+     "duration": 9
+    },
+    "beat4/camera": {
+     "duration": 9
+    },
+    "beat4/pov": {
+     "duration": 9
+    },
+    "bare.beat4/camera": {
+     "duration": 9,
+     "events": [
+      {
+       "t": 0.14,
+       "kind": "cut",
+       "camera": "Her from the side"
+      },
+      {
+       "t": 1.22,
+       "kind": "cut",
+       "camera": "His face at her hips"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/him": {
+     "duration": 12.4,
+     "kind": "deadly",
+     "answer": "tapout",
+     "fartAt": 1.5,
+     "reachAt": 2.9,
+     "faintCutAt": 4.3,
+     "smirkAt": 8.1,
+     "events": [
+      {
+       "t": 0.2,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_strain",
+       "length": 1.2,
+       "weight": 0.8
+      },
+      {
+       "t": 1.5,
+       "kind": "fart",
+       "who": "sophie",
+       "preset": "fart-puff",
+       "size": 1,
+       "deadly": false
+      },
+      {
+       "t": 2,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_sniff",
+       "length": 1,
+       "weight": 0.85
+      },
+      {
+       "t": 2.3,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sniff"
+      },
+      {
+       "t": 2.4,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 2.4,
+       "weight": 0.9
+      },
+      {
+       "t": 2.846,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_stink_shut",
+       "length": 2.168,
+       "weight": 0.9334920427545402
+      },
+      {
+       "t": 3.433,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.cough_m"
+      },
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 5.546,
+       "kind": "face",
+       "who": "him",
+       "expr": "expr_eyes_closed",
+       "length": 2.348,
+       "weight": 0.831899814076675
+      },
+      {
+       "t": 6.233,
+       "kind": "voice",
+       "who": "him",
+       "sound": "lib.sigh_m"
+      },
+      {
+       "t": 8.1,
+       "kind": "face",
+       "who": "sophie",
+       "expr": "expr_smirk",
+       "length": 4,
+       "weight": 0.85
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her face, from in front"
+      }
+     ],
+     "onAir": "Side on"
+    },
+    "beat5/her": {
+     "duration": 12.4
+    },
+    "beat5/camera": {
+     "duration": 12.4
+    },
+    "beat5/pov": {
+     "duration": 12.4
+    },
+    "bare.beat5/camera": {
+     "duration": 12.4,
+     "events": [
+      {
+       "t": 4.3,
+       "kind": "cut",
+       "camera": "His side profile"
+      },
+      {
+       "t": 8.3,
+       "kind": "cut",
+       "camera": "Her from the side"
+      }
+     ],
+     "onAir": "Side on"
+    }
+   }
   }
  },
  "sounds": {

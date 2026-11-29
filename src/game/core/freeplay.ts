@@ -11,8 +11,8 @@ export type ScenarioId =
   | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls'
   // E2A: the friends over (free roam with Kiki, Elena and Maya in the house).
   | 'friends_over'
-  // E2B: the real sit on the bed; the games played on their screens.
-  | 'real_sit' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
+  // E2B: the real sit on the bed; E3A: the hip sniff; the games played on their screens.
+  | 'real_sit' | 'hip_sniff' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
 
 export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
 
@@ -36,6 +36,7 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'In the game room: your head in the seat box under her chair, your wrists cuffed under the bench.', ready: true },
   { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'She eats at the table, you are on all fours behind her chair.', ready: true },
   { id: 'hide_seek', group: 'Sessions', title: 'Hide and seek: the closet', detail: 'She finds you in the closet. On all fours.', ready: true },
+  { id: 'hip_sniff', group: 'Sessions', title: 'Hip sniff', detail: 'On your knees behind her in the living room, your face at her hips.', ready: true },
   { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and Kiki on the rug: two farts each, then the other takes over. The one waiting watches from the couch.', ready: true },
   { id: 'talk_storm', group: 'Moments', title: 'Talk to her: a storm coming', detail: 'She sits on the couch, loaded. Talk to her (E) and she gets up to fart.', ready: true },
   { id: 'sniff_couch', group: 'Moments', title: 'Sniff: the couch', detail: 'She gets up from the couch and lets one go. Sniff it (F).', ready: true },
@@ -45,7 +46,7 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'board_game', group: 'Games', title: 'Board game on faces', detail: 'You and Luca end to end on the floor, a girl on each face, taking turns.', ready: true },
   { id: 'gas_mask', group: 'Games', title: 'The gas mask', detail: 'The finale: you on the edge of the bed in the mask, the hose on her hips.', ready: true },
   { id: 'duel', group: 'Games', title: 'Tolerance duel', detail: 'You and Luca side by side, a girl on each. Who passes out first?', ready: true },
-  { id: 'contest', group: 'Games', title: 'Contest training', detail: 'She does her acts on your face, one at a time; then you rate each.', ready: true },
+  { id: 'contest', group: 'Games', title: 'Contest training', detail: 'Three girls, two acts each on your face; then you rate each.', ready: true },
   { id: 'guess_food', group: 'Games', title: 'Guess what I ate', detail: 'One on your face, then guess what she ate.', ready: true },
   { id: 'sniff_rounds', group: 'Games', title: 'Sniff rounds', detail: 'Blindfolded: who farted?', ready: true },
   { id: 'clinic', group: 'Games', title: 'The smell clinic', detail: 'Breathing tests: deep or shallow. Train your tolerance.', ready: true },

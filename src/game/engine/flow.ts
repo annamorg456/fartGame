@@ -42,6 +42,7 @@ import { LeanSessionRun } from './session.ts';
 import { boardGirls, boardPosition, isBoard, setBoardGirls } from './boardGame.ts';
 import { LeanBoardRun } from './boardSession.ts';
 import { PositionIntro } from './positions/intro.ts';
+import { WalkIn } from './positions/walkIn.ts';
 import { applyChange, canChange } from './sessionChange.ts';
 import { sessionHooks } from './sessionHooks.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
@@ -466,11 +467,11 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false });
         // E2B: a rated round or a guess has its screen after it (the request's), not the result card.
         live.onDone = () => (live.modes.screenAfter ? endSession() : game.set({ phase: 'result' }));
-        const begin = (): void => {
+        const begin = (spoken = false): void => {
           if (run !== live) return;
           game.set({ phase: 'session', prompt: null, dialog: null });
           live.start();
-          sayStartLine(parts, lead);
+          if (!spoken) sayStartLine(parts, lead);
           setHook((dt) => {
             run?.frame(dt);
             stage?.frame?.(dt);
@@ -479,13 +480,26 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
             followPositionParts(w);
           });
         };
-        if (!hasIntro(set)) begin();
+        // E3A: a set with no intro of its own: she walks in (positions/walkIn.ts).
+        const walkIn = hasIntro(set) || board ? null : await WalkIn.load({ w, player, set, position: pos.id, girl: lead, povOk: povAllowed(save.dress, 'session') });
+        if (walkIn) {
+          game.set({ phase: 'cutscene', prompt: null, dialog: null });
+          walkIn.start();
+          setHook((dt) => {
+            if (walkIn.frame(dt)) begin(true);
+            else {
+              stage?.frame?.(dt);
+              bench?.tick(dt);
+              followPositionParts(w);
+            }
+          });
+        } else if (!hasIntro(set)) begin();
         else {
           // The intro cut scene first: the floor's lie-down with her line (W6 §3), the others' own (W4: the bed); his eyes
           // from its mark (Bare too).
           const intro = pos.id === 'floor_facesit'
             ? new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'))
-            : new PositionIntro(player, set, povAllowed(save.dress, 'session'));
+            : new PositionIntro(player, set, povAllowed(save.dress, 'session'), lead);
           game.set({ phase: 'cutscene', prompt: null, dialog: null });
           intro.start();
           setHook((dt) => {

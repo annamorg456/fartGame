@@ -62,6 +62,10 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'real_sit':
       void startSession({ situation: 'bedtime', position: 'real_sit', girls: ['sophie'] });
       break;
+    // E3A: the hip sniff on the living room floor.
+    case 'hip_sniff':
+      void startSession({ situation: 'passing_fart', position: 'hip_sniff', girls: ['sophie'] });
+      break;
     case 'seat_box':
       void startSession({ situation: 'gaming', position: 'seat_box', girls: ['sophie'] });
       break;

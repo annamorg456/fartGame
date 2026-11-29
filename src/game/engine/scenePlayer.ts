@@ -59,6 +59,10 @@ export class ScenePlayer {
   paused = false;
   /** His eyes instead of the film cameras (V; never with Bare). */
   pov = false;
+  /** E3A: she is moved by someone else (a walk-in on her own clips); the part poses only him and the lens. */
+  herFree = false;
+  /** E3A: a fixed lens instead of the part's camera (not over his eyes). */
+  lens: { eye: Vector3; target: Vector3; fov: number } | null = null;
   /** Farts in this part make no sound (the cut scene's opening cloud). */
   silentFarts = false;
   /** The beat's fart kind (the cloud's tint and the recording's length). */
@@ -127,23 +131,25 @@ export class ScenePlayer {
     this.apply();
     // Faces and blinks run on their own clock (frozen with the frame).
     this.him.update(this.paused ? 0 : dt, false);
-    this.her.update(this.paused ? 0 : dt, false);
+    this.her.update(this.paused ? 0 : dt, this.herFree);
     for (const c of this.cast.values()) c.update(this.paused ? 0 : dt, false);
   }
 
   private apply(): void {
     const p = this.part!;
     this.him.poseAt(p.him, this.t);
-    this.her.poseAt(p.her, this.t);
+    if (!this.herFree) this.her.poseAt(p.her, this.t);
     for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
     const l = usePov ? this.eyes : this.cam;
     poseLens(l, usePov ? p.pov! : p.camera, this.t);
     const cam = this.w.camera;
-    cam.position.copy(l.rig.position);
-    cam.quaternion.copy(l.rig.quaternion);
-    const fov = Math.max(10, Math.min(100, l.rig.scale.x * 50));
+    const fixed = usePov ? null : this.lens;
+    cam.position.copy(fixed ? fixed.eye : l.rig.position);
+    if (fixed) cam.lookAt(fixed.target);
+    else cam.quaternion.copy(l.rig.quaternion);
+    const fov = fixed ? fixed.fov : Math.max(10, Math.min(100, l.rig.scale.x * 50));
     if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== 0.03) {
       cam.fov = fov;
       cam.near = 0.03;

@@ -47,6 +47,43 @@ export const POSITION_LINES: LinePools = {
     competitive: ['Told you I always win. Now pay up.', 'Found you. Loser\'s punishment.', 'Too easy. Hold still.'],
     shy: ['Um... found you. Can I... come in?', 'Oh! There you are. Stay there.', 'Found you... hold still?'],
   },
+  // E3A: her line as she comes to him before the position (engine/positions/walkIn.ts).
+  couch_in: {
+    teaser: ['Comfy? Good. You\'re my cushion now.', 'Scoot down. This seat\'s taken. By me.', 'Movie\'s on. Hold still, cushion.'],
+    chaotic: ['Best seat in the house! Incoming!', 'Couch cushion, meet... me.', 'Nobody move. I\'m sitting.'],
+    competitive: ['Whole movie. No tapping out early.', 'Let\'s see how long a cushion lasts.', 'You said you could take it. Prove it.'],
+    shy: ['Um... I\'ll sit down now. Okay?', 'Is it okay if I... get comfortable?', 'Tell me if I\'m heavy.'],
+  },
+  dinner_in: {
+    teaser: ['Stay right there behind me. Dinner time.', 'Knees down, nose up. I\'m eating.', 'You get dessert first. Lucky you.'],
+    chaotic: ['Dinner and a show! You\'re behind the scenes.', 'I eat, you breathe. Simple.', 'Table for one and a half!'],
+    competitive: ['I finish my plate before you finish yours.', 'Judge\'s seat. Behind mine.', 'Don\'t you dare back off before I\'m done.'],
+    shy: ['Um... I\'ll just sit and eat, okay?', 'Are you okay down there? I\'m sitting.', 'I ate a lot... sorry in advance.'],
+  },
+  real_in: {
+    teaser: ['Full weight this time. Ready?', 'No hovering today. All of me.', 'Deep breath. I\'m sitting all the way down.'],
+    chaotic: ['Cannonball! Kidding. Mostly.', 'Full sit! No takebacks!', 'Timber!'],
+    competitive: ['Full weight. Nobody lasts under this.', 'No squatting. No mercy.', 'This is the hard one. Ready?'],
+    shy: ['I\'ll sit all the way... is that okay?', 'Um. Full weight. Tell me if it\'s too much.', 'Okay... I\'m really sitting now.'],
+  },
+  seat_in: {
+    teaser: ['Game on. You\'re the seat.', 'One match. Maybe five. Hold still.', 'Best gaming chair I ever had.'],
+    chaotic: ['Player one, sitting down!', 'Queue\'s popping! Head in, hold on!', 'New chair, who dis?'],
+    competitive: ['Ranked match. I don\'t stand up until I win.', 'You last one match. I bet you don\'t.', 'Don\'t distract me down there.'],
+    shy: ['Um... I\'m just going to play a bit. On you.', 'Is your head okay in there? I\'m sitting.', 'One quick match. I promise.'],
+  },
+  mask_in: {
+    teaser: ['Mask on? Breathe deep.', 'The hose goes right here. Isn\'t that cute.', 'No leaks this time. It all goes to you.'],
+    chaotic: ['Houston, we have a hose!', 'Direct delivery! Straight to the face!', 'Pressure test in three, two...'],
+    competitive: ['The final boss. Mask on.', 'Nobody has ever beaten the hose.', 'Every bit of it goes to you. Survive that.'],
+    shy: ['Um... is the mask on tight? Okay.', 'I\'ll stand here... the hose is on.', 'Breathe slowly, okay?'],
+  },
+  hip_in: {
+    teaser: ['On your knees. Closer.', 'Right there. Nose to the hip.', 'You asked for it. Come here.'],
+    chaotic: ['Sniff station is open!', 'Come closer, come closer... perfect.', 'Front row seat!'],
+    competitive: ['Show me how close you dare.', 'Don\'t flinch. I\'ll know.', 'Closer than that. Scared?'],
+    shy: ['Um... you can come closer.', 'Right behind me? Okay...', 'Don\'t laugh, okay?'],
+  },
   offer_no: {
     teaser: ['Your loss.', 'Later, then.', 'Maybe next time.'],
     chaotic: ['Boo! Fine.', 'Okay, okay. Another time!', 'Rain check!'],
