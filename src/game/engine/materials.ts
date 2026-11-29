@@ -1,0 +1,209 @@
+// The lean runtime's fixed material set (docs/EFFICIENCY_PLAN.md §4.2): a handful of programs, all compiled behind the
+// loading screen, none created during play.
+//   room    lightmapped surfaces: albedo map x baked light (sqrt-encoded BC1) x exposure; alpha cut-out by uniform
+//   basic   unlit maps (window views, blob shadows): three's MeshBasicMaterial
+//   skin    skinned + expression morphs + the outfit's mask cells; light from the room's probe (L2 SH) and one key light
+//   cards   skinned + morphs, alpha-tested (hair, brows, lashes), vertex colour (roots), hair tint
+//   cloth   skinned, opaque (clothes, eyes): the same light as skin
+//   cloud   instanced soft sprites (fart clouds), clouds.ts
+//   fxaa    the post pass, renderer.ts
+// Character light: albedo / pi x (SH irradiance + key colour x wrapped N.L) + a small specular, the same units as the
+// Cycles bake (its diffuse light is E / pi), so baked rooms and lit characters match.
+import {
+  Color, DataTexture, type IUniform, Matrix3, RedFormat, ShaderMaterial, type Texture, UnsignedByteType, Vector3,
+} from 'three';
+
+/** Shared by every lit material: the room light the characters stand in (set per frame by the engine). */
+export const LIGHT = {
+  sh: { value: Array.from({ length: 9 }, () => new Vector3()) },
+  keyDir: { value: new Vector3(0.3, 0.8, 0.5).normalize() },
+  keyColor: { value: new Color(0.6, 0.58, 0.55) },
+  exposure: { value: 1 },
+};
+
+const ROOM_VERTEX = /* glsl */ `
+attribute vec2 uv1;
+uniform mat3 uvTransform;
+varying vec2 vUv;
+varying vec2 vUv1;
+void main() {
+	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
+	vUv1 = uv1;
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}`;
+
+const ROOM_FRAGMENT = /* glsl */ `
+uniform sampler2D map;
+uniform sampler2D lightMap;
+uniform vec3 color;
+uniform float lightScale;
+uniform float exposure;
+uniform float alphaCut;
+varying vec2 vUv;
+varying vec2 vUv1;
+void main() {
+	vec4 albedo = texture2D( map, vUv ) * vec4( color, 1.0 );
+	if ( albedo.a < alphaCut ) discard;
+	vec3 lm = texture2D( lightMap, vUv1 ).rgb;
+	vec3 light = lm * lm * lightScale;
+	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+}`;
+
+const white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+white.needsUpdate = true;
+/** A 1x1 white texture (surfaces without a map). */
+export const WHITE: Texture = white;
+
+export interface RoomUniforms {
+  [key: string]: IUniform;
+  map: IUniform<Texture>;
+  lightMap: IUniform<Texture>;
+  color: IUniform<Color>;
+  lightScale: IUniform<number>;
+  exposure: IUniform<number>;
+  alphaCut: IUniform<number>;
+  uvTransform: IUniform<Matrix3>;
+}
+
+/** One room surface (its own map and colour; the room's lightmap). Every instance shares one program. */
+export function roomMaterial(map: Texture | null, color: Color, lightMap: Texture, lightScale: number, alphaCut: number): ShaderMaterial {
+  const uvTransform = new Matrix3();
+  if (map) {
+    map.updateMatrix();
+    uvTransform.copy(map.matrix);
+  }
+  const uniforms: RoomUniforms = {
+    map: { value: map ?? WHITE }, lightMap: { value: lightMap }, color: { value: color.clone() }, lightScale: { value: lightScale },
+    exposure: LIGHT.exposure, alphaCut: { value: alphaCut }, uvTransform: { value: uvTransform },
+  };
+  const m = new ShaderMaterial({ name: 'room', uniforms, vertexShader: ROOM_VERTEX, fragmentShader: ROOM_FRAGMENT });
+  return m;
+}
+
+const CHAR_VERTEX = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+#include <morphtarget_pars_vertex>
+#ifdef USE_MASK
+attribute float _maskcell;
+uniform sampler2D maskTex;
+#endif
+#ifdef USE_CARDS
+attribute vec4 color;
+varying vec4 vColor;
+#endif
+varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vPosW;
+void main() {
+	vUv = uv;
+	vec3 objectNormal = vec3( normal );
+	#include <skinbase_vertex>
+	#include <skinnormal_vertex>
+	vec3 transformed = vec3( position );
+	#include <morphtarget_vertex>
+	#include <skinning_vertex>
+	vec4 world = modelMatrix * vec4( transformed, 1.0 );
+	vPosW = world.xyz;
+	vNormalW = normalize( mat3( modelMatrix ) * objectNormal );
+	gl_Position = projectionMatrix * viewMatrix * world;
+	#ifdef USE_CARDS
+	vColor = color;
+	#endif
+	#ifdef USE_MASK
+	int cell = int( _maskcell + 0.5 );
+	if ( texelFetch( maskTex, ivec2( cell % 1024, cell / 1024 ), 0 ).r > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+	#endif
+}`;
+
+const CHAR_FRAGMENT = /* glsl */ `
+#include <common>
+uniform sampler2D map;
+uniform vec3 tint;
+uniform vec3 sh[ 9 ];
+uniform vec3 keyDir;
+uniform vec3 keyColor;
+uniform float exposure;
+uniform float spec;
+uniform float wrap;
+#ifdef USE_CARDS
+varying vec4 vColor;
+#endif
+varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vPosW;
+vec3 shIrradiance( vec3 n ) {
+	float x = n.x, y = n.y, z = n.z;
+	vec3 r = sh[ 0 ] * 0.886227;
+	r += sh[ 1 ] * 2.0 * 0.511664 * y;
+	r += sh[ 2 ] * 2.0 * 0.511664 * z;
+	r += sh[ 3 ] * 2.0 * 0.511664 * x;
+	r += sh[ 4 ] * 2.0 * 0.429043 * x * y;
+	r += sh[ 5 ] * 2.0 * 0.429043 * y * z;
+	r += sh[ 6 ] * ( 0.743125 * z * z - 0.247708 );
+	r += sh[ 7 ] * 2.0 * 0.429043 * x * z;
+	r += sh[ 8 ] * 0.429043 * ( x * x - y * y );
+	return max( r, vec3( 0.0 ) );
+}
+void main() {
+	vec4 albedo = texture2D( map, vUv );
+	#ifdef USE_CARDS
+	if ( albedo.a < 0.5 ) discard;
+	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint, vColor.a );
+	#else
+	albedo.rgb *= tint;
+	#endif
+	vec3 n = normalize( vNormalW );
+	if ( !gl_FrontFacing ) n = -n;
+	float ndl = max( 0.0, ( dot( n, keyDir ) + wrap ) / ( 1.0 + wrap ) );
+	vec3 light = shIrradiance( n ) + keyColor * ndl;
+	vec3 v = normalize( cameraPosition - vPosW );
+	vec3 h = normalize( keyDir + v );
+	float s = pow( max( dot( n, h ), 0.0 ), 48.0 ) * spec;
+	vec3 col = albedo.rgb * light * RECIPROCAL_PI + keyColor * s * RECIPROCAL_PI;
+	gl_FragColor = vec4( col * exposure, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+}`;
+
+export type CharKind = 'skin' | 'cards' | 'cloth';
+
+/** A character part's material (skin, cards or cloth); every character shares the three programs. */
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color } = {}): ShaderMaterial {
+  const defines: Record<string, string> = {};
+  if (kind === 'skin') defines.USE_MASK = '';
+  if (kind === 'cards') defines.USE_CARDS = '';
+  const m = new ShaderMaterial({
+    name: kind,
+    defines,
+    uniforms: {
+      map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
+      sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
+      spec: { value: kind === 'skin' ? 0.25 : kind === 'cards' ? 0.15 : 0.08 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 },
+      ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
+    },
+    vertexShader: CHAR_VERTEX,
+    fragmentShader: CHAR_FRAGMENT,
+  });
+  if (kind === 'cards') m.side = 2;
+  return m;
+}
+
+/** A mask texture with these cells hidden (1024 cells a row, as the studio's body mask). */
+export function maskTexture(hidden: readonly number[], cells = 1024): DataTexture {
+  const width = 1024;
+  const height = Math.max(1, Math.ceil(cells / width));
+  const data = new Uint8Array(width * height);
+  for (const c of hidden) if (c > 0 && c < data.length) data[c] = 255;
+  const t = new DataTexture(data, width, height, RedFormat, UnsignedByteType);
+  t.needsUpdate = true;
+  return t;
+}
+
+let empty: DataTexture | null = null;
+function emptyMask(): DataTexture {
+  empty ??= maskTexture([]);
+  return empty;
+}

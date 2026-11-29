@@ -1,0 +1,282 @@
+// A character on the lean runtime (docs/EFFICIENCY_PLAN.md §4.1, §4.3): the baked parts (skin, eyes, cards, clothes:
+// game-pack chars) on one skeleton, three's AnimationMixer playing the baked clips (game-pack anims: bone tracks,
+// `__root` for the runtime root, `__group` for the world placement in scene clips), the expressions as morph weights
+// with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
+import {
+  AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
+  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, Vector3, type Bone, type ShaderMaterial,
+} from 'three';
+import { loadGlb } from './assets.ts';
+import { charMaterial, type CharKind, maskTexture } from './materials.ts';
+
+export interface CharacterParts {
+  skin: string;
+  eyes: string;
+  cards: string;
+  clothes: string;
+  hiddenCells: readonly number[];
+  scale: number;
+  lift: number;
+  /** His hair colour (the cards baked white). */
+  hairTint?: string;
+  /** His underwear colour (the clothes baked white). */
+  clothesTint?: string;
+}
+
+export interface FaceEnvelope {
+  expr: string;
+  start: number;
+  length: number;
+  weight: number;
+}
+
+let blobTexture: CanvasTexture | null = null;
+function blob(): CanvasTexture {
+  if (blobTexture) return blobTexture;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  blobTexture = new CanvasTexture(c);
+  return blobTexture;
+}
+
+const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
+const tmp = new Vector3();
+
+export class LeanCharacter {
+  /** The mixer root and the world placement (scene clips animate it). */
+  readonly group = new Group();
+  /** The runtime root: height scale, floor lift (clips animate it). */
+  readonly root = new Group();
+  readonly mixer: AnimationMixer;
+  readonly meshes: SkinnedMesh[] = [];
+  readonly shadow: Mesh;
+  private skeleton: Skeleton | null = null;
+  private action: AnimationAction | null = null;
+  private clip: AnimationClip | null = null;
+  private readonly morphMeshes: SkinnedMesh[] = [];
+  private faces: FaceEnvelope[] = [];
+  private faceClock = 0;
+  private nextBlink = 2 + Math.random() * 3;
+  private blinkT = -1;
+  private head: Bone | null = null;
+  private eyes: Bone[] = [];
+  private hips: Bone | null = null;
+  /** Hand-set expression weights (0–1) on top of the envelopes. */
+  readonly held: Record<string, number> = {};
+
+  private constructor(readonly name: string) {
+    this.group.name = '__group';
+    this.root.name = '__root';
+    this.group.add(this.root);
+    this.mixer = new AnimationMixer(this.group);
+    const shadow = new Mesh(new PlaneGeometry(0.9, 0.9), new MeshBasicMaterial({ map: blob(), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.renderOrder = 1;
+    shadow.name = `${name}-shadow`;
+    this.shadow = shadow;
+  }
+
+  /** Loads the parts and builds the character (skin's skeleton shared by every part). */
+  static async load(name: string, parts: CharacterParts): Promise<LeanCharacter> {
+    const c = new LeanCharacter(name);
+    await c.setParts(parts);
+    return c;
+  }
+
+  /** Swaps the parts (the creator: another face, body, cut or outfit). */
+  async setParts(parts: CharacterParts): Promise<void> {
+    const [skin, eyes, cards, clothes] = await Promise.all([parts.skin, parts.eyes, parts.cards, parts.clothes].map((p) => loadGlb(p)));
+    for (const m of this.meshes) m.parent?.remove(m);
+    this.meshes.length = 0;
+    this.morphMeshes.length = 0;
+    this.root.clear();
+    this.root.scale.setScalar(parts.scale);
+    this.root.position.y = parts.lift;
+    const rig = skin!.scene.clone(true);
+    this.root.add(rig);
+    let skeleton: Skeleton | null = null;
+    rig.traverse((o) => {
+      if ((o as SkinnedMesh).isSkinnedMesh) skeleton = (o as SkinnedMesh).skeleton;
+    });
+    if (!skeleton) throw new Error(`${this.name}: the skin has no skeleton`);
+    const sk: Skeleton = skeleton;
+    // Clones share the skeleton object with the cached GLB: give this character its own (same bones, cloned graph).
+    const bones = sk.bones.map((b) => rig.getObjectByName(b.name) as Bone);
+    this.skeleton = new Skeleton(bones, sk.boneInverses.map((m) => m.clone()));
+    const mask = maskTexture(parts.hiddenCells);
+    const attach = (scene: Object3D, kind: string, tint?: string): void => {
+      scene.traverse((o) => {
+        const src = o as SkinnedMesh;
+        if (!src.isSkinnedMesh) return;
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined }));
+        mesh.name = kind;
+        mesh.frustumCulled = false;
+        if (src.morphTargetDictionary) {
+          mesh.morphTargetDictionary = { ...src.morphTargetDictionary };
+          mesh.morphTargetInfluences = new Array(Object.keys(src.morphTargetDictionary).length).fill(0);
+          this.morphMeshes.push(mesh);
+        }
+        rig.add(mesh);
+        mesh.position.copy(src.position);
+        mesh.quaternion.copy(src.quaternion);
+        mesh.scale.copy(src.scale);
+        this.meshes.push(mesh);
+      });
+    };
+    // The skin's own mesh is replaced too (one material set), then the other parts on the same skeleton.
+    const own: SkinnedMesh[] = [];
+    rig.traverse((o) => {
+      if ((o as SkinnedMesh).isSkinnedMesh) own.push(o as SkinnedMesh);
+    });
+    for (const m of own) m.parent?.remove(m);
+    const holder = new Group();
+    for (const m of own) holder.add(m);
+    attach(holder, 'skin');
+    attach(eyes!.scene, 'eyes');
+    attach(cards!.scene, 'cards', parts.hairTint);
+    attach(clothes!.scene, 'clothes', parts.clothesTint);
+    // Bound at the rest pose of the fresh clone (three's attached mode: inverse bone matrices from the bones' world
+    // matrices now, wherever the character stands).
+    this.group.updateMatrixWorld(true);
+    for (const m of this.meshes) m.bind(this.skeleton);
+    // The mixer's cached bindings point at the old bones.
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.group);
+    this.action = null;
+    this.head = bones.find((b) => b.name === 'head') ?? null;
+    this.eyes = bones.filter((b) => /^eye/.test(b.name));
+    this.hips = bones.find((b) => b.name === 'pelvis') ?? bones[0] ?? null;
+    const clip = this.clip;
+    this.clip = null;
+    if (clip) this.play(clip, { fade: 0 });
+  }
+
+  /** Plays a clip (crossfading `fade` seconds from the current one). */
+  play(clip: AnimationClip, o: { fade?: number; loop?: boolean; speed?: number; time?: number } = {}): AnimationAction {
+    if (this.clip === clip && this.action && o.time === undefined) {
+      this.action.timeScale = o.speed ?? 1;
+      return this.action;
+    }
+    const next = this.mixer.clipAction(clip);
+    next.reset();
+    next.setLoop(o.loop === false ? LoopOnce : LoopRepeat, Infinity);
+    next.clampWhenFinished = o.loop === false;
+    next.timeScale = o.speed ?? 1;
+    if (o.time !== undefined) next.time = o.time;
+    next.play();
+    const fade = o.fade ?? 0.25;
+    if (this.action && this.action !== next && fade > 0) next.crossFadeFrom(this.action, fade, false);
+    else if (this.action && this.action !== next) this.action.stop();
+    this.action = next;
+    this.clip = clip;
+    return next;
+  }
+
+  /** The clip at a given time (scene player: the scene's clock drives every character). */
+  poseAt(clip: AnimationClip, time: number): void {
+    if (this.clip !== clip || !this.action) {
+      this.mixer.stopAllAction();
+      this.action = this.mixer.clipAction(clip);
+      this.action.setLoop(LoopOnce, 1);
+      this.action.clampWhenFinished = true;
+      this.action.play();
+      this.clip = clip;
+    }
+    this.action.time = Math.min(time, clip.duration);
+    this.action.paused = false;
+    this.mixer.update(0);
+  }
+
+  get playing(): AnimationClip | null {
+    return this.clip;
+  }
+
+  /** Face envelopes from now on (seconds from now). */
+  addFaces(faces: readonly FaceEnvelope[]): void {
+    for (const f of faces) this.faces.push({ ...f, start: this.faceClock + f.start });
+  }
+
+  clearFaces(): void {
+    this.faces = [];
+  }
+
+  /** One frame: the mixer (free-running clips), expressions and blinks, the shadow under the hips. */
+  update(dt: number, mixer = true): void {
+    if (mixer) this.mixer.update(dt);
+    this.faceClock += dt;
+    const w: Record<string, number> = { ...this.held };
+    const now = this.faceClock;
+    this.faces = this.faces.filter((f) => now < f.start + f.length + 0.5);
+    for (const f of this.faces) {
+      if (now < f.start) continue;
+      const k = Math.min(1, (now - f.start) / 0.2, (f.start + f.length + 0.4 - now) / 0.4);
+      const name = EXPR_OF[f.expr] ?? f.expr;
+      w[name] = Math.max(w[name] ?? 0, Math.max(0, k) * f.weight);
+    }
+    // Idle blinks (eyes closed for 0.15 s every 2 to 6 s).
+    this.nextBlink -= dt;
+    if (this.nextBlink <= 0) {
+      this.blinkT = 0;
+      this.nextBlink = 2 + Math.random() * 4;
+    }
+    if (this.blinkT >= 0) {
+      this.blinkT += dt;
+      const b = this.blinkT < 0.07 ? this.blinkT / 0.07 : Math.max(0, 1 - (this.blinkT - 0.07) / 0.1);
+      w.eyesClosed = Math.max(w.eyesClosed ?? 0, b);
+      if (this.blinkT > 0.2) this.blinkT = -1;
+    }
+    for (const m of this.morphMeshes) {
+      const dict = m.morphTargetDictionary!;
+      const inf = m.morphTargetInfluences!;
+      for (const [name, i] of Object.entries(dict)) inf[i] = Math.min(1, w[name] ?? 0);
+    }
+    if (this.hips) {
+      this.hips.getWorldPosition(tmp);
+      this.shadow.position.set(tmp.x, 0.012, tmp.z);
+    }
+  }
+
+  /** His eyes in the world (POV), or null. */
+  eyePosition(out: Vector3): Vector3 | null {
+    if (this.eyes.length >= 2) {
+      this.eyes[0]!.getWorldPosition(out);
+      this.eyes[1]!.getWorldPosition(tmp);
+      return out.add(tmp).multiplyScalar(0.5);
+    }
+    if (!this.head) return null;
+    this.head.getWorldPosition(out);
+    out.y += 0.08;
+    return out;
+  }
+
+  /** The hips in the world (clouds, sniff targets). */
+  hipsPosition(out: Vector3): Vector3 {
+    if (this.hips) this.hips.getWorldPosition(out);
+    else out.copy(this.group.position);
+    return out;
+  }
+
+  get materials(): ShaderMaterial[] {
+    return this.meshes.map((m) => m.material as ShaderMaterial);
+  }
+
+  setVisible(on: boolean): void {
+    this.group.visible = on;
+    this.shadow.visible = on;
+  }
+}
+
+/** The studio's face presets (timeline blocks) as the baked expression targets. */
+const EXPR_OF: Record<string, string> = {
+  expr_smirk: 'smirk', expr_smile: 'smile', expr_disgusted: 'disgust', expr_sniff: 'sniff', expr_stink_shut: 'stink',
+  expr_strain: 'strain', expr_surprised: 'surprise', expr_eyes_closed: 'eyesClosed', expr_relief: 'relief', expr_laugh: 'smile',
+  expr_hold_laugh: 'smirk', expr_angry: 'disgust', expr_scared: 'surprise', expr_sad: 'relief', expr_hold_breath: 'strain',
+  expr_embarrassed: 'smile',
+};

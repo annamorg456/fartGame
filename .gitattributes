@@ -13,3 +13,9 @@ public/assets/**/*.bin filter=lfs diff=lfs merge=lfs -text
 # The unattended runner is bash: keep LF even with core.autocrlf=true.
 runner/** text eol=lf
 *.sh text eol=lf
+# The lean game runtime's baked assets (npm run pipeline -- game-pack), E1.
+public/game/**/*.glb filter=lfs diff=lfs merge=lfs -text
+public/game/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+public/game/**/*.bin filter=lfs diff=lfs merge=lfs -text
+public/game/**/*.webm filter=lfs diff=lfs merge=lfs -text
+public/game/**/*.ogg filter=lfs diff=lfs merge=lfs -text
