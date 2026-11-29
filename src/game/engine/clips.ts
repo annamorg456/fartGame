@@ -1,6 +1,10 @@
 // The baked clip sets (game-pack anims): one GLB of AnimationClips per set, its clips' metadata from pack.json.
 import type { AnimationClip } from 'three';
 import { type ClipMeta, loadGlb, loadPack } from './assets.ts';
+import { calmArms } from './walkCalm.ts';
+
+/** The roam clips whose arm swing is calmed. */
+const CALM = new Set(['walk', 'sneak']);
 
 export interface ClipSet {
   name: string;
@@ -20,7 +24,8 @@ export function clipSet(name: string): Promise<ClipSet> {
       if (!entry) throw new Error(`The clip set ${name} is not baked (npm run pipeline -- game-pack anims)`);
       const gltf = await loadGlb(entry.glb);
       const clips = new Map<string, AnimationClip>();
-      for (const c of gltf.animations) clips.set(c.name, c);
+      // The roam walks with a calmer arm swing (engine/walkCalm.ts; GAME_FEEDBACK 1).
+      for (const c of gltf.animations) clips.set(c.name, name.startsWith('roam-') && CALM.has(c.name) ? calmArms(c) : c);
       return { name, clips, meta: entry.clips };
     })();
     sets.set(name, p);
