@@ -73,7 +73,12 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    are: after a Sniff at the stove or the fridge on the kitchen floor, at the couch on the living room rug. Once his
    stink passes 40 she asks whether her underwear comes off ("Keep them on" or "Take them off"; once more around 80
    if you keep them on; Settings: Ask about going bare): off, she is Bare for the rest of that session (the film
-   cameras or his POV on V).
+   cameras or his POV on V). A few farts in, she may also ask "Want me on all fours?": yes, and she goes on all fours
+   over his face (her knees by his head, her hands on his belly); no, and she stays as she is.
+   On the lean runtime the **fart box** (his head in the glass box in the bedroom, her on the lid: weaker farts that
+   build up in the box, the haze shows) and **hide and seek's closet** (she finds him in the bedroom closet and kneels
+   over him on all fours) play too: after a Sniff her idea is sometimes the box instead of the floor, and between
+   11:00 and 21:00, when she has gas, she may offer hide and seek ("I'll hide").
 5. **Situations** come from the world and the story: a passing fart (the hip sniff), lying on the rug (the floor
    face-sit), dinner (behind her chair), movie night (on the couch; the seat war with two girls), gaming (the seat box
    under the gaming chair), bedtime (the bed face-sit, the dutch oven, the trio), hide and seek (the closet, on all
@@ -89,7 +94,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 ## Free play and waiting
 
 - **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session (on the rug or on
-  the kitchen floor), talk to her until
+  the kitchen floor), the fart box, hide and seek's closet, talk to her until
   her storm, a Sniff at the couch, the stove or the fridge, or free roam with the gas you set; with your tolerance,
   the dress level and her gas at the start. Nothing is saved and nothing counts for the story; the HUD's Scenarios
   button picks another, Title goes back (your saved game is untouched). More scenarios come with the update.

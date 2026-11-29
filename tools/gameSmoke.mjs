@@ -53,7 +53,7 @@ const answerQuestion = () => page.evaluate(() => {
   const d = window.passOut.game.get().dialog;
   // W6: after his answer her reply shows in the box (no choices) while the session is still between beats.
   if (!d || !d.choices?.length) return null;
-  const keep = d.choices.find((c) => ['no', 'keep', 'bed'].includes(c.id)) ?? d.choices[0];
+  const keep = d.choices.find((c) => ['no', 'keep', 'stay', 'bed'].includes(c.id)) ?? d.choices[0];
   window.passOut.game.set({ dialog: null });
   d.onPick(keep.id);
   return `${d.text} -> ${keep.label}`;

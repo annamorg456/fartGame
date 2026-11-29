@@ -13,7 +13,7 @@ import type { ClipSet } from './clips.ts';
 import { FoursQuestion } from './foursQuestion.ts';
 import type { LeanPosition } from './positions/index.ts';
 import { type InsideBox, type PropPlacement, SessionProps } from './sessionProps.ts';
-import type { LeanWorld } from './world.ts';
+import { type LeanWorld, leanWorld } from './world.ts';
 
 export interface PositionParts {
   lean: LeanPosition | null;
@@ -57,8 +57,11 @@ export function followPositionParts(w: LeanWorld): void {
   current.props?.follow(w.camera);
 }
 
-/** The session is over: its props leave the scene. */
+/** The session is over: its props leave the scene, and the haze held in them with them (no box-shaped cloud in the room). */
 export function endPositionParts(): void {
-  current.props?.dispose();
+  if (current.props) {
+    current.props.dispose();
+    leanWorld()?.clouds.clear();
+  }
   current = NONE;
 }

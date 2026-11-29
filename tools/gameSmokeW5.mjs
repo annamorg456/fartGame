@@ -48,12 +48,12 @@ export async function w5Steps(h) {
     await waitFor(`free roam after ${what}`, () => window.passOut.state().phase === 'roam', undefined, 120_000);
     await sleep(1200);
   };
-  /** The offers' chances (1: at once; null: back to the game's). */
-  const chances = (on) => page.evaluate(async (yes) => {
+  /** The offers' chances (each 0 to 1; null: back to the game's): one offer at a time, at once. */
+  const chances = (set) => page.evaluate(async (want) => {
     const m = await import('/src/game/engine/offers.ts');
     window.__w5Chance ??= { ...m.OFFER_CHANCE };
-    Object.assign(m.OFFER_CHANCE, yes ? { boxIdea: 1, hidePerMinute: 1 } : window.__w5Chance);
-  }, on);
+    Object.assign(m.OFFER_CHANCE, want ?? window.__w5Chance);
+  }, set);
   const fresh = (gas = 90) => page.evaluate((g) => window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: g, mood: 80 } } })), gas);
 
   await step('the fart box', async () => {
@@ -111,7 +111,8 @@ export async function w5Steps(h) {
 
   await step('her box idea after a Sniff', async () => {
     await fresh();
-    await chances(true);
+    // Her box idea at once; no hide and seek meanwhile (its dialog would hold free roam).
+    await chances({ boxIdea: 1, hidePerMinute: 0 });
     await page.evaluate(() => window.passOut.girlPlace('sophie', 'cook'));
     try {
       await sleep(1200);
@@ -132,7 +133,7 @@ export async function w5Steps(h) {
       await sleep(2000);
       await snap('x10-box-from-idea');
     } finally {
-      await chances(false);
+      await chances(null);
     }
     await toRoam('the box from her idea');
   });
@@ -143,7 +144,7 @@ export async function w5Steps(h) {
       window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 80, mood: 80 } } }));
       window.passOut.girlPlace('sophie', 'tv');
     });
-    await chances(true);
+    await chances({ boxIdea: 0, hidePerMinute: 1 });
     try {
       await waitFor('her hide and seek offer', () => /hide/i.test(window.passOut.game.get().dialog?.text ?? '') && (window.passOut.game.get().dialog?.choices?.length ?? 0) > 0, undefined, 60_000);
       await snap('x11-hide-offer');
@@ -156,7 +157,7 @@ export async function w5Steps(h) {
       await sleep(2500);
       await snap('x12-found-in-closet');
     } finally {
-      await chances(false);
+      await chances(null);
     }
     await toRoam('hide and seek');
   });
