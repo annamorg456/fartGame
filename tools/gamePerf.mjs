@@ -156,6 +156,14 @@ async function launch(profile) {
     args: [`--use-angle=${process.env.PASS_OUT_ANGLE ?? 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
   });
+  // The adults-only gate (src/game/ageGate.ts) confirmed, as a player confirms it once (else it covers New game).
+  await ctx.addInitScript(() => {
+    try {
+      window.localStorage.setItem('passOut.adultConfirmed.v1', 'yes');
+    } catch {
+      // Storage blocked: the gate shows.
+    }
+  });
   // A busy page can keep a persistent context's Chrome alive after close(): stop whatever still runs on this profile.
   const close = ctx.close.bind(ctx);
   ctx.close = async () => {

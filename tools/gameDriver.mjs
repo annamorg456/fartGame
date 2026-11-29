@@ -56,6 +56,14 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     release();
   };
   try {
+    // The adults-only gate (src/game/ageGate.ts) is confirmed for the scripted checks, as a player confirms it once.
+    await browser.addInitScript(() => {
+      try {
+        window.localStorage.setItem('passOut.adultConfirmed.v1', 'yes');
+      } catch {
+        // Storage blocked: the gate shows.
+      }
+    });
     const page = browser.pages()[0] ?? await browser.newPage();
     page.setDefaultTimeout(0);
     const errors = [];

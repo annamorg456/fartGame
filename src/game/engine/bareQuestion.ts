@@ -68,7 +68,7 @@ export class BareQuestion {
 export function say(speaker: string, text: string, seconds: number): void {
   const dialog = { speaker, text, choices: [], onPick: () => undefined };
   game.set({ dialog });
-  window.setTimeout(() => {
+  globalThis.setTimeout(() => {
     if (game.get().dialog === dialog) game.set({ dialog: null });
   }, seconds * 1000);
 }
