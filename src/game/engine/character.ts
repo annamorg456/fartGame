@@ -4,7 +4,7 @@
 // with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
 import {
   AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
-  Matrix4, type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
+  Matrix4, type Object3D, PlaneGeometry, Quaternion, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
@@ -65,6 +65,7 @@ export class LeanCharacter {
   /** The playing clip places the character itself (a `__group` track: seated activities, transitions, scene clips). */
   private clipPlaced = false;
   private readonly morphMeshes: SkinnedMesh[] = [];
+  private readonly jolted: Array<{ bone: Bone; rest: Quaternion }> = [];
   private faces: FaceEnvelope[] = [];
   private faceClock = 0;
   private nextBlink = 2 + Math.random() * 3;
@@ -170,6 +171,7 @@ export class LeanCharacter {
 
   /** Plays a clip (crossfading `fade` seconds from the current one). */
   play(clip: AnimationClip, o: { fade?: number; loop?: boolean; speed?: number; time?: number } = {}): AnimationAction {
+    this.unjolt();
     if (this.clip === clip && this.action && o.time === undefined) {
       this.action.timeScale = o.speed ?? 1;
       return this.action;
@@ -192,6 +194,7 @@ export class LeanCharacter {
 
   /** The clip at a given time (scene player: the scene's clock drives every character). */
   poseAt(clip: AnimationClip, time: number): void {
+    this.unjolt();
     if (this.clip !== clip || !this.action) {
       this.mixer.stopAllAction();
       this.action = this.mixer.clipAction(clip);
@@ -284,6 +287,30 @@ export class LeanCharacter {
     this.head.getWorldPosition(out);
     out.y += 0.08;
     return out;
+  }
+
+  /** The bones a cough moved, back where the clip had them (the mixer writes a bone only when its track's value changes). */
+  private unjolt(): void {
+    for (const j of this.jolted) j.bone.quaternion.copy(j.rest);
+    this.jolted.length = 0;
+  }
+
+  /** A cough over the pose just set (`k` 0 to 1): his head and neck nod a few degrees about the line through his eyes. */
+  jolt(k: number): void {
+    this.unjolt();
+    if (k <= 0 || !this.head || this.eyes.length < 2) return;
+    const l = this.eyes.find((b) => b.name.endsWith('_l')) ?? this.eyes[0]!;
+    const r = this.eyes.find((b) => b !== l)!;
+    this.group.updateMatrixWorld(true);
+    const axis = l.getWorldPosition(new Vector3()).sub(r.getWorldPosition(tmp)).normalize();
+    for (const [bone, deg] of [[this.head.parent, 2], [this.head, 3.5]] as const) {
+      if (!bone?.parent) continue;
+      const parent = bone.parent.getWorldQuaternion(new Quaternion());
+      this.jolted.push({ bone: bone as Bone, rest: bone.quaternion.clone() });
+      const turn = new Quaternion().setFromAxisAngle(axis, (deg * k * Math.PI) / 180);
+      bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+      bone.updateMatrixWorld(true);
+    }
   }
 
   /** E2B: a bone by name and its inverse bind matrix (a worn prop follows it), or null. */

@@ -4,6 +4,8 @@
 // as the clock passes them: faces (expression envelopes), voices (his sniff first, then the answer), farts (the cloud at
 // her hips and a deep recording; a cut scene's opening cloud is silent: the fart was heard in free roam). No React.
 import { type AnimationClip, AnimationMixer, LoopOnce, Object3D, Vector3 } from 'three';
+import { coughNod, type ReactionPlan, reactionPlan, REPLACED } from '../core/reaction.ts';
+import type { Answer } from '../core/session.ts';
 import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
@@ -64,6 +66,11 @@ export class ScenePlayer {
   /** A position's own fart cloud (W4: the dutch oven's duvet puffs and leaks at its hems), else the cloud at her hips. */
   fartCloud: ((kind: string, size: number) => void) | null = null;
   run = 1;
+  /** His answer in this beat (a cough, or a gag and its cough, over the baked reaction: core/reaction.ts), or null. */
+  answer: Answer | null = null;
+  private plan: ReactionPlan | null = null;
+  private victim = 'him';
+  private spoken = new Set<number>();
   private fired = new Set<number>();
   /** E2B: the extra people of the parts by key (the board game's Luca and second girl), posed and their events fired. */
   readonly cast = new Map<string, LeanCharacter>();
@@ -77,7 +84,7 @@ export class ScenePlayer {
     this.her = c;
   }
 
-  play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number } = {}): void {
+  play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number; answer?: Answer | null; victim?: string } = {}): void {
     // W1: every staged scene is on the ground floor (he may have been upstairs when it started).
     this.w.house?.setLevel(0);
     this.part = part;
@@ -87,6 +94,12 @@ export class ScenePlayer {
     this.kind = o.kind ?? (part.meta.kind as string | undefined) ?? 'puff';
     this.run = o.run ?? 1;
     this.paused = false;
+    this.answer = o.answer ?? null;
+    this.victim = o.victim ?? 'him';
+    // His coughs come after his first sniff (he always sniffs first).
+    const sniffs = (part.meta.events ?? []).filter((e) => e.kind === 'voice' && e.who === this.victim && e.sound === 'lib.sniff').map((e) => e.t);
+    this.plan = this.answer ? reactionPlan(this.answer, sniffs.length ? Math.min(...sniffs) : Number(part.meta.reachAt ?? 2.9)) : null;
+    this.spoken = new Set(this.plan?.voices.flatMap((v, i) => (v.t < this.t ? [i] : [])) ?? []);
     // Events before the start are skipped (a replay from the middle).
     (part.meta.events ?? []).forEach((e, i) => {
       if (e.t < this.t - 1e-3) this.fired.add(i);
@@ -118,6 +131,7 @@ export class ScenePlayer {
     this.him.poseAt(p.him, this.t);
     this.her.poseAt(p.her, this.t);
     for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
+    if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
     const l = usePov ? this.eyes : this.cam;
     poseLens(l, usePov ? p.pov! : p.camera, this.t);
@@ -166,12 +180,19 @@ export class ScenePlayer {
 
   private events(): void {
     const events = this.part!.meta.events ?? [];
+    this.plan?.voices.forEach((v, i) => {
+      if (this.spoken.has(i) || v.t > this.t) return;
+      this.spoken.add(i);
+      playVoice(v.sound);
+    });
     events.forEach((e, i) => {
       if (this.fired.has(i) || e.t > this.t) return;
       this.fired.add(i);
       const who = e.who === 'him' ? this.him : (this.cast.get(String(e.who ?? '')) ?? this.her);
       if (e.kind === 'face') who.addFaces([{ expr: String(e.expr), start: 0, length: Number(e.length ?? 1), weight: Number(e.weight ?? 0.8) }]);
-      else if (e.kind === 'voice' && e.sound) playVoice(String(e.sound));
+      else if (e.kind === 'voice' && e.sound) {
+        if (!this.plan || e.who !== this.victim || !REPLACED.has(String(e.sound))) playVoice(String(e.sound));
+      }
       else if (e.kind === 'fart') {
         // The girl who farts (E2B: the board game's second girl is one of the extras).
         who.hipsPosition(hips);

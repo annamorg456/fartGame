@@ -15,7 +15,8 @@ import { withSignature } from '../core/director/people.ts';
 import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
-import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
+import { BEAT_OF } from '../core/reaction.ts';
+import { type Answer, answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
 import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import { AutoBar } from '../world/autoBar.ts';
@@ -44,9 +45,6 @@ const FREEZE_HOLD = 2.6;
 /** E2A: farts a girl gives before the next takes her turn (two girls taking turns), and the swap's break (s). */
 const TURN_FARTS = 2;
 const TURN_BREAK = 2.2;
-
-/** The baked beats by his answer (tools/gamePack/anims.ts BEATS order). */
-const BEAT_OF: Record<string, number> = { sniff: 0, enjoy: 1, none: 2, gag: 3, protest: 4, tapout: 5 };
 
 interface Pending { reachAt: number; stink: number }
 
@@ -79,7 +77,7 @@ export class LeanSessionRun {
   private readonly bareQ: BareQuestion;
   private beatAt = -10;
   /** The beat that held the best fart so far (the card's replay plays it again). */
-  private bestBeat: { part: ScenePart; kind: string } | null = null;
+  private bestBeat: { part: ScenePart; kind: string; answer: Answer } | null = null;
   /** W5: the position playing now (the request's; all fours after her question in the floor session). */
   private position: PositionId;
   /** W5: her "Want me on all fours?" in the floor session, or null. */
@@ -264,7 +262,7 @@ export class LeanSessionRun {
     const cur = this.player.part;
     if (!cur) return;
     const next = cur.name === 'setup' ? this.setupPart : this.part(cur.name);
-    this.player.play(next, { from: this.player.t, kind: this.player.kind, run: this.player.run });
+    this.player.play(next, { from: this.player.t, kind: this.player.kind, run: this.player.run, answer: this.player.answer });
   }
 
   private toPlaying(): void {
@@ -317,7 +315,7 @@ export class LeanSessionRun {
     const felt = trained(stink);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
-    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r, zone);
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     let reachAt: number;
@@ -325,13 +323,13 @@ export class LeanSessionRun {
     // a faint cut that never came and the session froze at 100).
     if (runIndex === 1 || answer === 'tapout') {
       this.turnFarts++;
-      const beat = this.part(`beat${BEAT_OF[answer] ?? 0}`);
-      this.player.play(beat, { kind, run: 1 });
+      const beat = this.part(`beat${BEAT_OF[answer]}`);
+      this.player.play(beat, { kind, run: 1, answer });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
       reachAt = this.clock + ((beat.meta.reachAt as number | undefined) ?? fartAt + 1.4);
       const bestBefore = this.rec.bestStink;
       this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, this.clock + fartAt);
-      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind };
+      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind, answer };
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
       this.faintBeat = answer === 'tapout';
@@ -366,7 +364,7 @@ export class LeanSessionRun {
     if (this.player.part?.meta.faintCutAt === undefined) {
       const tap = this.part(`beat${BEAT_OF.tapout}`);
       const cut = Number(tap.meta.faintCutAt ?? 0);
-      this.player.play(tap, { from: Math.max(0, cut - FAINT_LEAD), silentFarts: true, kind: this.player.kind });
+      this.player.play(tap, { from: Math.max(0, cut - FAINT_LEAD), silentFarts: true, kind: this.player.kind, answer: 'tapout' });
     }
   }
 
@@ -398,7 +396,7 @@ export class LeanSessionRun {
   replayBest(): Promise<void> {
     const best = this.bestBeat;
     if (!best) return Promise.resolve();
-    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind });
+    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind, answer: best.answer });
     return new Promise((done) => window.setTimeout(done, 5600));
   }
 

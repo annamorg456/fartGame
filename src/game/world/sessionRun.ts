@@ -290,8 +290,8 @@ export class SessionRun implements SessionTalkHost {
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
     // In the duel a fart on the rival gets his answer (by his meter); his own faint still follows his meter.
     const rivalAfter = !onHim && this.modes.rival ? this.modes.rival.meter.meter + sessionGain(raw, this.modes.rivalTolerance) : null;
-    const his = this.faintPredicted ? 'none' : answerFor(after, this.r);
-    const answer = rivalAfter !== null && !this.modes.rivalGoing ? answerFor(rivalAfter, this.r) : his;
+    const his = this.faintPredicted ? 'none' : answerFor(after, this.r, zone);
+    const answer = rivalAfter !== null && !this.modes.rivalGoing ? answerFor(rivalAfter, this.r, zone) : his;
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     // A run's follow-up comes a moment after the last; the first of a bar a lead ahead (her strain, the setup cut).
@@ -301,7 +301,7 @@ export class SessionRun implements SessionTalkHost {
     let reachAt: number;
     if (runIndex === 1) {
       try {
-        reachAt = this.live.beat(at, kind, answer).reachAt;
+        reachAt = this.live.beat(at, kind, answer === 'cough' ? 'gag' : answer).reachAt;
       } catch (error) {
         // A beat the kit could not write still counts (the meter rises when it would have reached him).
         console.error('session beat', error);
