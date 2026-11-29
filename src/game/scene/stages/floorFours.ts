@@ -50,11 +50,16 @@ export const FOURS_LENSES: Partial<Record<FloorLensRole, Partial<FloorLens>>> = 
   overShoulder: { name: 'Over her back', eye: [-0.55, 1.2, 0.3], target: [0.2, 0.3, 0], mm: 26 },
 };
 
+/** The all-fours lenses a place changes again (the kitchen's side shot of her looked down onto the island, her face from it stood in it: from the wall's side). */
+const FOURS_PLACE_LENSES: Partial<Record<FloorPlace['id'], Partial<Record<FloorLensRole, Partial<FloorLens>>>>> = {
+  kitchen: { front: { eye: [-0.45, 0.95, 1.3] }, herFace: { eye: [0.64, 0.68, -0.62], target: [0.64, 0.44, -0.02] } },
+};
+
 /** The place's lenses for her on all fours: the floor station, the all-fours changes, the place's own. */
 export function foursLenses(p: FloorPlace): Record<FloorLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }> {
   const out = {} as Record<FloorLensRole, { name: string; eye: Vec3; target: Vec3; mm: number }>;
   for (const [role, base] of Object.entries(FLOOR_LENSES) as Array<[FloorLensRole, FloorLens]>) {
-    const l = { ...base, ...FOURS_LENSES[role], ...p.lenses[role] };
+    const l = { ...base, ...FOURS_LENSES[role], ...p.lenses[role], ...FOURS_PLACE_LENSES[p.id]?.[role] };
     out[role] = { name: l.name, eye: placeAt(p, l.eye), target: placeAt(p, l.target), mm: l.mm };
   }
   return out;

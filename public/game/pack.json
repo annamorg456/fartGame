@@ -14406,5 +14406,43 @@
    "sounds/lib_sniff/sl352964-1.ogg",
    "sounds/lib_sniff/sl352964-2.ogg"
   ]
+ },
+ "props": {
+  "prop.hollow_box_head_glass": {
+   "glb": "props/hollow_box_head_glass.glb",
+   "size": [
+    0.42,
+    0.42,
+    0.46
+   ],
+   "drawCalls": 3
+  },
+  "prop.hide_closet": {
+   "glb": "props/hide_closet.glb",
+   "size": [
+    1.625,
+    1.25,
+    1.7
+   ],
+   "drawCalls": 4
+  },
+  "prop.hide_closet_front": {
+   "glb": "props/hide_closet_front.glb",
+   "size": [
+    1.625,
+    1.25,
+    0.025
+   ],
+   "drawCalls": 1
+  },
+  "prop.hide_closet_outside": {
+   "glb": "props/hide_closet_outside.glb",
+   "size": [
+    1.55,
+    0.95,
+    1.4
+   ],
+   "drawCalls": 4
+  }
  }
 }
