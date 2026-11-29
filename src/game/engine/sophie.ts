@@ -48,7 +48,7 @@ export class LeanSophie {
   private wanted: ActivityId | null = null;
   /** Seconds she has waited for him to clear her way. */
   private blocked = 0;
-  /** Held in place (a talk with him is open): her activity does not end. */
+  /** Held in place (a talk with him is open, or his Sniff prompt is up): her activity does not end, she stays up. */
   held = false;
   /** The last clip made by heldClip (its cached action is dropped when the next one is made). */
   private lastHeld: AnimationClip | null = null;
@@ -171,7 +171,8 @@ export class LeanSophie {
           }
         } else {
           st.t -= dt;
-          if (st.t <= 0) {
+          // Held (his Sniff prompt is up, or a talk): she waits standing for him, then goes back.
+          if (st.t <= 0 && !this.held) {
             // Back to her activity: a blend from her held spot into its loop (seated: she sits back down).
             this.stand = null;
             this.c.play(this.heldClip('idle'), { fade: 0 });

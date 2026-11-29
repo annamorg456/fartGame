@@ -33,6 +33,8 @@ import { LeanSophie } from './sophie.ts';
 import type { LeanWorld } from './world.ts';
 
 export const SNIFF_WINDOW = 4.2;
+/** Seconds between the cloud's puffs while a fart sounds. */
+const PUFF_EVERY = 0.5;
 /** The clock's speed while T is held (one game hour in five seconds). */
 const FAST_FORWARD = 12;
 /** The longest "Wait for gas" skip, in game minutes. */
@@ -44,6 +46,8 @@ const EAT_SECONDS = 6;
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 export interface LastFart {
+  /** She had got up from her seat for it (the Sniff cut scene's standing couch staging). */
+  stood?: boolean;
   at: number;
   activity: string;
   x: number;
@@ -103,6 +107,18 @@ export class LeanRoam {
       : `${WAIT_MAX / 60} hours later and still no gas: she needs food. The fridge (E).`, 4.5);
   }
 
+  /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound). */
+  private keepPuffing(seconds: number, kind: string): void {
+    const puffs = Math.floor(Math.max(0, seconds - 0.4) / PUFF_EVERY);
+    for (let i = 1; i <= puffs; i++) {
+      window.setTimeout(() => {
+        const w = this.w.sophie;
+        if (!w || !this.active || game.get().phase !== 'roam') return;
+        this.w.clouds.burst(w.hipsPosition(new Vector3()), this.sophie.back(new Vector3()), kind, 0.55, 0);
+      }, (0.35 + i * PUFF_EVERY) * 1000);
+    }
+  }
+
   /** She farts now (free play, the dev hooks): seated, she gets up first. */
   fartNow(zone: HitZone = 'strong'): void {
     if (this.sophie.seated) this.sophie.standToFart(this.player, () => this.fart(zone));
@@ -146,7 +162,7 @@ export class LeanRoam {
     this.him.group.rotation.set(0, p.yaw, 0);
     this.him.setVisible(this.camera.mode !== 'pov');
     this.clock(dt);
-    this.sophie.held = !!game.get().dialog;
+    this.sophie.held = !!game.get().dialog || game.get().prompt?.kind === 'sniff';
     this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, { x: p.x, z: p.z });
     this.him.update(dt);
     this.w.sophie!.update(dt);
@@ -214,10 +230,11 @@ export class LeanRoam {
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
     const hips = this.w.sophie!.hipsPosition(new Vector3());
     this.w.clouds.burst(hips, this.sophie.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
-    void playFart(kind === 'long' || kind === 'deadly', run, 0.35);
+    // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.
+    void playFart(kind === 'long' || kind === 'deadly', run, 0.35).then((seconds) => this.keepPuffing(seconds, kind));
     this.w.sophie!.addFaces([{ expr: 'expr_smirk', start: 0.75, length: 2.6, weight: 0.75 }]);
     game.patchSave((s) => withGirl(s, 'sophie', afterRoamFart));
-    this.lastFart = { at: performance.now() / 1000, activity: this.sophie.activity, x: this.sophie.x, z: this.sophie.z, yaw: this.sophie.yaw };
+    this.lastFart = { at: performance.now() / 1000, activity: this.sophie.activity, x: this.sophie.x, z: this.sophie.z, yaw: this.sophie.yaw, stood: this.sophie.mode === 'standing' };
     this.sniffLeft = SNIFF_WINDOW;
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }

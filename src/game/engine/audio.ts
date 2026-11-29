@@ -77,15 +77,20 @@ export async function playSound(category: string, delay = 0, gain = 1): Promise<
   return buf.duration;
 }
 
-/** A fart: a deep recording (long for strong ones), sometimes a run of 2 or 3 short ones after it. */
-export async function playFart(long: boolean, run = 1, delay = 0): Promise<void> {
+/**
+ * A fart: a deep recording of 3 s or more (the user: "make all farts especially the ones to sniff at LEAST 3 seconds
+ * long"; game-pack sounds `fart.deep`, played as recorded), sometimes a run of 1 or 2 short ones after it. Resolves
+ * with the seconds it lasts (the cloud keeps coming from her hips that long). `long` (a strong one) is a little louder.
+ */
+export async function playFart(long: boolean, run = 1, delay = 0): Promise<number> {
   let at = delay;
-  const first = await playSound(long ? 'fart.long' : 'fart.short', at, 0.9);
+  const first = (await playSound('fart.deep', at, long ? 0.95 : 0.85)) || (await playSound(long ? 'fart.long' : 'fart.short', at, 0.9));
   at += first;
   for (let k = 1; k < run; k++) {
     at += 0.45 + Math.random() * 0.6;
     at += await playSound('fart.short', at, 0.8);
   }
+  return at - delay;
 }
 
 /** The studio's voice ids (lib.sniff, lib.mmm_m, ...) as the packed categories. */

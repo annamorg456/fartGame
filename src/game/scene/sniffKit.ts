@@ -28,6 +28,11 @@ export interface SniffInput {
    * turns it where furniture is behind her (the kitchen island behind the sink, the counter behind a lean).
    */
   angle?: number;
+  /**
+   * She got up from her seat to fart (the couch: docs/GAME_FEEDBACK.md 3): the standing staging at her seat's stand
+   * point, facing the seat (her back to the room), instead of the seated one.
+   */
+  stoodUp?: boolean;
   /** The other girls in the house, standing by in their spots (static), unless they are where he goes. */
   others?: ReadonlyArray<{ id: GirlId; spot: ActivitySpot }>;
 }
@@ -70,11 +75,11 @@ export function dressActivity(her: CharacterEntity, o: SniffInput): void {
 }
 
 /** He sniffs first (the face, the sound, a sniff body), then reacts by his meter. */
-export function sniffAndReact(t: LongFilm, man: CharacterEntity, sniff: number, react: number, enjoy: boolean, family: 'kneel' | 'sit'): void {
+export function sniffAndReact(t: LongFilm, man: CharacterEntity, sniff: number, react: number, enjoy: boolean, family: 'kneel' | 'sit', lean = 1.1): void {
   t.expression(man, 'expr_sniff', sniff, 1.6, 0.9);
   t.voice(man, 'sniff', sniff + 0.25, 0.8);
   const event = Object.values(t.doc.timeline.tracks).flatMap((tr) => tr.events ?? [])[0];
-  if (event) t.smellBody(man, 'sniff', sniff, event, { family, scale: 1.1, length: 1.8 });
+  if (event) t.smellBody(man, 'sniff', sniff, event, { family, scale: lean, length: 1.8 });
   if (enjoy) {
     t.expression(man, 'expr_relief', react, 1.8, 0.8);
     t.voice(man, 'mmm', react + 0.2, 0.7);

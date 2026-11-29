@@ -197,7 +197,9 @@ export async function startSniff(): Promise<void> {
   try {
     const set = await clipSet(himSets(save.him).cut);
     const enjoy = save.meter + sniffGain(save.girls.sophie, save.tolerance) < 55;
-    const staging = STAGING[roam.lastFart.activity] ?? 'stove';
+    // Got up from the couch to fart: the standing staging there (she is standing, not seated, when he comes over).
+    const stoodAtCouch = roam.lastFart.stood && STAGING[roam.lastFart.activity] === 'couch' && set.clips.has('couch_up.enjoy/him');
+    const staging = stoodAtCouch ? 'couch_up' : (STAGING[roam.lastFart.activity] ?? 'stove');
     const part = partOf(set, `${staging}.${enjoy ? 'enjoy' : 'cough'}`);
     roam.active = false;
     player = new ScenePlayer(w, w.him!, w.sophie!);

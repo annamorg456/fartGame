@@ -33,7 +33,8 @@ export function buildSniffScene(o: SniffInput): SniffScene {
   // The cloud she left still hangs at her hips (no sound: the fart was heard in free roam).
   silentCloud(t.doc, her.id, 0.05, r);
   const s = o.spot;
-  const scene = s.seat?.piece === 'Couch' ? couch(t, man, her, o, cam)
+  const scene = o.stoodUp ? standing(t, man, her, o, cam)
+    : s.seat?.piece === 'Couch' ? couch(t, man, her, o, cam)
     : s.seat && s.seat.anchor.startsWith('lie_') ? onBed(t, man, her, o, cam)
       : s.seat ? seatedChair(t, man, her, o, cam)
         : standing(t, man, her, o, cam);
