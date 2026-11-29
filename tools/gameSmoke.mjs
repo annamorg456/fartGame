@@ -46,7 +46,8 @@ const snap = async (name) => log('shot', await shot(page, OUT, name));
 /** A question inside a session (the escalation): the 'keep going' answer where there is one, else the first. */
 const answerQuestion = () => page.evaluate(() => {
   const d = window.passOut.game.get().dialog;
-  if (!d) return null;
+  // W6: after his answer her reply shows in the box (no choices) while the session is still between beats.
+  if (!d || !d.choices?.length) return null;
   const keep = d.choices.find((c) => ['no', 'keep', 'bed'].includes(c.id)) ?? d.choices[0];
   window.passOut.game.set({ dialog: null });
   d.onPick(keep.id);
@@ -179,7 +180,9 @@ try {
       const phase = await page.evaluate(() => window.passOut.state().phase);
       if (phase !== 'session' || ui.phase === 'faint' || ui.phase === 'done') break;
       if (ui.phase === 'ask') {
-        log('question:', await answerQuestion());
+        const answered = await answerQuestion();
+        if (answered) log('question:', answered);
+        else await sleep(200);
         continue;
       }
       if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.035) {
@@ -266,8 +269,11 @@ try {
     while (presses < n && Date.now() < deadline) {
       const ui = await page.evaluate(() => window.passOut.session());
       if (ui.phase === 'faint' || ui.phase === 'done') break;
-      if (ui.phase === 'ask') log('question:', await answerQuestion());
-      else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
+      if (ui.phase === 'ask') {
+        const answered = await answerQuestion();
+        if (answered) log('question:', answered);
+        else await sleep(200);
+      } else if ((ui.phase === 'aim' || ui.phase === 'run') && Math.abs(ui.cursor - 0.5) < 0.05) {
         await page.evaluate(() => window.passOut.input.press('Space'));
         presses++;
         if (presses === 1) {

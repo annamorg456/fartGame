@@ -55,8 +55,8 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    the best hit). If every girl runs out of gas first, he survived... for now: feed them and try again. Between farts
    a girl may ask something ("fart box or keep face-sitting?", "can my friend try?", "bed or floor?", "want a
    break?"): the answers change the session. With a sensible amount of food a session lasts a minute or two at
-   Average. The floor face-sit opens with a short cut scene (she tells him to lie down, he lies down, she steps over
-   his head and sits on his face facing his feet; his POV as she sits, a side shot with Bare) and happens where you
+   Average. The floor face-sit opens with a short cut scene (she tells him to lie down, he lies down, she steps up to
+   his head and sits down over it, on his face, facing his feet; his POV as she sits, a side shot with Bare) and happens where you
    are: after a Sniff at the stove or the fridge on the kitchen floor, at the couch on the living room rug. Once his
    stink passes 40 she asks whether her underwear comes off ("Keep them on" or "Take them off"; once more around 80
    if you keep them on; Settings: Ask about going bare): off, she is Bare for the rest of that session (the film

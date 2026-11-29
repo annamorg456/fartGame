@@ -33,6 +33,8 @@ const RUN_GAP = 0.95;
 const BREAK_DRAIN = 2.5;
 /** The faint: freeze this long after the faint cut, hold PASSED OUT, then her smirk and the card. */
 const FREEZE_AFTER_CUT = 1.0;
+/** A faint with no tap-out beat on air joins the tap-out beat this long before its faint cut. */
+const FAINT_LEAD = 0.4;
 const FREEZE_HOLD = 2.6;
 
 /** The baked beats by his answer (tools/gamePack/anims.ts BEATS order). */
@@ -276,6 +278,14 @@ export class LeanSessionRun {
     this.phase = 'faint';
     this.phaseT = 0;
     this.rec = { ...this.rec, faintAt: this.clock };
+    // A faint with no tap-out beat on air (a run's follow-up predicted it, or the meter got there between beats): the
+    // tap-out beat from just before its faint cut, so the frame still freezes on him (PASSED OUT) and she smirks. Without
+    // it the frame waited for a faint cut the beat on air does not have (the smoke check hung there).
+    if (this.player.part?.meta.faintCutAt === undefined) {
+      const tap = this.part(`beat${BEAT_OF.tapout}`);
+      const cut = Number(tap.meta.faintCutAt ?? 0);
+      this.player.play(tap, { from: Math.max(0, cut - FAINT_LEAD), silentFarts: true, kind: this.player.kind });
+    }
   }
 
   /** The tap-out beat runs to its faint cut; the frame freezes (PASSED OUT), then her smirk, then the card. */
