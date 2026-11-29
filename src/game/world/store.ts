@@ -43,6 +43,8 @@ export interface GameStore {
   paused: boolean;
   /** Free play (a scenario picked by the player): nothing is saved and nothing counts for the story. */
   freePlay: boolean;
+  /** The guided tutorial (engine/tutorial.ts): its throwaway world is never saved; a fresh game follows it. */
+  tutorial: boolean;
   /** Free roam's clock runs fast (T held). */
   fast: boolean;
   error: string | null;
@@ -59,6 +61,7 @@ export const useGame = create<GameStore>()(() => ({
   fridgeOpen: false,
   paused: false,
   freePlay: false,
+  tutorial: false,
   fast: false,
   error: null,
 }));
@@ -70,6 +73,11 @@ export const game = {
   patchSave(patch: (s: SaveState) => SaveState): void {
     const s = useGame.getState().save;
     if (s) useGame.setState({ save: patch(s) });
+  },
+  /** Whether the save may be written: not in free play or the tutorial (their worlds are thrown away). */
+  saves(): boolean {
+    const g = useGame.getState();
+    return !g.freePlay && !g.tutorial;
   },
   toast(text: string, seconds = 3): void {
     useGame.setState({ toast: { text, until: performance.now() / 1000 + seconds } });

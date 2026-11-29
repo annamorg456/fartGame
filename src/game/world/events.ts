@@ -26,8 +26,8 @@ export function onWorldEvent(fn: Listener): () => void {
 }
 
 export function emitWorld(e: WorldEvent): void {
-  // Free play counts nothing for the story.
-  if (game.get().freePlay) return;
+  // Free play and the tutorial count nothing for the story.
+  if (!game.saves()) return;
   for (const fn of [...listeners]) {
     try {
       fn(e);

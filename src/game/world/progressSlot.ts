@@ -16,8 +16,8 @@ export async function loadProgress(seed: number): Promise<Progress> {
 }
 
 export async function writeProgress(p: Progress): Promise<boolean> {
-  // Free play gives no progress.
-  if (game.get().freePlay) return true;
+  // Free play and the tutorial give no progress.
+  if (!game.saves()) return true;
   try {
     return await idbSet(KEY, p);
   } catch {

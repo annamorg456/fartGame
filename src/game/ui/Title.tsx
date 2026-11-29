@@ -6,7 +6,13 @@ import { loadSlot } from '../world/saveSlot.ts';
 import { KeyList } from './menus/KeyList.tsx';
 import { SettingsPanel } from './menus/SettingsPanel.tsx';
 
-export function Title({ onNew, onContinue, onFreePlay }: { onNew: () => void; onContinue: (s: SaveState) => void; onFreePlay?: () => void }) {
+export function Title({ onNew, onContinue, onFreePlay, onTutorial }: {
+  onNew: () => void;
+  onContinue: (s: SaveState) => void;
+  onFreePlay?: () => void;
+  /** The guided tutorial (the lean runtime), any time. */
+  onTutorial?: () => void;
+}) {
   const [saved, setSaved] = useState<SaveState | null>(null);
   const [panel, setPanel] = useState<null | 'settings' | 'keys'>(null);
   useEffect(() => {
@@ -27,6 +33,7 @@ export function Title({ onNew, onContinue, onFreePlay }: { onNew: () => void; on
         <button type="button" className="game-button" data-testid="continue" disabled={!saved} onClick={() => saved && onContinue(saved)}>
           {saved ? `Continue · ${saved.him.name || 'You'}, day ${Math.floor(saved.time / 1440) + 1}` : 'Continue'}
         </button>
+        {onTutorial && <button type="button" className="game-button" data-testid="tutorial" onClick={onTutorial}>Tutorial</button>}
         {onFreePlay && <button type="button" className="game-button" data-testid="free-play" onClick={onFreePlay}>Free play</button>}
         <button type="button" className="game-button" data-testid="title-settings" onClick={() => setPanel('settings')}>Settings</button>
       </div>

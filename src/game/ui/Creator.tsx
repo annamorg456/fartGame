@@ -21,11 +21,13 @@ const DRESS: ReadonlyArray<[DressLevel, string, string]> = [
   ['bare', 'Bare', 'Only inside sessions, under the film cameras, POV off. Free roam stays in underwear.'],
 ];
 
-export function Creator({ initial, onChange, onStart, onBack }: {
+export function Creator({ initial, onChange, onStart, onBack, startLabel = 'Start' }: {
   initial: CreatorResult;
   onChange: (r: CreatorResult) => void;
   onStart: (r: CreatorResult) => void;
   onBack: () => void;
+  /** The Start button's words ("Start the tutorial" when the tutorial comes first). */
+  startLabel?: string;
 }) {
   const [r, setR] = useState<CreatorResult>(initial);
   const set = (next: CreatorResult): void => {
@@ -85,7 +87,7 @@ export function Creator({ initial, onChange, onStart, onBack }: {
         </div>
         <div className="game-creator-actions">
           <button type="button" className="game-button" onClick={onBack}>Back</button>
-          <button type="button" className="game-button game-button--primary" data-testid="creator-start" onClick={() => onStart(r)}>Start</button>
+          <button type="button" className="game-button game-button--primary" data-testid="creator-start" onClick={() => onStart(r)}>{startLabel}</button>
         </div>
       </div>
     </div>
