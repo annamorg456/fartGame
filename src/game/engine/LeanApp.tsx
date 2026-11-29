@@ -134,7 +134,7 @@ export function LeanApp() {
       <LeanLoading />
       {phase === 'boot' && <div className="game-screen game-boot">Loading…</div>}
       {phase === 'title' && !picking && <Title onNew={newGame} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} onTutorial={() => openCreator(true)} />}
-      {phase === 'title' && asking && <TutorialAsk onAnswer={(yes) => openCreator(yes)} />}
+      {phase === 'title' && asking && <TutorialAsk onAnswer={(yes) => openCreator(yes)} onCancel={() => useTutorialUi.setState({ asking: false })} />}
       {phase === 'creator' && (
         <Creator initial={INITIAL} onChange={updateCreator} onStart={start} startLabel={forTutorial ? 'Start the tutorial' : 'Start'}
           onBack={() => {

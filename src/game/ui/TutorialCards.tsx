@@ -7,9 +7,17 @@ import './tutorial.css';
 import { useEffect, useRef } from 'react';
 import { type TutorialCard, tutorialActions } from '../world/tutorialUi.ts';
 
-export function TutorialAsk({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
+export function TutorialAsk({ onAnswer, onCancel }: { onAnswer: (yes: boolean) => void; onCancel: () => void }) {
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => yes.current?.focus(), []);
+  // Esc: back to the title (no answer).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.code === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
   return (
     <div className="la-screen tut-screen" data-testid="tutorial-ask">
       <div className="la-card tut-card">
