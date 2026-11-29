@@ -15,7 +15,7 @@ export { updateSettings } from './settingsUpdate.ts';
 
 /** Pushes the settings into the world: the look, Auto timing, the volume, the quality. */
 function applySettings(s: Settings, prev: Settings | null): void {
-  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar });
+  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar, askBare: s.askBare });
   mixer.setVolume(s.volume);
   // The game has two quality levels: Low, and High (Medium and High; the engine's adaptive ladder steps down further).
   if (!prev || prev.quality !== s.quality) setGameQuality(s.quality === 'low' ? 'low' : 'high');

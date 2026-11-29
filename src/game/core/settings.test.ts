@@ -8,6 +8,12 @@ describe('settings', () => {
     expect(DEFAULT_SETTINGS.hints).toBe(true);
     expect(DEFAULT_SETTINGS.dress).toBe('dressed');
   });
+  it('asks about going bare by default; an old stored copy without the field gets it on', () => {
+    expect(DEFAULT_SETTINGS.askBare).toBe(true);
+    expect(parseSettings({ dress: 'underwear', autoBar: true }).askBare).toBe(true);
+    expect(parseSettings({ askBare: false }).askBare).toBe(false);
+    expect(parseSettings({ askBare: 'no' }).askBare).toBe(true);
+  });
   it('parses field by field, falling back on bad ones', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     const s = parseSettings({ dress: 'bare', volume: 4, mouse: 'fast', invertY: true, quality: 'ultra' });

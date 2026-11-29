@@ -1,6 +1,7 @@
 // The game's settings (docs/GAME_PLAN.md §2, §7, §15; GAME_LANES LA 8): dress level, quality, volume, mouse
-// sensitivity, invert Y, Auto timing for the bar, tutorial hints, the director on or off. Defaults, validation of a
-// stored copy (a bad field falls back to its default, never the whole set), and the key list. Pure.
+// sensitivity, invert Y, Auto timing for the bar, tutorial hints, the director on or off, whether she asks about going
+// bare in a session (core/bareAsk.ts). Defaults, validation of a stored copy (a bad field falls back to its default,
+// never the whole set), and the key list. Pure.
 import type { DressLevel } from './types.ts';
 
 export type QualityLevel = 'low' | 'medium' | 'high';
@@ -20,10 +21,13 @@ export interface Settings {
   hints: boolean;
   /** Random events in free roam (the director). */
   events: boolean;
+  /** In a session, she asks once his meter passes 40 whether her underwear comes off (core/bareAsk.ts). */
+  askBare: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1, dress: 'dressed', quality: 'medium', volume: 0.8, mouse: 1, invertY: false, autoBar: false, hints: true, events: true,
+  askBare: true,
 };
 
 const DRESS: readonly DressLevel[] = ['dressed', 'underwear', 'bare'];
@@ -46,6 +50,7 @@ export function parseSettings(raw: unknown): Settings {
     autoBar: bool(s.autoBar, d.autoBar),
     hints: bool(s.hints, d.hints),
     events: bool(s.events, d.events),
+    askBare: bool(s.askBare, d.askBare),
   };
 }
 

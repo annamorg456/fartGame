@@ -1,5 +1,6 @@
 // Settings (docs/GAME_PLAN.md §2, §15; GAME_LANES LA 8): dress level (Bare only inside sessions, POV off there),
-// quality, volume, mouse sensitivity, invert Y, Auto timing for the bar, tutorial hints, random events. Saved at once.
+// quality, volume, mouse sensitivity, invert Y, Auto timing for the bar, tutorial hints, random events, whether she asks
+// about going bare in a session. Saved at once.
 import type { ReactNode } from 'react';
 import type { QualityLevel, Settings } from '../../core/settings.ts';
 import { withSetting } from '../../core/settings.ts';
@@ -58,6 +59,9 @@ export function SettingsPanel() {
       <Row label="Auto timing" note="The bar times itself, for watching only."><Toggle id="auto" on={s.autoBar} onFlip={(v) => set('autoBar', v)} /></Row>
       <Row label="Tutorial hints"><Toggle id="hints" on={s.hints} onFlip={(v) => set('hints', v)} /></Row>
       <Row label="Random events" note="The girls' surprises in free roam."><Toggle id="events" on={s.events} onFlip={(v) => set('events', v)} /></Row>
+      <Row label="Ask about going bare" note="In a session, once his stink passes 40, she asks if her underwear comes off (POV off while she is bare).">
+        <Toggle id="ask-bare" on={s.askBare} onFlip={(v) => set('askBare', v)} />
+      </Row>
     </div>
   );
 }
