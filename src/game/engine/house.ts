@@ -5,7 +5,8 @@
 // W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus the room
 // seen through the stairwell from it: data/upstairs.ts SEEN_THROUGH), each has its own walking grid, and the camera's
 // raycasts only meet what is shown. In free roam only the rooms the lens can see through the openings are drawn
-// (engine/portals.ts): a view across the house drew every room.
+// (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the upper floor loads
+// when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
 import {
   Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
   type Texture, Vector3,
@@ -68,7 +69,10 @@ export class LeanHouse {
   private readonly viewProj = new Matrix4();
   /** Each room mesh's world-to-local matrix (the meshes never move). */
   private readonly toLocal = new Map<Mesh, Matrix4>();
+  /** The storeys loaded or loading. */
+  private readonly loading = new Map<Level, Promise<void>>();
 
+  /** The house with its ground floor loaded (the walking grids and the openings of every storey: they are in the pack). */
   static async load(period = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
     h.group.name = 'house';
@@ -76,42 +80,18 @@ export class LeanHouse {
     const house = pack.house?.[period];
     if (!house) throw new Error(`The baked house (${period}) is missing: npm run pipeline -- game-pack house`);
     h.pack = house;
-    await Promise.all(Object.entries(house.rooms).map(async ([id, room]) => {
-      const [gltf, lm] = await Promise.all([loadGlb(room.glb), room.lightmap ? loadKtx2(room.lightmap) : Promise.resolve(null)]);
-      const object = gltf.scene;
-      object.name = `room-${id}`;
-      const lightMap = lm ?? WHITE;
-      const meshes: Mesh[] = [];
-      object.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        const src = mesh.material as MeshStandardMaterial;
-        const alpha = src.alphaTest > 0 ? src.alphaTest : src.transparent ? 0.5 : 0;
-        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
-        (mesh.geometry as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
-        (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
-        mesh.matrixAutoUpdate = false;
-        h.collide.push(mesh);
-        meshes.push(mesh);
-      });
-      object.updateMatrixWorld(true);
-      h.group.add(object);
-      const sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
-      const level: Level = room.level === 1 ? 1 : 0;
-      h.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2, meshes });
-    }));
-    const portalRooms = [...h.rooms.values()].map((r) => ({ id: r.id, rect: r.rect, y: LEVEL_Y[r.level], level: r.level }));
+    const levelOf = (room: { level?: number }): Level => (room.level === 1 ? 1 : 0);
+    const portalRooms = Object.entries(house.rooms).map(([id, r]) => ({ id, rect: r.rect, y: LEVEL_Y[levelOf(r)], level: levelOf(r) }));
     for (const lv of levelsOf(house)) {
       const level: Level = lv.level === 1 ? 1 : 0;
-      if (lv.nav) {
-        h.navs.set(level, new NavGrid(lv.nav));
-        h.portals.push(...openingPortals(portalRooms, lv.nav.openings, level));
-      }
-      if (lv.backdrops) h.backdrops.set(level, await h.loadBackdrops(lv.backdrops, lv.backdropMaps));
+      if (!lv.nav) continue;
+      h.navs.set(level, new NavGrid(lv.nav));
+      h.portals.push(...openingPortals(portalRooms, lv.nav.openings, level));
     }
     // The stairwell, up to the top of the staircase's newel (the stairs are the entrance hall's: seen from the landing).
-    if (h.rooms.has('entrance') && h.rooms.has('landing')) h.portals.push(holePortal('entrance', 'landing', STAIRWELL, CEILING, UPPER_Y + 1.1));
+    if (house.rooms.entrance && house.rooms.landing) h.portals.push(holePortal('entrance', 'landing', STAIRWELL, CEILING, UPPER_Y + 1.1));
     h.nav = h.navs.get(0) ?? null;
+    await h.ensureLevel(0);
     if (house.movable?.glb) {
       const gltf = await loadGlb(house.movable.glb);
       const living = h.rooms.get('living');
@@ -129,6 +109,64 @@ export class LeanHouse {
     }
     h.setLevel(0);
     return h;
+  }
+
+  /** True once a storey's rooms are loaded. */
+  hasLevel(level: Level): boolean {
+    return [...this.rooms.values()].some((r) => r.level === level);
+  }
+
+  /**
+   * Loads a storey's rooms and window views (once; later calls wait for the same load). `upload` puts each new texture
+   * on the GPU right away (no hitch the first time the storey is shown).
+   */
+  ensureLevel(level: Level, upload?: (t: Texture) => void): Promise<void> {
+    let p = this.loading.get(level);
+    if (!p) {
+      p = this.loadLevel(level, upload);
+      this.loading.set(level, p);
+    }
+    return p;
+  }
+
+  private async loadLevel(level: Level, upload?: (t: Texture) => void): Promise<void> {
+    const house = this.pack!;
+    const own = Object.entries(house.rooms).filter(([, r]) => (r.level === 1 ? 1 : 0) === level);
+    await Promise.all(own.map(async ([id, room]) => {
+      const [gltf, lm] = await Promise.all([loadGlb(room.glb), room.lightmap ? loadKtx2(room.lightmap) : Promise.resolve(null)]);
+      const object = gltf.scene;
+      object.name = `room-${id}`;
+      const lightMap = lm ?? WHITE;
+      const meshes: Mesh[] = [];
+      object.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        const src = mesh.material as MeshStandardMaterial;
+        const alpha = src.alphaTest > 0 ? src.alphaTest : src.transparent ? 0.5 : 0;
+        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
+        if (upload && src.map) upload(src.map);
+        (mesh.geometry as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
+        (mesh.geometry as unknown as { computeBoundsTree: () => void }).computeBoundsTree();
+        mesh.matrixAutoUpdate = false;
+        this.collide.push(mesh);
+        meshes.push(mesh);
+      });
+      if (upload && lm) upload(lm);
+      object.updateMatrixWorld(true);
+      // Hidden until its storey is shown (the culling and setLevel decide from then on).
+      object.visible = level === this.level;
+      this.group.add(object);
+      const sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
+      this.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2, meshes });
+    }));
+    const lv = levelsOf(house).find((l) => l.level === level);
+    if (lv?.backdrops) {
+      const b = await this.loadBackdrops(lv.backdrops, lv.backdropMaps);
+      b.visible = level === this.level;
+      this.backdrops.set(level, b);
+    }
+    // A storey loaded while another is shown: the room seen through the stairwell joins it.
+    this.setLevel(this.level);
   }
 
   /** One storey's window views (a plane per side, unlit, its side's picture). */

@@ -21,13 +21,13 @@ export class StairsTransit {
     return stairEndAt(ENDS, level, p);
   }
 
-  /** Fades out, lets `arrive` put him on the other floor, fades in. */
-  async go(end: StairEnd, arrive: (to: StairEnd['to']) => void): Promise<void> {
+  /** Fades out, lets `arrive` put him on the other floor (it may wait for that floor to load), fades in. */
+  async go(end: StairEnd, arrive: (to: StairEnd['to']) => void | Promise<void>): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     try {
       await fade(this.view(), 1, STAIR_FADE_MS);
-      arrive(end.to);
+      await arrive(end.to);
       // A frame or two drawn behind the black (the new floor's first frame), then back in.
       await new Promise((r) => window.setTimeout(r, 60));
       await fade(this.view(), 0, STAIR_FADE_MS);

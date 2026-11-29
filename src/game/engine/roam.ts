@@ -48,6 +48,8 @@ const NEAR_HER = 1.7;
 const EAT_SECONDS = 6;
 /** How much free space the roam camera's lens wants around it (m): less than the 0.15 m it keeps from the walls. */
 const LENS_ROOM = 0.1;
+/** Seconds of free roam before the upper floor starts loading in the background (the first load stays the ground floor). */
+const UPSTAIRS_AFTER = 4;
 const rad = (d: number): number => (d * Math.PI) / 180;
 
 export interface LastFart {
@@ -74,6 +76,8 @@ export class LeanRoam {
   /** The storey he is on (0 the ground floor, 1 upstairs). */
   level: Level = 0;
   readonly stairs: StairsTransit;
+  /** Seconds of free roam so far (the upper floor loads after UPSTAIRS_AFTER). */
+  private played = 0;
 
   constructor(private readonly w: LeanWorld, readonly him: LeanCharacter, private readonly himSet: ClipSet, save: SaveState) {
     this.player = new Player(HIM_START.at[0], HIM_START.at[2], rad(HIM_START.yaw));
@@ -153,6 +157,8 @@ export class LeanRoam {
     const sneak = input.isHeld('ShiftLeft') || input.isHeld('ShiftRight');
     const p = this.player;
     const house = this.w.house!;
+    this.played += dt;
+    if (this.played > UPSTAIRS_AFTER) void this.ensureLevel(1);
     const floorY = LEVEL_Y[this.level];
     const downstairs = this.level === 0;
     const speedOf = (clip: string): number => (this.himSet.meta[this.clipFor(clip)]?.speed as number | undefined) ?? 1.4;
@@ -300,10 +306,18 @@ export class LeanRoam {
     this.sophie.eat(EAT_SECONDS);
   }
 
+  /** A storey's rooms (loaded in the background; its textures go to the GPU as they come). */
+  ensureLevel(level: Level): Promise<void> {
+    const gl = this.w.renderer.gl;
+    return this.w.house?.ensureLevel(level, (t) => gl.initTexture(t)) ?? Promise.resolve();
+  }
+
   /** E at the stairs: the fade, him at the other end facing into that floor (the camera mode kept), the fade back. */
   private climb(end: NonNullable<ReturnType<StairsTransit['endAt']>>): void {
     game.set({ prompt: null });
-    void this.stairs.go(end, (to) => {
+    void this.stairs.go(end, async (to) => {
+      // The upper floor may still be loading (the first minutes of play): the black holds until it is there.
+      await this.ensureLevel(to.level);
       const mode = this.camera.mode;
       this.toLevel(to.level);
       const p = this.player;

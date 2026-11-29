@@ -51,11 +51,17 @@ export function installLeanDevHooks(): void {
     quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
       return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));
     },
-    /** Puts him at (x, z) facing `yaw` (degrees); `level` 1 upstairs, 0 the ground floor (default: where he is). */
-    teleport(x: number, z: number, yaw = 0, level?: 0 | 1): void {
+    /**
+     * Puts him at (x, z) facing `yaw` (degrees); `level` 1 upstairs, 0 the ground floor (default: where he is). Resolves
+     * once that storey is loaded and he is there.
+     */
+    async teleport(x: number, z: number, yaw = 0, level?: 0 | 1): Promise<void> {
       const r = roamNow();
       if (!r) return;
-      if (level !== undefined && level !== r.level) r.toLevel(level);
+      if (level !== undefined && level !== r.level) {
+        await r.ensureLevel(level);
+        r.toLevel(level);
+      }
       const nav = leanWorld()?.house?.navOf(r.level);
       const p = nav?.nearestWalkable(x, z) ?? { x, z };
       r.player.x = p.x;
