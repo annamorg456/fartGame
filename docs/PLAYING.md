@@ -169,7 +169,7 @@ The sources and their authors: **Credits** on the title (`credits.html` in the b
   sophieAt, sessionNow, visit, state...) and `window.passOutLogic` (the story and the director: log, drawNow, play,
   runRequest, setChapter...); in a build only `window.passOut`, with `?perf`. The old studio runtime is the dev server's
   only (`game.html?engine=studio`); `npm run build:studio` builds the studio editor for its own checks.
-- Checks: `node tools/gameSmoke.mjs --engine lean` (the core loop and the positions), `npm run game:smoke:full` (chapter 1
+- Checks: `npm run game:smoke` (the core loop and the positions), `npm run game:smoke:full` (chapter 1
   with the story and random events on over a whole day, a friend's visit, a request, the night, Continue, then one step per
   free play scenario; `--only story` or `--only free`), `npm run game:smoke:ui` (the screens), `npm run game:smoke:tutorial`,
   `npm run game:perf` (the budgets on the production build), `npm run game:release` (the built game on a fresh profile).

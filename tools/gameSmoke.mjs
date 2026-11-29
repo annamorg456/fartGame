@@ -19,10 +19,9 @@ import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 import { w5Steps } from './gameSmokeW5.mjs';
 
-// E1: '--engine lean' plays S1's steps on the lean runtime (game.html?engine=lean; LB's positions and the night come with
-// E2); the output folder is the first argument that is not a flag.
+// The lean runtime by default (the game's; E3C), '--engine studio' for the old one (the dev server's only); the output folder is the first argument that is not a flag.
 const ARGS = process.argv.slice(2);
-const ENGINE = ARGS.includes('--engine') ? ARGS[ARGS.indexOf('--engine') + 1] : (process.env.GAME_ENGINE ?? 'studio');
+const ENGINE = ARGS.includes('--engine') ? ARGS[ARGS.indexOf('--engine') + 1] : (process.env.GAME_ENGINE ?? 'lean');
 const LEAN = ENGINE === 'lean';
 const OUT = ARGS.find((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--engine') ?? join(ROOT, 'game-runner', 'shots', LEAN ? 'E1' : 'LC', LEAN ? 'smoke-lean' : 'smoke');
 const t0 = Date.now();
