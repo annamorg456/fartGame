@@ -327,11 +327,11 @@ async function coldRun(report) {
         window.passOut.autoBar(true);
         window.passOut.sessionNow(r);
       }, req);
-      await waitFor(label, () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
+      await waitFor(page, label, () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
       await waitQuiet(page, TIMEOUT_MIN * 60_000, 800);
       report.scenes[name] = await measureScene(page, label, 12000);
       await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
-      await waitFor(`free roam after ${label}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
+      await waitFor(page, `free roam after ${label}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
       await waitQuiet(page, TIMEOUT_MIN * 60_000, 1000);
     }
     const end = await perf(page);
