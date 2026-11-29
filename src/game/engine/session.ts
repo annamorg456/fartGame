@@ -197,7 +197,9 @@ export class LeanSessionRun {
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     let reachAt: number;
-    if (runIndex === 1) {
+    // A run's follow-up that finishes him plays the tap-out beat like a first hit (W2: without it the faint waited for
+    // a faint cut that never came and the session froze at 100).
+    if (runIndex === 1 || answer === 'tapout') {
       const beat = this.part(`beat${BEAT_OF[answer] ?? 0}`);
       this.player.play(beat, { kind, run: 1 });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
@@ -238,8 +240,9 @@ export class LeanSessionRun {
   private faintFrame(dt: number): void {
     const p = this.player;
     const meta: ClipMeta = p.part?.meta ?? { duration: 0 };
-    const cut = (meta.faintCutAt as number | undefined) ?? p.t;
-    const smirkAt = (meta.smirkAt as number | undefined) ?? p.t + 1;
+    // A part without a faint cut freezes a second into the faint (a fixed point: the part's time when the faint began).
+    const cut = (meta.faintCutAt as number | undefined) ?? p.t - this.phaseT;
+    const smirkAt = (meta.smirkAt as number | undefined) ?? cut + 1;
     if (!this.smirked && this.frozen === 0 && p.t >= cut + FREEZE_AFTER_CUT) {
       p.paused = true;
       this.frozen = FREEZE_HOLD;
