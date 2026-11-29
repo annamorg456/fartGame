@@ -89,6 +89,9 @@ function pickActivity(girl: GirlId, minute: number, weekend: boolean, prev: Acti
   return weighted(rows, r) ?? 'phone';
 }
 
+/** The room she sleeps in (W1: the sister has her own upstairs; everyone else the main bedroom). */
+const bedroomOf = (girl: GirlId): RoomId => GIRL_DAYS[girl].bedroom ?? 'bedroom';
+
 /** Fills [from, to) with activities (the last one cut at `to`). */
 function fill(girl: GirlId, from: number, to: number, weekend: boolean, r: Rand, out: DaySlot[]): void {
   let t = from;
@@ -98,7 +101,7 @@ function fill(girl: GirlId, from: number, to: number, weekend: boolean, r: Rand,
     const [lo, hi] = ACTIVITY_MINUTES[activity];
     let end = Math.min(to, t + Math.max(5, Math.round(between(r, lo, hi))));
     if (to - end < 5) end = to;
-    out.push({ from: t, to: end, activity, room: ACTIVITY_ROOM[activity] });
+    out.push({ from: t, to: end, activity, room: activity === 'bed_phone' ? bedroomOf(girl) : ACTIVITY_ROOM[activity] });
     prev = activity;
     t = end;
   }
@@ -135,7 +138,7 @@ export function planDay(girl: GirlId, day: number, seed: number, visits: readonl
     slots.push({ from: v.to, to: DAY, activity: 'away', room: null });
     return merge(slots.filter((s) => s.to > s.from));
   }
-  slots.push({ from: 0, to: wake, activity: 'sleep', room: 'bedroom' });
+  slots.push({ from: 0, to: wake, activity: 'sleep', room: bedroomOf(girl) });
   let t = wake;
   for (const p of PERIODS) {
     const start = Math.max(t, TIME_OF_DAY_START[p]);
@@ -152,7 +155,7 @@ export function planDay(girl: GirlId, day: number, seed: number, visits: readonl
     } else fill(girl, start, end, weekend, r, slots);
     t = end;
   }
-  slots.push({ from: Math.max(t, bed), to: DAY, activity: 'sleep', room: 'bedroom' });
+  slots.push({ from: Math.max(t, bed), to: DAY, activity: 'sleep', room: bedroomOf(girl) });
   return merge(slots.filter((s) => s.to > s.from));
 }
 

@@ -42,6 +42,8 @@ export function installLeanDevHooks(): void {
     frameWork: (n: number) => leanWorld()?.recentWork(n) ?? [],
     /** The lean world (debugging). */
     world: () => leanWorld(),
+    /** Free roam (its camera, his storey: the screenshot tours). */
+    roam: () => roamNow(),
     /** The compiled GPU programs (name and the start of their cache key). */
     programs: () => (leanWorld()?.renderer.gl.info.programs ?? []).map((pr) => `${pr.name} | ${String((pr as unknown as { cacheKey: string }).cacheKey).slice(0, 160)}`),
     loading: () => game.get().phase === 'loading' || loadStats.pending > 0,
