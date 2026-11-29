@@ -27,6 +27,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 | V | His eyes (POV) or the camera behind him; in a session, the film cameras or his POV (POV is off with Bare) |
 | E | Use: open the fridge, give her the food you carry, talk to a girl, sleep (on the bed from 20:00) |
 | F (or the big SNIFF button) | Go and sniff, within about 4 seconds of her fart |
+| T (hold) | Fast-forward the clock in free roam (x12; it stops when she farts, talks or the fridge is open) |
 | Space, Enter or a click on the bar | Stop the bar's cursor in a session |
 | 1 to 4 | Pick a dialog choice (Space or Enter takes a lone "next") |
 | P | The phone's delivery app (from chapter 2) |
@@ -66,6 +67,15 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    first loses. At the contest Marco judges with you.
 7. **Days:** morning, day, evening, night; weekdays and weekends differ. Sleeping in their bed (E from 20:00) ends the
    day: the night's digestion, his meter empty, the fridge restocked, the friends home.
+
+## Free play and waiting
+
+- **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session, talk to her until
+  her storm, a Sniff at the couch, the stove or the fridge, or free roam with the gas you set; with your tolerance,
+  the dress level and her gas at the start. Nothing is saved and nothing counts for the story; the HUD's Scenarios
+  button picks another, Title goes back (your saved game is untouched). More scenarios come with the update.
+- **Waiting for gas**: hold T to run the clock fast, or press **Wait for gas** (bottom right) to skip ahead until
+  Sophie has enough gas to talk her into a storm (up to 6 hours; with no food in her it says to feed her).
 
 ## The story
 
