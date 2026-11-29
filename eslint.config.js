@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/**', 'node_modules/**', 'public/**', 'docs/**', 'asset-pipeline/blender/**', 'asset-pipeline/.work/**', 'test-results/**'] },
+  { ignores: ['release/**', 'dist-game/**', 'dist/**', 'node_modules/**', 'public/**', 'docs/**', 'asset-pipeline/blender/**', 'asset-pipeline/.work/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // Plain Node scripts (e.g. runner/lib/util.mjs).
