@@ -94,8 +94,8 @@ export function boardGameStage(o: StageInput): Stage {
   };
 }
 
-/** The station round seat `i` (his face) plus the group shots. */
-function cameras(t: StageInput['t'], i: number): ShotSet {
+/** The station round seat `i` (his face; 1: Luca's) plus the group shots (exported: E2B bakes Luca's beats from his). */
+export function cameras(t: StageInput['t'], i: number): ShotSet {
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   const sx = SEAT_X[i]!;
   const d = DIR[i]!;

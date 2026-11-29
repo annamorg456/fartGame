@@ -17,6 +17,7 @@ import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, t
 import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import { AutoBar } from '../world/autoBar.ts';
+import { SessionModes } from '../world/sessionModes.ts';
 import { input } from '../world/input.ts';
 import { playSettings, trained } from '../world/playSettings.ts';
 import { type BarPhase, useSessionUi } from '../world/sessionUi.ts';
@@ -77,6 +78,8 @@ export class LeanSessionRun {
   /** The beat that held the best fart so far (the card's replay plays it again). */
   private bestBeat: { part: ScenePart; kind: string } | null = null;
   onDone: ((result: SessionResult) => void) | null = null;
+  /** E2B: what the session is for (world/sessionModes.ts, pure, the studio runtime's): the faint, a rated round, a guess. */
+  readonly modes: SessionModes;
 
   /** `canBare`: her Bare outfit and this set's Bare camera coverage are baked (she may ask to go bare). */
   constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean } = {}) {
@@ -88,6 +91,7 @@ export class LeanSessionRun {
     this.girl = this.turns[0]!;
     this.bareQ = new BareQuestion(save.dress === 'bare', o.canBare ?? false, id);
     this.setupPart = this.part('setup');
+    this.modes = new SessionModes(req);
   }
 
   /** A part of the set (with Bare, the camera of the set's Bare coverage when it has its own). */
@@ -198,6 +202,11 @@ export class LeanSessionRun {
 
   /** Between beats: her question when it is due (W6), else the next bar. */
   private nextBar(): void {
+    // E2B: a rated round or a guess is over once its acts are done (its screen follows, no result card).
+    if (this.modes.roundOver) {
+      this.finish('survived');
+      return;
+    }
     const due = this.bareQ.due(this.meter.meter, this.rec.farts, this.faintPredicted);
     if (!due) {
       this.toAim();
@@ -289,6 +298,7 @@ export class LeanSessionRun {
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
       this.faintBeat = answer === 'tapout';
+      this.modes.noteAct();
     } else {
       // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).
       const at = Math.max(this.clock + 0.25, this.lastFartAt + RUN_GAP);
@@ -301,7 +311,7 @@ export class LeanSessionRun {
     this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
     if (answer === 'tapout' && !this.faintPredicted) this.faintPredicted = true;
     useSessionUi.setState({ lastHit: zone });
-    if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted) {
+    if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted && this.modes.allowsRun) {
       this.phase = 'run';
       this.phaseT = 0;
       this.run = runIndex + 1;
@@ -359,8 +369,9 @@ export class LeanSessionRun {
     if (this.phase === 'done') return;
     this.phase = 'done';
     const save = game.get().save!;
-    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.turns.map((g) => ({ id: g.id, gasUsed: g.used })), true);
-    const result: SessionResult = { ...applied.result, mode: 'faint' };
+    // Gas per girl who took a turn (E2A); only a session for the faint counts for the record (E2B's modes).
+    const applied = applySession(save, this.rec, outcome, this.meter.meter, this.turns.map((g) => ({ id: g.id, gasUsed: g.used })), this.modes.mode === 'faint');
+    const result: SessionResult = { ...applied.result, mode: this.modes.mode };
     game.set({ save: applied.save });
     useSessionUi.setState({ result, passedOut: false });
     this.publish(true);
@@ -388,9 +399,9 @@ export class LeanSessionRun {
       pov: this.player.pov,
       povOff: false,
       breakLeft: Math.max(0, this.breakLeft),
-      mode: 'faint',
+      mode: this.modes.mode,
       rival: null,
-      acts: null,
+      acts: this.modes.rateTotal ? { done: this.modes.acts, total: this.modes.rateTotal } : null,
     });
   }
 }

@@ -4,7 +4,7 @@
 // with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
 import {
   AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
-  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
+  Matrix4, type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
@@ -74,6 +74,8 @@ export class LeanCharacter {
   private hips: Bone | null = null;
   /** Hand-set expression weights (0–1) on top of the envelopes. */
   readonly held: Record<string, number> = {};
+  /** E2B: the group's world matrix when the parts were bound (the bind space of the skeleton's inverses). */
+  readonly bindFrame = new Matrix4();
   /** The floor under him (W1: the upper floor's height upstairs): where the blob shadow lies. */
   floorY = 0;
 
@@ -152,6 +154,8 @@ export class LeanCharacter {
     // matrices now, wherever the character stands).
     this.group.updateMatrixWorld(true);
     for (const m of this.meshes) m.bind(this.skeleton);
+    // E2B: where the character stood when bound (a worn prop maps bind-space points through it: positions/gasMask.ts).
+    this.bindFrame.copy(this.group.matrixWorld);
     // The mixer's cached bindings point at the old bones.
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.group);
@@ -280,6 +284,13 @@ export class LeanCharacter {
     this.head.getWorldPosition(out);
     out.y += 0.08;
     return out;
+  }
+
+  /** E2B: a bone by name and its inverse bind matrix (a worn prop follows it), or null. */
+  boneOf(name: string): { bone: Bone; inverse: Matrix4 } | null {
+    const sk = this.skeleton;
+    const i = sk ? sk.bones.findIndex((b) => b.name === name) : -1;
+    return sk && i >= 0 ? { bone: sk.bones[i]!, inverse: sk.boneInverses[i]! } : null;
   }
 
   /** The hips in the world (clouds, sniff targets). */

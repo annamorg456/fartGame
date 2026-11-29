@@ -20,9 +20,17 @@ const D: Vec3 = [CHAIR[0] - FILM_CHAIR[0], 0, CHAIR[2] - FILM_CHAIR[2]];
 /** A film-space point in the game room. */
 const g = (p: Vec3): Vec3 => [Math.round((p[0] + D[0]) * 1000) / 1000, p[1], Math.round((p[2] + D[2]) * 1000) / 1000];
 const BENCH: Vec3 = g([3.0, 0, 3.27]);
-/** His frame on the bench's top (bench-local, forward = his feet), her seat on the chair (chair-local). */
-const HIS_FRAME: Vec3 = [-0.36, 0.26, 0];
-const HER_SEAT: Vec3 = [-0.02, 0.45, 0];
+/**
+ * His frame on the bench's top (bench-local, forward = his feet), her seat on the chair (chair-local). E2B, probed with
+ * the game's cast (tools/seatedProbe.ts --position seat_box): the film's values (Maya, frame x -0.36, seat 0.45) put
+ * Sophie's feet 6.5 cm through the floor, his nose up to 6.8 cm into her on the sniff and his head and chest into the
+ * chair; 5 cm toward his feet (her seat with him) and her seat 6 cm up: her feet on the floor, nobody in the chair, his
+ * nose 2.3 to 2.6 cm from her on the sniff. Exported for the probe's --frame and --seat.
+ */
+export const HIS_FRAME: Vec3 = [-0.31, 0.26, 0];
+export const HER_SEAT: Vec3 = [-0.07, 0.51, 0];
+/** Her seat's height per his body (his face is higher on the bigger bodies: the built one's 2.4 cm). */
+export const SEAT_Y_BODY: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0, skinny: -0.01, built: 0.025, fit: 0.015 };
 const CUFFS = 'clip.tied_wrists_under_lying';
 const STAND: Vec3 = g([3.6, 0, 2.9]);
 /** Where a girl waits for her turn: standing by the TV. */
@@ -43,7 +51,7 @@ export function seatBoxStage(o: StageInput): Stage {
   t.attachAt(man, 0, { ...lie, clipId: 'clip.lie_back' }, pose(STAND, 0), 'clip.lie_back');
   man.fit = { ...DEFAULT_FIT, ...man.fit, enabled: false };
   t.block(man, 'upper', CUFFS, 0, o.duration, { loop: true, weight: 1, blendIn: 0, blendOut: 0 });
-  const seat = createAttachment({ type: 'object', id: chair.id }, 'sit', { position: HER_SEAT, normal: [0, 1, 0], forward: [-1, 0, 0] });
+  const seat = createAttachment({ type: 'object', id: chair.id }, 'sit', { position: [HER_SEAT[0], HER_SEAT[1] + (SEAT_Y_BODY[o.him.body] ?? 0), HER_SEAT[2]], normal: [0, 1, 0], forward: [-1, 0, 0] });
   const sitOn = (her: CharacterEntity, at: number): void => {
     // Her legs as the clip has them (knees apart, feet flat outside the bench).
     const h = cur(t, her);

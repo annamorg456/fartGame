@@ -54,8 +54,10 @@ const COUCH: Place = {
   }),
 };
 
-const BED: Place = {
-  piece: 'Bed', lie: { at: [0.5, 0.58, -0.1], forward: [-0.574, 0, 0.819] }, face: [-0.73, 0.72, 2.27], lift: 0.06,
+/** The bed's real sit (exported for tools/seatedProbe.ts --lift). E2B: lift 0 (probed with the bed's duvet hidden, as the
+ * lean runtime plays it: his nose 0.9 to 2.5 cm from her for every body; at 0.06 it stayed 5 cm away). */
+export const BED: Place = {
+  piece: 'Bed', lie: { at: [0.5, 0.58, -0.1], forward: [-0.574, 0, 0.819] }, face: [-0.73, 0.72, 2.27], lift: 0,
   aside: [-0.2, 0, 1.45], wait: [1.3, 0, 1.6], after: { x: 1.1, z: 1.5, yaw: -90 }, pov: [-0.08, 0.12, 0.115],
   // She faces −Z (north, the floor beside the bed): the lenses east and west of her, behind her over the bed, above.
   cameras: (t) => ({

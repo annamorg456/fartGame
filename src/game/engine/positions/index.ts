@@ -6,6 +6,9 @@ import { behindChair } from './behindChair.ts';
 import { couchSit } from './couchSit.ts';
 import { dutchOven } from './dutchOven.ts';
 import { floorFaceSit } from './floor.ts';
+import { gasMask } from './gasMask.ts';
+import { realSit } from './realSit.ts';
+import { seatBox } from './seatBox.ts';
 import type { LeanPosition } from './types.ts';
 
 export const LEAN_POSITIONS: Partial<Record<PositionId, LeanPosition>> = {
@@ -15,6 +18,10 @@ export const LEAN_POSITIONS: Partial<Record<PositionId, LeanPosition>> = {
   // W3: the seated ones.
   couch_sit: couchSit,
   behind_chair: behindChair,
+  // E2B: the real sit on the bed, the seat box, the gas mask.
+  real_sit: realSit,
+  seat_box: seatBox,
+  gas_mask: gasMask,
 };
 
 export function leanPosition(id: PositionId): LeanPosition {

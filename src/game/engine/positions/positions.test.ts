@@ -44,7 +44,7 @@ describe('the lean runtime\'s session positions (W4)', () => {
   });
 
   it('plays a position that has no library yet as the floor face-sit', () => {
-    expect(leanPosition('gas_mask').id).toBe('floor_facesit');
+    expect(leanPosition('passing').id).toBe('floor_facesit');
   });
 
   it('picks free roam up where the set says, her activity one the lean free roam stages', () => {

@@ -10,6 +10,7 @@ import { closeFreePlay, setLeaveHook } from '../world/freePlayUi.ts';
 import { loadSlot } from '../world/saveSlot.ts';
 import { game } from '../world/store.ts';
 import { enterRoam, leaveRoam, roamNow, startSession } from './flow.ts';
+import { playGame } from './games.ts';
 
 /** Where he stands for the couch scenarios (in front of her seat, facing it; degrees). */
 const AT_COUCH = { x: -5.1, z: 3.55, yaw: 180 };
@@ -22,7 +23,9 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
   closeFreePlay();
   const real = await loadSlot();
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  const save = withGirl(newSave({ him: real?.him ?? DEFAULT_LOOK, tolerance: choice.tolerance, dress: choice.dress, seed }), 'sophie', (g) => ({ ...g, gas: choice.gas }));
+  const fresh = withGirl(newSave({ him: real?.him ?? DEFAULT_LOOK, tolerance: choice.tolerance, dress: choice.dress, seed }), 'sophie', (g) => ({ ...g, gas: choice.gas }));
+  // E2B: the board game and the duel's second girl starts with the same gas.
+  const save = choice.scenario === 'board_game' || choice.scenario === 'duel' ? withGirl(fresh, 'kiki', (g) => ({ ...g, gas: choice.gas })) : fresh;
   game.set({ freePlay: true, paused: false });
   setLeaveHook(leaveFreePlay);
   await enterRoam(save);
@@ -53,6 +56,32 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'bed_facesit':
     case 'dutch_oven':
       void startSession({ situation: 'bedtime', position: choice.scenario, girls: ['sophie'] });
+      break;
+    // E2B: the real sit on the bed, the seat box in the game room, the gas mask on the bed's edge.
+    case 'real_sit':
+      void startSession({ situation: 'bedtime', position: 'real_sit', girls: ['sophie'] });
+      break;
+    case 'seat_box':
+      void startSession({ situation: 'gaming', position: 'seat_box', girls: ['sophie'] });
+      break;
+    case 'gas_mask':
+      void startSession({ situation: 'finale', position: 'gas_mask', girls: ['sophie'] });
+      break;
+    // E2B: the games (engine/games.ts): a session with its mode or a screen, then back to free roam.
+    case 'contest':
+    case 'guess_food':
+    case 'sniff_rounds':
+    case 'clinic':
+    case 'roulette':
+    case 'truth_dare':
+      void playGame(choice.scenario, 'sophie');
+      break;
+    // E2B: the board game on faces (Luca beside you, a girl on each face) and the tolerance duel on the same stage.
+    case 'board_game':
+      void startSession({ situation: 'board_game', position: 'floor_facesit', girls: ['sophie', 'kiki'], guys: ['luca'] });
+      break;
+    case 'duel':
+      void startSession({ situation: 'duel', position: 'floor_facesit', girls: ['sophie', 'kiki'], guys: ['luca'], mode: 'duel' });
       break;
     case 'talk_storm':
       roam.sophie.place('tv', t, 180);

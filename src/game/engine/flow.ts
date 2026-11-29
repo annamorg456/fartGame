@@ -32,6 +32,8 @@ import { afterOf, type AfterSession, leanPosition, type PositionStage } from './
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
+import { boardGirls, boardPosition, isBoard, setBoardGirls } from './boardGame.ts';
+import { LeanBoardRun } from './boardSession.ts';
 import { PositionIntro } from './positions/intro.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
@@ -40,7 +42,7 @@ import { type FrameHook, leanWorld } from './world.ts';
 
 let roam: LeanRoam | null = null;
 let player: ScenePlayer | null = null;
-let run: LeanSessionRun | null = null;
+let run: LeanSessionRun | LeanBoardRun | null = null;
 let hook: FrameHook | null = null;
 let himKey = '';
 let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId; girl: FartGirlId } | null = null;
@@ -93,7 +95,7 @@ export function leaveRoam(): void {
   if (roam) roam.active = false;
   setHook(null);
 }
-export const sessionNow = (): LeanSessionRun | null => run;
+export const sessionNow = (): LeanSessionRun | LeanBoardRun | null => run;
 export const scenePlayer = (): ScenePlayer | null => player;
 
 // ---- The creator ----------------------------------------------------------------------------------------------
@@ -378,29 +380,34 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
       try {
         roam.active = false;
         const pack = await loadPack();
-        const pos = leanPosition(req.position);
+        // E2B: the board game on faces and the duel (another guy beside him) on their own stage (boardGame.ts).
+        const board = isBoard(req);
+        const pair = board ? boardGirls(req) : null;
+        if (pair) setBoardGirls(pair);
+        const pos = board ? boardPosition : leanPosition(req.position);
         // E2A: the girl on him (the request's first; never the sister). Another girl than Sophie plays Sophie's baked part
         // on her own body (D6 in the notes: the beat libraries are baked on Sophie; her contacts are kept).
-        const lead = req.girls[0] ?? 'sophie';
+        const lead = pair?.[0] ?? req.girls[0] ?? 'sophie';
         const other = lead !== 'sophie' ? await roam.girls.household.ensure(lead) : null;
         rider = other ? { id: lead, c: other.c } : null;
         const herChar = rider?.c ?? w.sophie!;
-        roam.girls.household.freeze(req.girls.filter((g) => g !== 'sophie'));
+        // The board's second girl is the stage's own character: the household's copy of her is hidden with the others.
+        roam.girls.household.freeze(board ? (rider ? [rider.id] : []) : req.girls.filter((g) => g !== 'sophie'));
         setBareRider(rider);
         const [set] = await Promise.all([
-          pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'),
+          !board && pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'),
           herChar.setParts(rider ? girlParts(pack, rider.id, save.dress, 'session') : sophieParts(pack, save.dress, 'session')),
         ]);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
-        w.sophie!.setVisible(!rider || req.girls.includes('sophie'));
+        w.sophie!.setVisible(!rider || (!board && req.girls.includes('sophie')));
         herChar.setVisible(true);
         w.him!.clearFaces();
         herChar.clearFaces();
         player = new ScenePlayer(w, w.him!, herChar);
         // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
         const p0 = player;
-        const bench: Bench | null = await makeBench({
+        const bench: Bench | null = board ? null : await makeBench({
           girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false,
         });
         // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
@@ -410,9 +417,11 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const setup = set.meta['setup/him'];
         const canBare = bareBaked(pack, lead) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
-        const live = new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, (save.seed ^ Math.floor(save.time)) >>> 0, { canBare });
-        if (bench) {
-          live.onTurn = (id) => void bench.turn(id).then(() => {
+        const seed = (save.seed ^ Math.floor(save.time)) >>> 0;
+        const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare });
+        const live = solo ?? new LeanBoardRun(player, set, { ...req, girls: boardGirls(req) }, hooks, seed);
+        if (bench && solo) {
+          solo.onTurn = (id) => void bench.turn(id).then(() => {
             rider = bench.riderOther();
           });
         }
@@ -420,7 +429,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false });
-        live.onDone = () => game.set({ phase: 'result' });
+        // E2B: a rated round or a guess has its screen after it (the request's), not the result card.
+        live.onDone = () => (live.modes.screenAfter ? endSession() : game.set({ phase: 'result' }));
         const begin = (): void => {
           if (run !== live) return;
           game.set({ phase: 'session', prompt: null, dialog: null });
@@ -485,6 +495,8 @@ export function endSession(): void {
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
       seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
+      // E2B: the duel's result (the story's runDuel counts it instead of playing its screen).
+      ...(res?.duel ? { duel: res.duel } : {}),
     });
   })();
 }
