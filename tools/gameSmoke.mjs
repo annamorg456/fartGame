@@ -10,10 +10,13 @@
 // (several minutes); later runs reuse Chrome's shader cache.
 // W6 (the lean runtime): "Yes, lie me down" after the stove Sniff plays the lie-down cut scene and the session on the
 // kitchen floor (shots s13b-s13e of the intro); then a session on the rug where she asks about going bare once his meter
-// passes 40, "Take them off", V refused (w01-w05).
+// passes 40, "Take them off", V puts his eyes on air (POV works with Bare since 2026-11-29) (w01-w05).
+// W5 (the lean runtime, tools/gameSmokeW5.mjs): the fart box, hide and seek's closet, "Want me on all fours?" on the rug,
+// her box idea after a Sniff and hide and seek offered in free roam (x01-x12).
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
+import { w5Steps } from './gameSmokeW5.mjs';
 
 // E1: '--engine lean' plays S1's steps on the lean runtime (game.html?engine=lean; LB's positions and the night come with
 // E2); the output folder is the first argument that is not a flag.
@@ -282,8 +285,10 @@ try {
       await page.evaluate(() => window.passOut.input.press('KeyV'));
       await sleep(600);
       const ui = await page.evaluate(() => window.passOut.session());
-      if (ui.pov || !ui.povOff) throw new Error(`POV was not off while she is bare (pov ${ui.pov}, povOff ${ui.povOff})`);
-      await snap('w03-bare-pov-refused');
+      // POV works with Bare too (the user, 2026-11-29; core/dress.ts povAllowed): V puts his eyes on air, V again back.
+      if (!ui.pov || ui.povOff) throw new Error(`POV did not come on while she is bare (pov ${ui.pov}, povOff ${ui.povOff})`);
+      await snap('w03-bare-pov');
+      await page.evaluate(() => window.passOut.input.press('KeyV'));
       await page.evaluate(() => window.passOut.input.press('Space'));
       await sleep(3000);
       await snap('w04-bare-beat');
@@ -293,6 +298,9 @@ try {
       await snap('w05-roam-after');
     });
   }
+
+  // --- W5: the fart box, the closet, all fours on the rug, the story's ways in (the lean runtime) ---------------------
+  if (LEAN) await w5Steps({ page, step, snap, waitFor, log, sleep });
 
   // --- Lane LB: more girls, more positions, the night (the studio runtime; the lean one has them from E2) ------------
   if (!LEAN) {

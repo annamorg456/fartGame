@@ -13,10 +13,10 @@ import { fadeTo } from './fade.ts';
 import type { LeanRoam } from './roam.ts';
 import type { LeanWorld } from './world.ts';
 
-/** How often her idea after a Sniff is the box (when she wants more). */
-export const BOX_IDEA_CHANCE = 0.35;
-/** Hide and seek: the hours she offers it, the gas she needs, the chance per game minute while it fits. */
-export const HIDE = { from: 11, to: 21, gas: 60, perMinute: 1 / 40 };
+/** How often her idea after a Sniff is the box (when she wants more), and hide and seek's chance per game minute while it fits (the smoke check raises both). */
+export const OFFER_CHANCE = { boxIdea: 0.35, hidePerMinute: 1 / 40 };
+/** Hide and seek: the hours she offers it and the gas she needs. */
+export const HIDE = { from: 11, to: 21, gas: 60 };
 
 export const BOX_REQUEST: SessionRequest = { situation: 'want_more', position: 'fart_box', girls: ['sophie'], room: 'bedroom' };
 export const HIDE_REQUEST: SessionRequest = { situation: 'hide_seek', position: 'all_fours', girls: ['sophie'], room: 'bedroom' };
@@ -40,11 +40,11 @@ async function underBlack(start: () => void): Promise<void> {
 }
 
 /**
- * After a Sniff that leaves her wanting more: sometimes (BOX_IDEA_CHANCE) her idea is the fart box. Returns true when
+ * After a Sniff that leaves her wanting more: sometimes (OFFER_CHANCE.boxIdea) her idea is the fart box. Returns true when
  * she offered it (the dialog box is hers; `no` resumes free roam), false to leave the floor's "want more?".
  */
 export function offerBoxAfterSniff(o: { start: (req: SessionRequest) => void; no: () => void; r?: () => number }): boolean {
-  if (!story() || (o.r ?? Math.random)() >= BOX_IDEA_CHANCE) return false;
+  if (!story() || (o.r ?? Math.random)() >= OFFER_CHANCE.boxIdea) return false;
   game.set({
     dialog: {
       speaker: 'Sophie',
@@ -85,7 +85,7 @@ export function installRoamOffers(w: LeanWorld, o: { roam: () => LeanRoam | null
     carry += dt;
     if (carry < 1) return;
     carry -= 1;
-    if (!hideFits(save.time, save.girls.sophie.gas, offeredDay) || Math.random() >= HIDE.perMinute) return;
+    if (!hideFits(save.time, save.girls.sophie.gas, offeredDay) || Math.random() >= OFFER_CHANCE.hidePerMinute) return;
     offeredDay = Math.floor(save.time / 1440);
     game.set({
       dialog: {
