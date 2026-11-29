@@ -12,7 +12,7 @@
 //   --engine lean|studio   the runtime (game.html?engine=…)
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
-//   --scenes roam,cutscene,session   which scenes to measure (default all three)
+//   --scenes roam,cutscene,session,couch,dinner   which scenes to measure (default all; W3: couch, dinner)
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
 //   --out FILE             the report (default docs/perf/game-perf-<engine>.json)
 /* global window, requestAnimationFrame */
@@ -33,7 +33,7 @@ const option = (name, fallback) => {
   return i >= 0 ? (args[i + 1] ?? fallback) : fallback;
 };
 const ENGINE = option('engine', 'lean');
-const SCENES = option('scenes', 'roam,cutscene,session').split(',');
+const SCENES = option('scenes', 'roam,cutscene,session,couch,dinner').split(',');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
 const PORT = Number(process.env.GAME_PORT) || 5190;
@@ -276,6 +276,20 @@ async function coldRun(report) {
       report.scenes.session = await measureScene(page, 'the floor face-sit session', 12000);
       await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
       await waitFor(page, 'free roam after the session', () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
+    }
+    // W3: the seated sessions (the couch real sit with the pillows hidden, dinner behind her chair in the kitchen).
+    for (const [scene, position, situation, label] of [['couch', 'couch_sit', 'movie_night', 'the couch real sit'], ['dinner', 'behind_chair', 'dinner', 'dinner behind her chair']]) {
+      if (!SCENES.includes(scene)) continue;
+      await page.evaluate(([p, s]) => {
+        window.passOut.game.patchSave((v) => ({ ...v, meter: 0, girls: { ...v.girls, sophie: { ...v.girls.sophie, gas: 90, mood: 80 } } }));
+        window.passOut.autoBar(true);
+        window.passOut.sessionNow({ situation: s, position: p, girls: ['sophie'] });
+      }, [position, situation]);
+      await waitFor(page, label, () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
+      await waitQuiet(page, TIMEOUT_MIN * 60_000, 800);
+      report.scenes[scene] = await measureScene(page, label, 12000);
+      await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
+      await waitFor(page, `free roam after ${label}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
     }
     const end = await perf(page);
     report.programsAtEnd = end?.programs ?? null;
