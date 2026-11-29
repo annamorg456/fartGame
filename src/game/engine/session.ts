@@ -7,8 +7,10 @@
 // W6: between beats she may ask whether her underwear comes off (bareQuestion.ts; docs/GAME_FEEDBACK.md 7): the bar
 // waits in phase 'ask'; "Take them off" makes her Bare for the rest of the session (her Bare parts under a dip to black,
 // the set's Bare camera coverage; POV stays on V).
+// W5: the request's own position (its library, its stink strength and build-up); a faint the build-up brings between
+// beats ends it as a predicted one; the floor's "Want me on all fours?" (foursQuestion.ts) switches to all fours.
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
-import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
+import type { FartGirlId, PositionId, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { withSignature } from '../core/director/people.ts';
 import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
@@ -25,6 +27,7 @@ import { game } from '../world/store.ts';
 import type { ClipMeta } from './assets.ts';
 import { BareQuestion, goBare } from './bareQuestion.ts';
 import { type ClipSet, clipOf } from './clips.ts';
+import type { FoursQuestion } from './foursQuestion.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
 
 const SETUP = 2.6;
@@ -77,12 +80,16 @@ export class LeanSessionRun {
   private beatAt = -10;
   /** The beat that held the best fart so far (the card's replay plays it again). */
   private bestBeat: { part: ScenePart; kind: string } | null = null;
+  /** W5: the position playing now (the request's; all fours after her question in the floor session). */
+  private position: PositionId;
+  /** W5: her "Want me on all fours?" in the floor session, or null. */
+  private readonly fours: FoursQuestion | null;
   onDone: ((result: SessionResult) => void) | null = null;
   /** E2B: what the session is for (world/sessionModes.ts, pure, the studio runtime's): the faint, a rated round, a guess. */
   readonly modes: SessionModes;
 
-  /** `canBare`: her Bare outfit and this set's Bare camera coverage are baked (she may ask to go bare). */
-  constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean } = {}) {
+  /** `canBare`: her Bare outfit and the set's Bare coverage are baked (she may ask); `fours` (W5): the floor's question. */
+  constructor(private readonly player: ScenePlayer, private set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean; fours?: FoursQuestion | null } = {}) {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
@@ -90,6 +97,8 @@ export class LeanSessionRun {
     this.turns = (req.girls.length ? req.girls : [id]).map((g) => ({ id: g, gas: save.girls[g].gas, used: 0 }));
     this.girl = this.turns[0]!;
     this.bareQ = new BareQuestion(save.dress === 'bare', o.canBare ?? false, id);
+    this.position = req.position;
+    this.fours = o.fours ?? null;
     this.setupPart = this.part('setup');
     this.modes = new SessionModes(req);
   }
@@ -141,7 +150,7 @@ export class LeanSessionRun {
     for (const p of [...this.pending]) {
       if (this.clock < p.reachAt) continue;
       this.pending.splice(this.pending.indexOf(p), 1);
-      this.meter = addFart(this.meter, p.stink, POSITION_STINK[this.req.position], save.tolerance);
+      this.meter = addFart(this.meter, p.stink, POSITION_STINK[this.position], save.tolerance);
     }
     if (this.faintPredicted && this.faintBeat && this.player.t >= (this.player.part?.meta.reachAt ?? 0)) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
@@ -158,7 +167,9 @@ export class LeanSessionRun {
         break;
       case 'aim':
         this.aimT += dt;
-        if (outOfGas(this.girl.gas) && this.pending.length === 0 && !this.nextTurn(true)) this.finish('survived');
+        // W5: the build-up (the fart box, the dutch oven) can bring the faint between beats.
+        if (fainted(this.meter)) this.buildUpFaint();
+        else if (outOfGas(this.girl.gas) && this.pending.length === 0 && !this.nextTurn(true)) this.finish('survived');
         else if (pressed) this.hit(this.zoneNow(false), 1);
         break;
       case 'run':
@@ -168,6 +179,7 @@ export class LeanSessionRun {
         break;
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
+        else if (fainted(this.meter) && this.pending.length === 0) this.buildUpFaint();
         else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && !this.nextTurn()) this.nextBar();
         break;
       case 'break':
@@ -200,7 +212,13 @@ export class LeanSessionRun {
     this.run = 1;
   }
 
-  /** Between beats: her question when it is due (W6), else the next bar. */
+  /** W5: the meter reached the faint with no tap-out beat coming (the build-up): the faint as a predicted one. */
+  private buildUpFaint(): void {
+    this.faintPredicted = true;
+    this.toFaint();
+  }
+
+  /** Between beats: her question when it is due (W6; W5: her all-fours one in the floor session), else the next bar. */
   private nextBar(): void {
     // E2B: a rated round or a guess is over once its acts are done (its screen follows, no result card).
     if (this.modes.roundOver) {
@@ -209,7 +227,8 @@ export class LeanSessionRun {
     }
     const due = this.bareQ.due(this.meter.meter, this.rec.farts, this.faintPredicted);
     if (!due) {
-      this.toAim();
+      if (this.fours?.due(this.meter.meter, this.rec.farts, this.faintPredicted)) this.askFours(this.fours);
+      else this.toAim();
       return;
     }
     this.phase = 'ask';
@@ -219,6 +238,24 @@ export class LeanSessionRun {
       if (choice === 'off') await goBare(() => this.wentBare());
       if (this.phase === 'ask') this.toAim();
     });
+  }
+
+  /** W5: her "Want me on all fours?"; yes: under a dip to black, the session goes on with her on all fours. */
+  private askFours(q: FoursQuestion): void {
+    this.phase = 'ask';
+    this.phaseT = 0;
+    this.publish(true);
+    void q.run((set) => this.switchTo(set, 'all_fours')).then(() => {
+      if (this.phase === 'ask') this.toAim();
+    });
+  }
+
+  /** W5: another position's library from here (the floor's all fours): its setup on air, its stink strength. */
+  switchTo(set: ClipSet, position: PositionId): void {
+    this.set = set;
+    this.position = position;
+    this.setupPart = this.part('setup');
+    this.player.play(this.setupPart);
   }
 
   /** Under the dip to black: the Bare coverage's cameras from here (the part on air carries on; POV stays as it was). */
@@ -276,7 +313,7 @@ export class LeanSessionRun {
     const flavour = save.girls[girl.id].flavour;
     const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : withSignature(girl.id, zone, kindFor(zone, flavour, this.r), this.r);
     const food = flavour ? FOODS[flavour].stink : 1;
-    const stink = stinkOf(zone, POSITION_STINK[this.req.position], food, runIndex - 1);
+    const stink = stinkOf(zone, POSITION_STINK[this.position], food, runIndex - 1);
     const felt = trained(stink);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
@@ -395,7 +432,7 @@ export class LeanSessionRun {
       farts: this.rec.farts,
       girl: g.id,
       girls: this.turns.map((t) => ({ id: t.id, gas: t.gas })),
-      position: this.req.position,
+      position: this.position,
       pov: this.player.pov,
       povOff: false,
       breakLeft: Math.max(0, this.breakLeft),

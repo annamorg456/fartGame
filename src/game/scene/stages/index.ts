@@ -7,6 +7,7 @@ import { boxStage } from './box.ts';
 import { chairStage } from './chair.ts';
 import { closetStage } from './closet.ts';
 import { floorStage } from './floor.ts';
+import { floorFoursStage } from './floorFours.ts';
 import { gasMaskStage } from './gasMask.ts';
 import { bedRealSitStage, couchSitStage } from './realSit.ts';
 import { seatBoxStage } from './seatBox.ts';
@@ -32,8 +33,11 @@ const STAGES: Partial<Record<PositionId, StageBuilder>> = {
  * The stage builder of a position. The board game on faces is the floor face-sit with another guy beside him (the
  * contract has no position of its own for it: situation 'board_game', position 'floor_facesit', guys ['luca']).
  */
-export function stageFor(position: PositionId, guys: readonly GuyId[] = []): StageBuilder {
+export function stageFor(position: PositionId, guys: readonly GuyId[] = [], place?: string): StageBuilder {
   if (position === 'floor_facesit' && guys.length) return boardGameStage;
+  // W5: on all fours where the floor face-sit happens (the rug, the kitchen floor): over his face on the floor; at the
+  // closet (hide and seek) or anywhere else, the closet.
+  if (position === 'all_fours' && (place === 'rug' || place === 'kitchen')) return floorFoursStage;
   return STAGES[position] ?? floorStage;
 }
 

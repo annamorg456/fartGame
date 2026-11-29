@@ -17,7 +17,12 @@ const FACE: Vec3 = [3.22, 0.27, 2.9];
 /** In front of the box (south), her back to it: where she sits down from. */
 const STAND: Vec3 = [3.22, 0, 3.45];
 const WAIT: Vec3 = [3.75, 0, 1.75];
-const BOX_LIE: Vec3 = [0, 0, -0.1];
+/**
+ * His lie on the box's anchor: 7 cm further in than it, his head under the hole (W5: 10 cm put his shoulders 1 to 1.5 cm
+ * past the box's neck-side frame, inside the glass; tools/gameProbe.ts --position fart_box: his nose 2 to 8.4 cm off
+ * the hole's centre, radius 11 cm).
+ */
+const BOX_LIE: Vec3 = [0, 0, -0.07];
 
 export function boxStage(o: StageInput): Stage {
   const t = o.t;
@@ -55,9 +60,10 @@ export function boxStage(o: StageInput): Stage {
   t.expression(man, 'expr_hold_breath', 0.6, 2.4, 0.9);
   const shots = cameras(t);
   let current: CharacterEntity = girls[0]!;
-  // His eyes in the box: from his brow (toward his crown: the top of the frame, clear of the vertical) up at her seat on
-  // the hole, the glass walls and the room round it.
-  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.1, 0.05, 0], bone: 'pelvis', mm: 18 });
+  // His eyes in the box: from his brow up at her seat on the hole, the glass walls and the room round it. W5: her seat in
+  // the frame's top part and the frame's top to the north, so the lens leans south: through the front glass at her legs
+  // and the room (aimed at her seat it saw her alone).
+  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.1, 0.05, 0], bone: 'pelvis', frame: [0, 0.55], up: [0, 0, -1], mm: 18 });
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'headbox', rider: null, riderY: 0, box,
     focus: FACE, after: { x: 2.4, z: 4.3, yaw: 90 }, afterActivity: 'phone',
@@ -83,7 +89,8 @@ function cameras(t: StageInput['t']): ShotSet {
     overShoulder: cam('From behind her', [HOLE[0] - 0.02, 0.95, BOX_AT[2] - 0.65], [HOLE[0], 0.5, HOLE[2] + 0.1], 32),
     front: cam('The box, close, from the side', [4.05, 0.6, 2.85], [HOLE[0] + 0.03, 0.32, HOLE[2] + 0.05], 30),
     feet: cam('His legs', [1.35, 0.55, 2.2], [2.35, 0.25, 2.95], 26),
-    herFace: cam('Her face', [3.27, 1.18, 3.9], [3.19, 1.16, 2.95], 50),
+    // W5: a little higher and longer (the frame's foot at her shoulders: with Bare nothing below them).
+    herFace: cam('Her face', [3.27, 1.22, 3.85], [3.19, 1.21, 2.95], 55),
     twoShot: cam('Side on', [2.85, 0.75, 1.2], [3.1, 0.55, 2.9], 28),
   };
 }

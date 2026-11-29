@@ -4,7 +4,7 @@
 // a low build-up; the floor's squat 1.5).
 import type { AnimationClip } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { PositionId } from '../../core/contracts.ts';
+import type { PositionId, SessionRequest } from '../../core/contracts.ts';
 import { DEFAULT_LOOK, newSave } from '../../core/save.ts';
 import { input } from '../../world/input.ts';
 import { useSessionUi } from '../../world/sessionUi.ts';
@@ -15,6 +15,7 @@ import type { ScenePart, ScenePlayer } from '../scenePlayer.ts';
 import { LeanSessionRun } from '../session.ts';
 import type { LeanWorld } from '../world.ts';
 import { bumpLift, bumpWeights } from './duvet.ts';
+import { foursSet } from './floorFours.ts';
 import { afterOf, leanPosition, LEAN_POSITIONS } from './index.ts';
 
 describe('the seated positions (W3)', () => {
@@ -140,6 +141,29 @@ function oneFart(position: PositionId): number {
 }
 
 beforeEach(() => input.endFrame());
+
+describe('the fart box and all fours (W5)', () => {
+  const req = (o: Partial<SessionRequest>): SessionRequest => ({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], ...o });
+
+  it('plays the fart box in the box set for his body, with her line', () => {
+    const p = leanPosition('fart_box', req({ position: 'fart_box', room: 'bedroom' }));
+    expect(p.id).toBe('fart_box');
+    expect(p.set({ ...DEFAULT_LOOK, body: 'built' })).toBe('session-box-built');
+    expect(p.startLine?.key).toBe('box_start');
+  });
+
+  it('plays all fours in the closet, on the floor in the rooms of the floor face-sit', () => {
+    const closet = leanPosition('all_fours', req({ situation: 'hide_seek', position: 'all_fours', room: 'bedroom' }));
+    expect(closet.set(DEFAULT_LOOK)).toBe(`session-closet-${DEFAULT_LOOK.body}`);
+    expect(leanPosition('all_fours').set(DEFAULT_LOOK)).toBe(`session-closet-${DEFAULT_LOOK.body}`);
+    const look = { ...DEFAULT_LOOK, body: 'fit' as const };
+    for (const [room, set] of [['living', 'session-fours-fit'], ['kitchen', 'session-fours-kitchen-fit']] as const) {
+      const r = req({ position: 'all_fours', room });
+      expect(leanPosition('all_fours', r).set(look, r)).toBe(set);
+    }
+    expect(foursSet({ ...DEFAULT_LOOK, body: 'skinny' }, 'rug')).toBe('session-fours-skinny');
+  });
+});
 
 describe('the stink model\'s strength per position in the lean session', () => {
   it('the real sit on the couch is the stinkiest, behind the chair the mildest of the three', () => {

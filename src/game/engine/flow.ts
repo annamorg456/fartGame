@@ -8,6 +8,8 @@
 // W3: a session plays its position's baked set (engine/positions: the couch real sit, dinner behind her chair; any other
 // the floor face-sit), hides or lifts the baked pieces the position names, and free roam picks up at the set's place;
 // her seated offers in free roam (seatedOffers.ts) start them.
+// W5: a registered position (engine/positions/) plays its own library and props (positionSession.ts); the floor may
+// switch to all fours; her box idea after a Sniff and hide and seek in free roam lead to them (offers.ts).
 import { Vector3 } from 'three';
 import type { FartGirlId, GirlId, RoomId, SessionHooks, SessionOutcome, SessionRequest } from '../core/contracts.ts';
 import { povAllowed, type Stage } from '../core/dress.ts';
@@ -29,6 +31,8 @@ import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
+import { installRoamOffers, offerBoxAfterSniff } from './offers.ts';
+import { endPositionParts, followPositionParts, positionParts, sayStartLine } from './positionSession.ts';
 import { LeanRoam } from './roam.ts';
 import { type ScenePart, ScenePlayer } from './scenePlayer.ts';
 import { LeanSessionRun } from './session.ts';
@@ -188,6 +192,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
       offersOn = true;
       w.hooks.add(() => offerFrame(roam, (req) => void startSession(req)));
     }
+    installRoamOffers(w, { roam: () => roam, start: (req) => void startSession(req) });
     game.set({ phase: 'roam', camMode: 'third' });
     void writeSlot(save);
     // His voices in the cut scenes and sessions, fetched and decoded in the background once play starts (not on the
@@ -336,6 +341,8 @@ function afterSniff(): void {
     resumeRoam(endAt);
     return;
   }
+  // Sophie's idea only (W5's lines and its request are hers): another girl asks her own "want more?".
+  if (girl === 'sophie' && offerBoxAfterSniff({ start: (req) => void startSession(req), no: () => resumeRoam(endAt) })) return;
   game.set({
     dialog: {
       speaker: name,
@@ -384,7 +391,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const board = isBoard(req);
         const pair = board ? boardGirls(req) : null;
         if (pair) setBoardGirls(pair);
-        const pos = board ? boardPosition : leanPosition(req.position);
+        const pos = board ? boardPosition : leanPosition(req.position, req);
         // E2A: the girl on him (the request's first; never the sister). Another girl than Sophie plays Sophie's baked part
         // on her own body (D6 in the notes: the beat libraries are baked on Sophie; her contacts are kept).
         const lead = pair?.[0] ?? req.girls[0] ?? 'sophie';
@@ -395,9 +402,12 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         roam.girls.household.freeze(board ? (rider ? [rider.id] : []) : req.girls.filter((g) => g !== 'sophie'));
         setBareRider(rider);
         const [set] = await Promise.all([
-          !board && pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him)), ensureHim(save.him, save.dress, 'session'),
+          !board && pos.id === 'floor_facesit' ? sessionClips(save, floorPlaceOfRoom(req.room)) : clipSet(pos.set(save.him, req)), ensureHim(save.him, save.dress, 'session'),
           herChar.setParts(rider ? girlParts(pack, rider.id, save.dress, 'session') : sophieParts(pack, save.dress, 'session')),
         ]);
+        // W5: the position's props (the glass box, the closet's pieces) and the floor face-sit's all-fours question (one girl).
+        const floor = !board && pos.id === 'floor_facesit';
+        const parts = await positionParts(w, set, req, save.him, board || floor ? null : pos, floor && req.girls.length < 2);
         w.house!.setMovable(false);
         w.him!.setVisible(true);
         w.sophie!.setVisible(!rider || (!board && req.girls.includes('sophie')));
@@ -418,7 +428,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const canBare = bareBaked(pack, lead) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
         const seed = (save.seed ^ Math.floor(save.time)) >>> 0;
-        const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare });
+        const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare, fours: parts.fours });
         const live = solo ?? new LeanBoardRun(player, set, { ...req, girls: boardGirls(req) }, hooks, seed);
         if (bench && solo) {
           solo.onTurn = (id) => void bench.turn(id).then(() => {
@@ -435,10 +445,12 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
           if (run !== live) return;
           game.set({ phase: 'session', prompt: null, dialog: null });
           live.start();
+          sayStartLine(parts, lead);
           setHook((dt) => {
             run?.frame(dt);
             stage?.frame?.(dt);
             bench?.tick(dt);
+            followPositionParts(w);
           });
         };
         if (!hasIntro(set)) begin();
@@ -458,6 +470,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
       } catch (error) {
         stage?.leave();
         stage = null;
+        endPositionParts();
         fail(error);
         resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
       }
@@ -470,6 +483,7 @@ export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
+  endPositionParts();
   useSessionUi.setState({ result: null, passedOut: false, povOff: false });
   const st = stage;
   stage = null;

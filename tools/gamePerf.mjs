@@ -14,7 +14,7 @@
 //   --engine lean|studio   the runtime (game.html?engine=…)
 //   --build                build first (else dist/ must exist; it is rebuilt when older than src/)
 //   --no-warm              skip the warm load
-//   --scenes roam,upstairs,cutscene,session,couch,dinner,bed,dutch   which scenes to measure (default all; upstairs: the lean runtime only)
+//   --scenes roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet   which scenes to measure (default all; upstairs: the lean runtime only)
 //   --session-room kitchen|living    where the floor face-sit happens (W6: default the kitchen floor; the session opens
 //                  with the lie-down cut scene, measured as its own scene 'intro')
 //   --timeout-min N        give up on the cold load after N minutes (lean 6, studio 40)
@@ -38,7 +38,7 @@ const option = (name, fallback) => {
   return i >= 0 ? (args[i + 1] ?? fallback) : fallback;
 };
 const ENGINE = option('engine', 'lean');
-const SCENES = option('scenes', 'roam,upstairs,cutscene,session,couch,dinner,bed,dutch').split(',');
+const SCENES = option('scenes', 'roam,upstairs,cutscene,session,couch,dinner,bed,dutch,box,closet').split(',');
 const SESSION_ROOM = option('session-room', 'kitchen');
 const TIMEOUT_MIN = Number(option('timeout-min', ENGINE === 'studio' ? '40' : '6'));
 const OUT = option('out', join(ROOT, 'docs', 'perf', `game-perf-${ENGINE}.json`));
@@ -342,6 +342,24 @@ async function coldRun(report) {
       report.scenes[key] = await measureScene(page, name, 12000);
       await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
       await waitFor(page, `free roam after ${name}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
+    }
+    // W5: the fart box and hide and seek's closet (Auto timing), their props in the scene.
+    for (const [name, label, req] of [
+      ['box', 'the fart box session', { situation: 'want_more', position: 'fart_box', girls: ['sophie'], room: 'bedroom' }],
+      ['closet', 'the closet session', { situation: 'hide_seek', position: 'all_fours', girls: ['sophie'], room: 'bedroom' }],
+    ]) {
+      if (!SCENES.includes(name) || ENGINE !== 'lean') continue;
+      await page.evaluate((r) => {
+        window.passOut.game.patchSave((s) => ({ ...s, meter: 0, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90, mood: 80 } } }));
+        window.passOut.autoBar(true);
+        window.passOut.sessionNow(r);
+      }, req);
+      await waitFor(page, label, () => window.passOut.state().phase === 'session', undefined, TIMEOUT_MIN * 60_000);
+      await waitQuiet(page, TIMEOUT_MIN * 60_000, 800);
+      report.scenes[name] = await measureScene(page, label, 12000);
+      await page.evaluate(() => { window.passOut.autoBar(false); window.passOut.endSessionNow(); });
+      await waitFor(page, `free roam after ${label}`, () => window.passOut.state().phase === 'roam' || window.passOut.state().phase === 'result', undefined, 120_000);
+      await waitQuiet(page, TIMEOUT_MIN * 60_000, 1000);
     }
     const end = await perf(page);
     report.programsAtEnd = end?.programs ?? null;

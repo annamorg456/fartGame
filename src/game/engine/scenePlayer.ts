@@ -7,6 +7,7 @@ import { type AnimationClip, AnimationMixer, LoopOnce, Object3D, Vector3 } from 
 import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
+import type { FillBox } from './clouds.ts';
 import type { LeanWorld } from './world.ts';
 
 export interface ScenePart {
@@ -142,6 +143,8 @@ export class ScenePlayer {
   /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */
   extraFart(delay: number, who?: string): void {
     void playFart(false, 1, delay);
+    // W5: in a box (the part's farts fill one), the follow-up fills it too.
+    const into = (this.part?.meta.events ?? []).find((e) => e.kind === 'fart' && e.into)?.into as FillBox | undefined;
     window.setTimeout(() => {
       if (this.fartCloud) {
         this.fartCloud('puff', 0.7);
@@ -150,6 +153,10 @@ export class ScenePlayer {
       // E2B: `who`, one of the extras (the board game's second girl), else her.
       const girl = (who ? this.cast.get(who) : undefined) ?? this.her;
       girl.hipsPosition(hips);
+      if (into) {
+        this.w.clouds.fill(hips, into, 'puff', 0.7);
+        return;
+      }
       back.set(0, 0, -1).applyQuaternion(girl.group.quaternion);
       back.y = 0;
       back.normalize();
@@ -174,6 +181,8 @@ export class ScenePlayer {
         const kind = this.silentFarts ? 'silent' : this.kind;
         const big = kind === 'deadly' || kind === 'long';
         if (this.fartCloud) this.fartCloud(kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+        // W5: a fart into a box (the glass box, the closet) fills it.
+        else if (e.into) this.w.clouds.fill(hips, e.into as FillBox, kind, Number(e.size ?? 1) * (big ? 1.3 : 1));
         else this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
         if (!this.silentFarts) void playFart(big, this.run);
       }

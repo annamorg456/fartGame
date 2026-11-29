@@ -2,7 +2,7 @@
 // line each in a list"): the baked beat library it plays (game-pack anims: a set per his body), what the house does
 // while it plays (the floor's coffee table aside, the dutch oven's duvet over them) and where free roam picks up after
 // it (the set's setup meta: `after`, `afterActivity`). engine/flow.ts startSession and endSession read it. No React.
-import type { PositionId } from '../../core/contracts.ts';
+import type { PositionId, SessionRequest } from '../../core/contracts.ts';
 import type { HisLook } from '../../core/types.ts';
 import type { ClipMeta } from '../assets.ts';
 import type { ClipSet } from '../clips.ts';
@@ -28,7 +28,9 @@ export interface PositionStage {
 export interface LeanPosition {
   id: PositionId;
   /** The baked beat library for his body (pack.json `anims`). */
-  set(look: HisLook): string;
+  set(look: HisLook, req?: SessionRequest): string;
+  /** Her line in the dialog box as the session starts (W5: a data/lines key and its fallback). */
+  startLine?: { key: string; fallback: string };
   /** Free roam after it when the set's meta does not say (the floor's rug spot, her TV). */
   after: AfterSession;
   /** The session's set is loaded and the scene player made: what the house does for it. */

@@ -1,12 +1,21 @@
 // Fart clouds on the lean runtime (docs/EFFICIENCY_PLAN.md §4.2: "fart cloud (instanced soft sprites)"): one instanced
 // mesh, a ring of 320 puffs, each a camera-facing quad with a soft round falloff, drifting and growing from where it was
 // born, fading out over its life. A cloud is a burst of puffs at her hips, tinted by the kind (greenish, brownish, a
-// faint yellow for the deadly ones). One program, no texture, no per-pixel noise.
+// faint yellow for the deadly ones). One program, no texture, no per-pixel noise. W5: a fart into a box (the glass head
+// box, the closet) fills it: its puffs spread from her hips to points inside the box and hang there (no rise, no fading
+// at the faces in it: a negative life marks them), longer, so the box hazes over as the gas builds up.
 import {
   AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3,
 } from 'three';
 
 const MAX = 320;
+
+/** A box a cloud fills (W5): its centre, half sizes in its own axes, its yaw (degrees). */
+export interface FillBox {
+  at: readonly [number, number, number];
+  half: readonly [number, number, number];
+  yaw: number;
+}
 
 const VERTEX = /* glsl */ `
 attribute vec4 iBirth;   // xyz start, w birth time
@@ -21,11 +30,13 @@ varying float vAlpha;
 void main() {
 	vUv = uv;
 	float age = time - iBirth.w;
-	float life = iVel.w;
+	// A negative life: a puff held in a box (W5).
+	float held = step( iVel.w, 0.0 );
+	float life = abs( iVel.w );
 	float k = clamp( age / life, 0.0, 1.0 );
 	float alive = step( 0.0, age ) * step( age, life );
 	// Drift that slows down, a gentle rise.
-	vec3 p = iBirth.xyz + iVel.xyz * ( 1.0 - exp( -age * 0.9 ) ) / 0.9 + vec3( 0.0, 0.035 * age, 0.0 );
+	vec3 p = iBirth.xyz + iVel.xyz * ( 1.0 - exp( -age * 0.9 ) ) / 0.9 + vec3( 0.0, 0.035 * age * ( 1.0 - held ), 0.0 );
 	float size = iColor.a * ( 0.35 + 1.6 * sqrt( k ) ) * alive;
 	vec4 mv = modelViewMatrix * vec4( p, 1.0 );
 	mv.xy += position.xy * size;
@@ -33,7 +44,8 @@ void main() {
 	vColor = iColor;
 	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
 	float dHead = min( distance( p, heads[ 0 ] ), distance( p, heads[ 1 ] ) );
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( 0.25, 0.9, -mv.z ) * smoothstep( 0.1, 0.38, dHead );
+	// A held puff (a box's haze, filmed from close by) fades only right at the lens.
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) ) * smoothstep( mix( 0.25, 0.06, held ), mix( 0.9, 0.3, held ), -mv.z ) * mix( smoothstep( 0.1, 0.38, dHead ), 1.0, held );
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -97,6 +109,37 @@ export class Clouds {
       this.vel.setXYZW(k, v.x, v.y, v.z, 5 + Math.random() * 3);
       const c = new Color(tint[0] * (0.92 + Math.random() * 0.16), tint[1] * (0.92 + Math.random() * 0.16), tint[2]);
       this.color.setXYZW(k, c.r, c.g, c.b, 0.16 * size * (0.7 + Math.random() * 0.6));
+    }
+    this.birth.needsUpdate = true;
+    this.vel.needsUpdate = true;
+    this.color.needsUpdate = true;
+  }
+
+  /**
+   * W5: a cloud that fills a box (`box`: its centre, half sizes and yaw): from `at` (her hips) every puff drifts to a
+   * point inside the box and hangs there for 9 to 13 s, sized to the box.
+   */
+  fill(at: Vector3, box: FillBox, kind: string, size = 1, delay = 0): void {
+    const tint = TINTS[kind] ?? TINTS.puff!;
+    const n = Math.round(14 + 10 * size);
+    const a = (box.yaw * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(a), Math.sin(a)];
+    const puff = Math.min(0.14, Math.min(box.half[0], box.half[1], box.half[2]) * 0.5);
+    for (let i = 0; i < n; i++) {
+      const k = this.next;
+      this.next = (this.next + 1) % MAX;
+      // A point inside the box (its own axes, then the world's: three's yaw about +Y).
+      const lx = (Math.random() * 2 - 1) * box.half[0] * 0.85;
+      const ly = (Math.random() * 2 - 1) * box.half[1] * 0.85;
+      const lz = (Math.random() * 2 - 1) * box.half[2] * 0.85;
+      const tx = box.at[0] + lx * cos + lz * sin;
+      const ty = box.at[1] + ly;
+      const tz = box.at[2] - lx * sin + lz * cos;
+      // The drift's end is birth + velocity / 0.9 (the shader's easing): it reaches the point and stays.
+      this.birth.setXYZW(k, at.x, at.y, at.z, this.time + delay + Math.random() * 0.8);
+      this.vel.setXYZW(k, (tx - at.x) * 0.9, (ty - at.y) * 0.9, (tz - at.z) * 0.9, -(9 + Math.random() * 4));
+      const c = new Color(tint[0] * (0.92 + Math.random() * 0.16), tint[1] * (0.92 + Math.random() * 0.16), tint[2]);
+      this.color.setXYZW(k, c.r, c.g, c.b, puff * size * (0.7 + Math.random() * 0.6));
     }
     this.birth.needsUpdate = true;
     this.vel.needsUpdate = true;
