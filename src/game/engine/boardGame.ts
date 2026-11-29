@@ -15,8 +15,8 @@ import { type CharacterParts, LeanCharacter } from './character.ts';
 import { StageProps } from './positions/props.ts';
 import type { LeanPosition, PositionStage } from './positions/types.ts';
 
-/** A session request that plays on the board game's stage: the floor face-sit with another guy beside him. */
-export const isBoard = (req: SessionRequest): boolean => req.position === 'floor_facesit' && !!req.guys?.length;
+/** A session request that plays on the board game's stage: the floor face-sit with another guy beside him (a rated round's guys are its judges). */
+export const isBoard = (req: SessionRequest): boolean => req.position === 'floor_facesit' && !!req.guys?.length && req.mode !== 'rate';
 
 /** The two girls of a board game or a duel: the request's, the second one Kiki when it names one girl only. */
 export function boardGirls(req: SessionRequest): [FartGirlId, FartGirlId] {

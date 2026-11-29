@@ -18,6 +18,8 @@ import { restock, withGirl } from '../core/gas.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
 import { writeSlot } from '../world/saveSlot.ts';
+import { emitWorld } from '../world/events.ts';
+import { spokeRecently } from '../world/spoke.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
@@ -30,6 +32,7 @@ import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { type Judge, judging, placeJudge } from './judge.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { installRoamOffers, offerBoxAfterSniff } from './offers.ts';
 import { endPositionParts, followPositionParts, positionParts, sayStartLine } from './positionSession.ts';
@@ -39,6 +42,8 @@ import { LeanSessionRun } from './session.ts';
 import { boardGirls, boardPosition, isBoard, setBoardGirls } from './boardGame.ts';
 import { LeanBoardRun } from './boardSession.ts';
 import { PositionIntro } from './positions/intro.ts';
+import { applyChange, canChange } from './sessionChange.ts';
+import { sessionHooks } from './sessionHooks.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
 import { type Bench, makeBench } from './sessionTurns.ts';
@@ -56,6 +61,8 @@ let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
 /** W4: what the session's position set up in the house (undone at its end) and where free roam picks up. */
 let stage: PositionStage | null = null;
+/** E3A: the contest's judge, standing by. */
+let judge: Judge | null = null;
 let sessionAfter: AfterSession | null = null;
 let offersOn = false;
 /** E2A: every session's default hooks (lane LA's escalation questions), set through the bridge. */
@@ -375,7 +382,7 @@ async function sessionClips(save: { him: SaveState['him'] }, place: string): Pro
  * (W6: SessionRequest.room picks the rug or the kitchen floor), each opened by its intro cut scene when its set has one.
  */
 export function startSession(req: SessionRequest, given: SessionHooks = {}): Promise<SessionOutcome> {
-  const hooks: SessionHooks = { ...(defaultHooks?.(req) ?? {}), ...given };
+  const hooks = sessionHooks(req, given, defaultHooks);
   return new Promise((resolve) => {
     void (async () => {
       const w = leanWorld();
@@ -417,8 +424,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         player = new ScenePlayer(w, w.him!, herChar);
         // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
         const p0 = player;
-        const bench: Bench | null = board ? null : await makeBench({
-          girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false,
+        let bench: Bench | null = board ? null : await makeBench({
+          girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false, position: () => (run instanceof LeanSessionRun ? run.positionNow : pos.id),
         });
         // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
         stage = (await pos.enter?.({ world: w, set, player })) ?? null;
@@ -428,13 +435,31 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         const canBare = bareBaked(pack, lead) && (setup?.bare === 'same' || setup?.bare === 'own');
         if (canBare && save.dress !== 'bare') void preloadBare().catch(() => undefined);
         const seed = (save.seed ^ Math.floor(save.time)) >>> 0;
-        const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare, fours: parts.fours });
+        const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare, fours: parts.fours, canChange });
         const live = solo ?? new LeanBoardRun(player, set, { ...req, girls: boardGirls(req) }, hooks, seed);
-        if (bench && solo) {
-          solo.onTurn = (id) => void bench.turn(id).then(() => {
-            rider = bench.riderOther();
+        if (solo) {
+          solo.onTurn = (id) => void bench?.turn(id).then(() => {
+            rider = bench?.riderOther() ?? null;
           });
+          // E3A: an escalation answer that is the world's: another position or room, a friend joining.
+          solo.onChange = (change) => applyChange({
+            w, roam: roam!, player: p0, pack, run: solo, req, look: save.him, dress: save.dress,
+            stage: () => stage,
+            setStage: (s) => {
+              stage = s;
+            },
+            setAfter: (a) => {
+              sessionAfter = a;
+            },
+            bench: () => bench,
+            setBench: (b) => {
+              bench = b;
+            },
+          }, change);
         }
+        const focus = set.meta['setup/him']?.focus as number[] | undefined;
+        if (judging(req) && focus) judge = await placeJudge(w, req.guys![0]!, save.him, focus).catch(() => null);
+        sisterOut(roam, focus);
         run = live;
         sessionDone = resolve;
         sessionStarted = performance.now();
@@ -450,6 +475,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
             run?.frame(dt);
             stage?.frame?.(dt);
             bench?.tick(dt);
+            judge?.tick(dt);
             followPositionParts(w);
           });
         };
@@ -478,12 +504,22 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
   });
 }
 
+/** The sister in the room where it starts says so and is gone (the household's freeze hides her), unless she just did. */
+function sisterOut(r: LeanRoam | null, focus: readonly number[] | undefined): void {
+  const sister = r?.girls.here('chiara');
+  const house = leanWorld()?.house;
+  if (!sister || !focus || !house || spokeRecently('chiara')) return;
+  if (house.roomAt(sister.x, sister.z, 0)?.id === house.roomAt(focus[0]!, focus[2]!, 0)?.id) game.toast(`${GIRLS.chiara.name}: "Ugh. I'm out."`, 3);
+}
+
 /** The card's Continue (or a dropped session): back to free roam at where the position says (its set's after spot), her outfit back. */
 export function endSession(): void {
   const r = run;
   run = null;
   const res = useSessionUi.getState().result;
   endPositionParts();
+  judge?.leave();
+  judge = null;
   useSessionUi.setState({ result: null, passedOut: false, povOff: false });
   const st = stage;
   stage = null;
@@ -506,9 +542,13 @@ export function endSession(): void {
     resumeRoam(after.at, after.activity);
     const done = sessionDone;
     sessionDone = null;
+    const girls = r instanceof LeanSessionRun ? r.girlIds : (r?.req.girls ?? ['sophie']);
+    const position = r instanceof LeanSessionRun ? r.positionNow : (r?.req.position ?? 'floor_facesit');
+    // E3A: the story counts a session that played (its situation, every position, every girl in it), as the studio's does.
+    if (res && r) emitWorld({ kind: 'session', outcome: res.outcome, situation: r.req.situation, position, girls, positions: r instanceof LeanSessionRun ? [...r.positions] : [position] });
     done?.({
       outcome: res ? res.outcome : 'done', farts: res?.record.farts ?? 0, deadly: res?.record.deadly ?? 0, longestRun: res?.record.longestRun ?? 0,
-      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls: r?.req.girls ?? ['sophie'], position: r?.req.position ?? 'floor_facesit',
+      seconds: res?.record.faintAt ?? Math.round((performance.now() - sessionStarted) / 1000), girls, position,
       // E2B: the duel's result (the story's runDuel counts it instead of playing its screen).
       ...(res?.duel ? { duel: res.duel } : {}),
     });

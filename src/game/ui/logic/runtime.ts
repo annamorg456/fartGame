@@ -16,6 +16,7 @@ import { withGirl } from '../../core/gas.ts';
 import { onWorldEvent } from '../../world/events.ts';
 import { playSettings, setPlaySettings } from '../../world/playSettings.ts';
 import { bridge, type GameSceneHost } from '../../world/bridge.ts';
+import { noteOffer, offerKind } from '../../world/offerLedger.ts';
 import { game, useGame } from '../../world/store.ts';
 import { runDuel, runRated, runRequest } from '../requests/run.ts';
 import { installAdapters } from './adapters.ts';
@@ -67,6 +68,7 @@ async function playStory(id: string): Promise<void> {
   const h = host;
   if (!b || !h) return;
   const view = h.view();
+  if (b.then?.session) noteOffer(offerKind(b.then.session.situation), view.time);
   for (const g of b.then?.visit ?? []) {
     if (!view.girls.find((x) => x.id === g)?.home) {
       await h.visit(g, true);

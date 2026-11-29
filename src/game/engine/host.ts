@@ -11,6 +11,7 @@ import { GUYS } from '../data/guys.ts';
 import type { GameSceneHost, StoryState } from '../world/bridge.ts';
 import { useDayEnd } from '../world/dayEndUi.ts';
 import { emitWorld } from '../world/events.ts';
+import { noteSpoke } from '../world/spoke.ts';
 import { game } from '../world/store.ts';
 import { roamNow, scenePlayer, sessionNow, startSession } from './flow.ts';
 import { leanWorld } from './world.ts';
@@ -19,6 +20,65 @@ const ROOM_OF: Record<string, GirlView['room']> = { cook: 'kitchen', fridge: 'ki
 
 /** A talk scene is up (playTalk): the director waits for it. */
 let talking = false;
+
+/** Something holds the screen (a scene, a session, a dialog, the fridge, his Sniff prompt, the stairs, the night). */
+function held(): boolean {
+  const g = game.get();
+  // W1: the stairs' fade too (a scene started behind it would be put on the other floor when he arrives).
+  return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow()
+    || !!roamNow()?.stairs.busy || useDayEnd.getState().sleeping;
+}
+
+const gone = (): boolean => !roamNow() || game.get().phase === 'title' || game.get().phase === 'creator';
+const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * E3A: waits until free roam is free (a friend takes a minute to walk in and he may have started something else
+ * meanwhile: a story's lines never come over a session); false when the game was left.
+ */
+async function whenFree(): Promise<boolean> {
+  while (held()) {
+    if (gone()) return false;
+    await pause(150);
+  }
+  return !gone();
+}
+
+/** How long a girl has to get somewhere her fart can be staged (ms). */
+const FART_WAIT = 45_000;
+
+/**
+ * E3A: the director's fart: at once when she is at an activity whose Sniff is staged; asleep, walking or at a spot with
+ * no staging, she gets to one first (the kitchen sink: "a midnight snack") and farts there.
+ */
+async function fartWhenStaged(girl: FartGirlId): Promise<void> {
+  const until = performance.now() + FART_WAIT;
+  let sent = false;
+  while (performance.now() < until && !gone()) {
+    const r = roamNow()!;
+    const world = leanWorld();
+    if (!held() && r.level === 0) {
+      if (girl === 'sophie') {
+        if (r.sophie.mode === 'doing') {
+          r.fartNow('strong');
+          return;
+        }
+      } else {
+        const g = r.girls.here(girl);
+        if (!g) return;
+        if (g.sniffable && g.activity !== 'sleep') {
+          r.fartGirl(g, 'strong');
+          return;
+        }
+        if (g.mode === 'doing' && !sent && world) {
+          sent = true;
+          g.goTo('wash_up', r.girls.household.world());
+        }
+      }
+    }
+    await pause(400);
+  }
+}
 
 /** The lean host with the story's chapter and flags (lane LA's runtime makes it through the bridge). */
 export function createLeanHost(story: StoryState = { chapter: () => 1, flags: () => [] }): GameSceneHost {
@@ -42,7 +102,8 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
         girls: GIRL_IDS.map((id) => {
           if (id === 'sophie') {
             return {
-              id, home: true, activity: r?.sophie.activity ?? null, room: ROOM_OF[r?.sophie.activity ?? ''] ?? null,
+              id, home: true, activity: r?.sophie.activity ?? null,
+              room: (r ? leanWorld()?.house?.roomAt(r.sophie.x, r.sophie.z, 0)?.id : null) ?? ROOM_OF[r?.sophie.activity ?? ''] ?? null,
               gas: save?.girls[id].gas ?? 0, mood: save?.girls[id].mood ?? 50, flavour: save?.girls[id].flavour ?? null,
             };
           }
@@ -56,27 +117,24 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
       };
     },
     busy(): boolean {
-      const g = game.get();
-      // W1: the stairs' fade too (a scene started behind it would be put on the other floor when he arrives).
-      return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow()
-        || !!roamNow()?.stairs.busy || talking || useDayEnd.getState().sleeping;
+      return talking || held();
     },
     roamFart(girl: FartGirlId = 'sophie'): void {
-      const r = roamNow();
-      if (!r || game.get().phase !== 'roam') return;
-      if (girl === 'sophie') {
-        r.fartNow('strong');
-        return;
-      }
-      const g = r.girls.here(girl);
-      if (g && g.mode === 'doing') r.fartGirl(g, 'strong');
+      if (!roamNow() || game.get().phase !== 'roam') return;
+      void fartWhenStaged(girl);
     },
     startSession(req: SessionRequest, hooks?: SessionHooks): Promise<SessionOutcome> {
-      return startSession(req, hooks);
+      return whenFree().then((free) => (free ? startSession(req, hooks) : {
+        outcome: 'done' as const, farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position,
+      }));
     },
     playTalk(scene: TalkScene): Promise<string | null> {
       talking = true;
-      return new Promise<string | null>((resolve) => {
+      return whenFree().then((free) => new Promise<string | null>((resolve) => {
+        if (!free) {
+          resolve(null);
+          return;
+        }
         const lines = [...scene.lines];
         const next = (): void => {
           const line = lines.shift();
@@ -86,6 +144,7 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
           }
           const name = line.who === 'him' ? (game.get().save?.him.name ?? 'You') : line.who in GIRLS ? GIRLS[line.who as keyof typeof GIRLS].name : GUYS[line.who as keyof typeof GUYS]?.name ?? '';
           const last = lines.length === 0;
+          noteSpoke(line.who);
           game.set({
             dialog: {
               speaker: name, text: line.text,
@@ -99,7 +158,7 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
           });
         };
         next();
-      }).finally(() => {
+      })).finally(() => {
         talking = false;
       });
     },

@@ -285,7 +285,11 @@ export class LeanHousehold {
     this.frozen = false;
     const w = this.world();
     for (const g of this.girls.values()) {
-      if (!g.present) continue;
+      if (!g.present) {
+        // (A girl a scene loaded who is not in the house.)
+        g.c.setVisible(false);
+        continue;
+      }
       g.c.setVisible(true);
       g.resume(w);
     }

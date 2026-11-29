@@ -79,6 +79,11 @@ export class ScenePlayer {
 
   constructor(private readonly w: LeanWorld, private readonly him: LeanCharacter, private her: LeanCharacter) {}
 
+  /** The girl in the part now. */
+  get herNow(): LeanCharacter {
+    return this.her;
+  }
+
   /** E2A: another girl takes the part (two girls taking turns: she plays the same baked part from here). */
   setHer(c: LeanCharacter): void {
     this.her = c;

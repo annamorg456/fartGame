@@ -12,6 +12,7 @@ import { feed } from '../core/gas.ts';
 import type { FoodId } from '../core/types.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
+import { emitWorld } from '../world/events.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { loadPack } from './assets.ts';
@@ -61,6 +62,7 @@ export function giveFood(food: FoodId, id: GirlId, eat: (id: GirlId) => void): v
     return;
   }
   game.set({ save: result.save, carrying: null, prompt: null });
+  emitWorld({ kind: 'fed', girl: id });
   const f = FOODS[food];
   const hours = f.readyMinutes >= 60 ? `${f.readyMinutes / 60} h` : `${f.readyMinutes} min`;
   const said = lineFor(result.favourite ? 'fed_favourite' : 'fed', id, 'Thanks.', { food: f.name });
