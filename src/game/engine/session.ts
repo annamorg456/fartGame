@@ -1,0 +1,292 @@
+// A session on the lean runtime (docs/GAME_PLAN.md §5, §7; GAME_BATCHES E1 step 5): the studio runtime's SessionRun
+// rules unchanged (core/bar.ts zones, cursor, speed-up, runs of 2 to 3; core/stink.ts meter, recovery after 8 s, the
+// faint at 100; core/session.ts record, answers and result), played on the baked beat library (game-pack anims
+// session-<body>): between farts the stage's idle loop, each bar hit the beat of his answer (her fart, his sniff first,
+// his reaction by meter, the films' cuts), a run's follow-up a quick extra fart, the tap-out beat ending in the faint
+// (the freeze-frame with PASSED OUT, her smirk), then the result card. Floor face-sit, one girl (E1).
+import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
+import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
+import { withSignature } from '../core/director/people.ts';
+import { povAllowed } from '../core/dress.ts';
+import { POSITION_STINK } from '../core/positions.ts';
+import { rand, type Rand } from '../core/random.ts';
+import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
+import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
+import { FOODS } from '../data/foods.ts';
+import { AutoBar } from '../world/autoBar.ts';
+import { input } from '../world/input.ts';
+import { playSettings, trained } from '../world/playSettings.ts';
+import { type BarPhase, useSessionUi } from '../world/sessionUi.ts';
+import { game } from '../world/store.ts';
+import type { ClipMeta } from './assets.ts';
+import { type ClipSet, clipOf } from './clips.ts';
+import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
+
+const SETUP = 2.6;
+/** A beat plays this long after the press before the next bar (its reaction runs on under the bar). */
+const BEAT_PLAYS = 4.6;
+const RUN_GAP = 0.95;
+const BREAK_DRAIN = 2.5;
+/** The faint: freeze this long after the faint cut, hold PASSED OUT, then her smirk and the card. */
+const FREEZE_AFTER_CUT = 1.0;
+const FREEZE_HOLD = 2.6;
+
+/** The baked beats by his answer (tools/gamePack/anims.ts BEATS order). */
+const BEAT_OF: Record<string, number> = { sniff: 0, enjoy: 1, none: 2, gag: 3, protest: 4, tapout: 5 };
+
+interface Pending { reachAt: number; stink: number }
+
+export class LeanSessionRun {
+  private readonly r: Rand;
+  private meter: MeterState;
+  private rec: SessionRecord = emptyRecord();
+  private phase: BarPhase = 'setup';
+  private phaseT = 0;
+  private aimT = 0;
+  private run = 1;
+  private clock = 0;
+  private lastFartAt = -10;
+  private pending: Pending[] = [];
+  private faintPredicted = false;
+  private faintBeat = false;
+  private frozen = 0;
+  private smirked = false;
+  private breakLeft = 0;
+  private uiT = 0;
+  private readonly auto = new AutoBar();
+  private readonly girl: { id: FartGirlId; gas: number; used: number };
+  private readonly setupPart: ScenePart;
+  private beatAt = -10;
+  onDone: ((result: SessionResult) => void) | null = null;
+
+  constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number) {
+    const save = game.get().save!;
+    this.r = rand(seed);
+    this.meter = freshMeter(save.meter);
+    const id = req.girls[0] ?? 'sophie';
+    this.girl = { id, gas: save.girls[id].gas, used: 0 };
+    this.setupPart = this.part('setup');
+  }
+
+  private part(name: string): ScenePart {
+    const s = this.set;
+    return {
+      name, him: clipOf(s, `${name}/him`), her: clipOf(s, `${name}/her`), camera: clipOf(s, `${name}/camera`),
+      pov: s.clips.get(`${name}/pov`) ?? null, meta: s.meta[`${name}/him`]!,
+    };
+  }
+
+  get farts(): number {
+    return this.rec.farts;
+  }
+
+  get meterNow(): number {
+    return this.meter.meter;
+  }
+
+  start(): void {
+    this.player.play(this.setupPart);
+    this.phase = 'setup';
+    this.phaseT = 0;
+    this.publish(true);
+  }
+
+  /** One frame (the world's hook while the session runs). */
+  frame(dt: number): void {
+    const save = game.get().save;
+    if (!save || game.get().paused) {
+      input.endFrame();
+      return;
+    }
+    this.phaseT += dt;
+    this.clock += dt;
+    if (input.take('KeyV') && povAllowed(save.dress, 'session')) this.player.pov = !this.player.pov;
+    for (const p of [...this.pending]) {
+      if (this.clock < p.reachAt) continue;
+      this.pending.splice(this.pending.indexOf(p), 1);
+      this.meter = addFart(this.meter, p.stink, POSITION_STINK[this.req.position], save.tolerance);
+    }
+    if (this.faintPredicted && this.faintBeat && this.player.t >= (this.player.part?.meta.reachAt ?? 0)) this.meter = { ...this.meter, meter: FAINT_AT };
+    else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
+    else if (this.phase !== 'faint' && this.phase !== 'done') this.meter = tickMeter(this.meter, dt);
+    const bar = this.phase === 'aim' || this.phase === 'run' ? this.phase : null;
+    const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || (!!bar && playSettings().autoBar
+      && this.auto.press({ phase: bar, key: `${bar}:${this.run}:${this.rec.farts}`, aimT: this.aimT, period: this.period(), zones: zonesFor(this.girl.gas, bar === 'run') }));
+    // Between beats the stage idles (its setup loop) under the bar.
+    if (this.player.done && this.player.part === this.setupPart) this.player.play(this.setupPart, { from: 0.3 });
+    else if (this.player.done && this.phase !== 'faint' && this.phase !== 'done') this.player.play(this.setupPart);
+    switch (this.phase) {
+      case 'setup':
+        if (this.phaseT >= SETUP) this.toAim();
+        break;
+      case 'aim':
+        this.aimT += dt;
+        if (outOfGas(this.girl.gas) && this.pending.length === 0) this.finish('survived');
+        else if (pressed) this.hit(this.zoneNow(false), 1);
+        break;
+      case 'run':
+        this.aimT += dt;
+        if (pressed) this.hit(this.zoneNow(true), this.run);
+        else if (this.phaseT >= RUN_WINDOW) this.toPlaying();
+        break;
+      case 'playing':
+        if (fainted(this.meter) && this.faintPredicted) this.toFaint();
+        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0) this.toAim();
+        break;
+      case 'break':
+        this.breakLeft -= dt;
+        if (this.breakLeft <= 0) this.toAim();
+        break;
+      case 'faint':
+        this.faintFrame(dt);
+        break;
+      default:
+        break;
+    }
+    this.player.update(dt);
+    this.publish(false, dt);
+    input.endFrame();
+  }
+
+  private period(): number {
+    return periodFor(this.rec.farts) * (this.phase === 'run' ? 0.7 : 1);
+  }
+
+  private zoneNow(run: boolean): HitZone {
+    return zoneAt(cursorAt(this.aimT, this.period()), zonesFor(this.girl.gas, run));
+  }
+
+  private toAim(): void {
+    this.phase = 'aim';
+    this.phaseT = 0;
+    this.aimT = this.r() * 0.6;
+    this.run = 1;
+  }
+
+  private toPlaying(): void {
+    this.phase = 'playing';
+    this.phaseT = 0;
+  }
+
+  takeBreak(seconds: number): void {
+    this.phase = 'break';
+    this.phaseT = 0;
+    this.breakLeft = seconds;
+    game.toast('A break. He catches his breath.', Math.min(4, seconds));
+  }
+
+  /** A press: the fart she can afford, its beat (or a run's follow-up), the meter it will bring. */
+  private hit(pressedZone: HitZone, runIndex: number): void {
+    const save = game.get().save!;
+    const girl = this.girl;
+    const zone = affordable(pressedZone, girl.gas);
+    if (!zone) {
+      this.finish('survived');
+      return;
+    }
+    const flavour = save.girls[girl.id].flavour;
+    const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : withSignature(girl.id, zone, kindFor(zone, flavour, this.r), this.r);
+    const food = flavour ? FOODS[flavour].stink : 1;
+    const stink = stinkOf(zone, POSITION_STINK[this.req.position], food, runIndex - 1);
+    const felt = trained(stink);
+    const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
+    const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
+    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
+    girl.used += HITS[zone].gas;
+    let reachAt: number;
+    if (runIndex === 1) {
+      const beat = this.part(`beat${BEAT_OF[answer] ?? 0}`);
+      this.player.play(beat, { kind, run: 1 });
+      const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
+      reachAt = this.clock + ((beat.meta.reachAt as number | undefined) ?? fartAt + 1.4);
+      this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, this.clock + fartAt);
+      this.lastFartAt = this.clock + fartAt;
+      this.beatAt = this.clock;
+      this.faintBeat = answer === 'tapout';
+    } else {
+      // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).
+      const at = Math.max(this.clock + 0.25, this.lastFartAt + RUN_GAP);
+      this.player.extraFart(at - this.clock);
+      this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, at);
+      this.lastFartAt = at;
+      reachAt = at + 1.2;
+    }
+    this.pending.push({ reachAt, stink: felt });
+    this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
+    if (answer === 'tapout' && !this.faintPredicted) this.faintPredicted = true;
+    useSessionUi.setState({ lastHit: zone });
+    if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted) {
+      this.phase = 'run';
+      this.phaseT = 0;
+      this.run = runIndex + 1;
+      this.aimT = this.r() * 0.3;
+    } else this.toPlaying();
+  }
+
+  private toFaint(): void {
+    this.phase = 'faint';
+    this.phaseT = 0;
+    this.rec = { ...this.rec, faintAt: this.clock };
+  }
+
+  /** The tap-out beat runs to its faint cut; the frame freezes (PASSED OUT), then her smirk, then the card. */
+  private faintFrame(dt: number): void {
+    const p = this.player;
+    const meta: ClipMeta = p.part?.meta ?? { duration: 0 };
+    const cut = (meta.faintCutAt as number | undefined) ?? p.t;
+    const smirkAt = (meta.smirkAt as number | undefined) ?? p.t + 1;
+    if (!this.smirked && this.frozen === 0 && p.t >= cut + FREEZE_AFTER_CUT) {
+      p.paused = true;
+      this.frozen = FREEZE_HOLD;
+      useSessionUi.setState({ passedOut: true });
+    } else if (this.frozen > 0) {
+      this.frozen -= dt;
+      if (this.frozen <= 0) {
+        this.frozen = -1;
+        this.smirked = true;
+        p.paused = false;
+        p.pov = false;
+        useSessionUi.setState({ passedOut: false });
+      }
+    }
+    if (this.smirked && (p.t >= smirkAt + 3 || p.done)) this.finish('fainted');
+  }
+
+  finish(outcome: 'fainted' | 'survived'): void {
+    if (this.phase === 'done') return;
+    this.phase = 'done';
+    const save = game.get().save!;
+    const applied = applySession(save, this.rec, outcome, this.meter.meter, [{ id: this.girl.id, gasUsed: this.girl.used }], true);
+    const result: SessionResult = { ...applied.result, mode: 'faint' };
+    game.set({ save: applied.save });
+    useSessionUi.setState({ result, passedOut: false });
+    this.publish(true);
+    this.onDone?.(result);
+  }
+
+  private publish(force: boolean, dt = 0): void {
+    this.uiT += dt;
+    if (!force && this.uiT < 1 / 30) return;
+    this.uiT = 0;
+    const g = this.girl;
+    useSessionUi.setState({
+      phase: this.phase,
+      cursor: this.phase === 'aim' || this.phase === 'run' ? cursorAt(this.aimT, this.period()) : useSessionUi.getState().cursor,
+      zones: zonesFor(g.gas, this.phase === 'run'),
+      run: this.run,
+      runLeft: this.phase === 'run' ? Math.max(0, 1 - this.phaseT / RUN_WINDOW) : 0,
+      ring: Math.min(1, this.meter.sinceFart / RECOVER_AFTER),
+      meter: this.meter.meter,
+      gas: g.gas,
+      farts: this.rec.farts,
+      girl: g.id,
+      girls: [{ id: g.id, gas: g.gas }],
+      position: this.req.position,
+      breakLeft: Math.max(0, this.breakLeft),
+      mode: 'faint',
+      rival: null,
+      acts: null,
+    });
+  }
+}

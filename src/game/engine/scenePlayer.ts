@@ -1,0 +1,157 @@
+// The scene player (docs/EFFICIENCY_PLAN.md §4.3): plays a baked part of a beat library (game-pack anims: a cut scene,
+// a session's setup or beat) on its own clock: both characters posed from their clips (the world placement in the
+// clip), the lens on air from the camera clip (or his eyes from the POV clip), and the part's timed events fired once
+// as the clock passes them: faces (expression envelopes), voices (his sniff first, then the answer), farts (the cloud at
+// her hips and a deep recording; a cut scene's opening cloud is silent: the fart was heard in free roam). No React.
+import { type AnimationClip, AnimationMixer, LoopOnce, Object3D, Vector3 } from 'three';
+import type { ClipMeta } from './assets.ts';
+import { playFart, playVoice } from './audio.ts';
+import type { LeanCharacter } from './character.ts';
+import type { LeanWorld } from './world.ts';
+
+export interface ScenePart {
+  name: string;
+  him: AnimationClip;
+  her: AnimationClip;
+  camera: AnimationClip;
+  pov: AnimationClip | null;
+  meta: ClipMeta;
+}
+
+interface Lens {
+  rig: Object3D;
+  mixer: AnimationMixer;
+  clip: AnimationClip | null;
+}
+
+function lens(name: string): Lens {
+  const rig = new Object3D();
+  rig.name = name;
+  return { rig, mixer: new AnimationMixer(rig), clip: null };
+}
+
+function poseLens(l: Lens, clip: AnimationClip, t: number): void {
+  if (l.clip !== clip) {
+    l.mixer.stopAllAction();
+    const a = l.mixer.clipAction(clip);
+    a.setLoop(LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.play();
+    l.clip = clip;
+  }
+  const a = l.mixer.clipAction(clip);
+  a.time = Math.min(t, clip.duration);
+  l.mixer.update(0);
+}
+
+const hips = new Vector3();
+const back = new Vector3();
+
+export class ScenePlayer {
+  part: ScenePart | null = null;
+  t = 0;
+  speed = 1;
+  paused = false;
+  /** His eyes instead of the film cameras (V; never with Bare). */
+  pov = false;
+  /** Farts in this part make no sound (the cut scene's opening cloud). */
+  silentFarts = false;
+  /** The beat's fart kind (the cloud's tint and the recording's length). */
+  kind = 'puff';
+  run = 1;
+  private fired = new Set<number>();
+  private readonly cam = lens('__camera');
+  private readonly eyes = lens('__pov');
+
+  constructor(private readonly w: LeanWorld, private readonly him: LeanCharacter, private readonly her: LeanCharacter) {}
+
+  play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number } = {}): void {
+    this.part = part;
+    this.t = o.from ?? 0;
+    this.fired = new Set();
+    this.silentFarts = o.silentFarts ?? false;
+    this.kind = o.kind ?? (part.meta.kind as string | undefined) ?? 'puff';
+    this.run = o.run ?? 1;
+    this.paused = false;
+    // Events before the start are skipped (a replay from the middle).
+    (part.meta.events ?? []).forEach((e, i) => {
+      if (e.t < this.t - 1e-3) this.fired.add(i);
+    });
+    this.apply();
+  }
+
+  get duration(): number {
+    return this.part ? this.part.meta.duration : 0;
+  }
+
+  get done(): boolean {
+    return !!this.part && this.t >= this.part.meta.duration - 1e-3;
+  }
+
+  update(dt: number): void {
+    if (!this.part) return;
+    if (!this.paused) this.t = Math.min(this.part.meta.duration, this.t + dt * this.speed);
+    this.events();
+    this.apply();
+    // Faces and blinks run on their own clock (frozen with the frame).
+    this.him.update(this.paused ? 0 : dt, false);
+    this.her.update(this.paused ? 0 : dt, false);
+  }
+
+  private apply(): void {
+    const p = this.part!;
+    this.him.poseAt(p.him, this.t);
+    this.her.poseAt(p.her, this.t);
+    const usePov = this.pov && p.pov;
+    const l = usePov ? this.eyes : this.cam;
+    poseLens(l, usePov ? p.pov! : p.camera, this.t);
+    const cam = this.w.camera;
+    cam.position.copy(l.rig.position);
+    cam.quaternion.copy(l.rig.quaternion);
+    const fov = Math.max(10, Math.min(100, l.rig.scale.x * 50));
+    if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== 0.03) {
+      cam.fov = fov;
+      cam.near = 0.03;
+      cam.updateProjectionMatrix();
+    }
+    cam.updateMatrixWorld();
+    // The light: the room of the stage (her hips).
+    this.her.hipsPosition(hips);
+    this.w.focus.copy(hips);
+    // His body hides behind his own eyes.
+    this.him.setVisible(!usePov);
+  }
+
+  /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */
+  extraFart(delay: number): void {
+    void playFart(false, 1, delay);
+    window.setTimeout(() => {
+      this.her.hipsPosition(hips);
+      back.set(0, 0, -1).applyQuaternion(this.her.group.quaternion);
+      back.y = 0;
+      back.normalize();
+      this.w.clouds.burst(hips, back, 'puff', 0.7);
+    }, delay * 1000);
+  }
+
+  private events(): void {
+    const events = this.part!.meta.events ?? [];
+    events.forEach((e, i) => {
+      if (this.fired.has(i) || e.t > this.t) return;
+      this.fired.add(i);
+      const who = e.who === 'him' ? this.him : this.her;
+      if (e.kind === 'face') who.addFaces([{ expr: String(e.expr), start: 0, length: Number(e.length ?? 1), weight: Number(e.weight ?? 0.8) }]);
+      else if (e.kind === 'voice' && e.sound) playVoice(String(e.sound));
+      else if (e.kind === 'fart') {
+        this.her.hipsPosition(hips);
+        back.set(0, 0, -1).applyQuaternion(this.her.group.quaternion);
+        back.y = 0;
+        back.normalize();
+        const kind = this.silentFarts ? 'silent' : this.kind;
+        const big = kind === 'deadly' || kind === 'long';
+        this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+        if (!this.silentFarts) void playFart(big, this.run);
+      }
+    });
+  }
+}

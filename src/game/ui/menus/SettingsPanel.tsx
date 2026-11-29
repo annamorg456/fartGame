@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { QualityLevel, Settings } from '../../core/settings.ts';
 import { withSetting } from '../../core/settings.ts';
 import type { DressLevel } from '../../core/types.ts';
-import { updateSettings } from '../logic/adapters.ts';
+import { updateSettings } from '../logic/settingsUpdate.ts';
 import { useLogic } from '../logic/store.ts';
 
 function Row({ label, note, children }: { label: string; note?: string; children: ReactNode }) {

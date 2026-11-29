@@ -22,6 +22,7 @@ import { game } from './store.ts';
 import { timeOfDay } from '../core/clock.ts';
 import { periodFrame } from './dayEnd.ts';
 import { playSettings } from './playSettings.ts';
+import { bridge } from './bridge.ts';
 
 export interface RoamWorld {
   player: Player;
@@ -78,6 +79,7 @@ export function releaseLensHides(): void {
 
 export function setRoamWorld(w: RoamWorld | null): void {
   world = w;
+  bridge.set({ home: () => world?.household.present().map((g) => g.id) ?? [] });
 }
 
 export function roamWorld(): RoamWorld | null {

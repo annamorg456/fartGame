@@ -1,13 +1,11 @@
 // The game's own small sounds (docs/GAME_PLAN.md §11, GAME_BATCHES S3.6): synthesized in the browser with Web Audio,
 // nothing recorded or copied (no meme sounds, no game sounds). They play through the live mixer's master bus, so the
 // settings' volume covers them. The farts stay the deep recordings (never synthesized, never pitch-shifted).
-import { mixer } from '../../app/audioActions.ts';
+import { bridge } from '../world/bridge.ts';
 
 /** The audio context and the bus to play into (null before the first gesture or without Web Audio). */
 export function audioOut(): { ctx: AudioContext; out: AudioNode } | null {
-  const ctx = mixer.context();
-  const out = mixer.output;
-  return ctx && out ? { ctx, out } : null;
+  return bridge.get().audio();
 }
 
 export interface ToneOpts {

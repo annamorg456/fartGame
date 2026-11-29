@@ -3,21 +3,18 @@
 // new record. Or "He survived... for now." when the girls ran out of gas first. The tolerance duel adds who passed out
 // first.
 import { Fragment, useEffect, useState } from 'react';
-import { playback } from '../../app/playback.ts';
 import { HITS } from '../core/stink.ts';
 import { TOLERANCES } from '../core/stink.ts';
 import type { SessionResult } from '../core/session.ts';
 import { GIRLS } from '../data/girls.ts';
-import { useSessionUi } from '../world/sessionRun.ts';
+import { bridge } from '../world/bridge.ts';
+import { useSessionUi } from '../world/sessionUi.ts';
 import { useGame } from '../world/store.ts';
 
 const KIND_NAMES: Record<string, string> = {
   puff: 'a puff', squeak: 'a squeak', sputter: 'a sputter', wet: 'a wet one', silent: 'a silent one', long: 'a long one', deadly: 'a deadly rumble',
 };
 
-/** The replay starts a little before the best fart (her face, the setup) and ends after his answer. */
-const REPLAY_BEFORE = 1.3;
-const REPLAY_SECONDS = 5.6;
 
 export function ResultCard({ result, onContinue }: { result: SessionResult; onContinue: () => void }) {
   const save = useGame((s) => s.save);
@@ -32,15 +29,11 @@ export function ResultCard({ result, onContinue }: { result: SessionResult; onCo
     return () => window.removeEventListener('keydown', onKey);
   }, [onContinue, replaying]);
   const bestAt = r.bestAt;
+  const replayOf = bridge.get().replay;
   const replay = (): void => {
-    if (bestAt === null || replaying) return;
+    if (bestAt === null || replaying || !replayOf) return;
     setReplaying(true);
-    playback.seek(Math.max(0, bestAt - REPLAY_BEFORE));
-    playback.play();
-    window.setTimeout(() => {
-      playback.pause();
-      setReplaying(false);
-    }, REPLAY_SECONDS * 1000);
+    void replayOf(bestAt).finally(() => setReplaying(false));
   };
   if (replaying) return <div className="result-replay" data-testid="result-replay">Replay · the best hit</div>;
   const fainted = result.outcome === 'fainted';
@@ -67,7 +60,7 @@ export function ResultCard({ result, onContinue }: { result: SessionResult; onCo
         {save && <><span>Record</span><strong>{save.records[save.tolerance] ?? 0} farts{result.newRecord ? ' · NEW!' : ''}</strong></>}
       </div>
       <div className="result-buttons">
-        {bestAt !== null && <button type="button" className="game-button" data-testid="result-replay-button" onClick={replay}>Replay the best hit</button>}
+        {bestAt !== null && replayOf && <button type="button" className="game-button" data-testid="result-replay-button" onClick={replay}>Replay the best hit</button>}
         <button type="button" className="game-button game-button--primary" data-testid="result-continue" onClick={onContinue}>Continue</button>
       </div>
     </div>

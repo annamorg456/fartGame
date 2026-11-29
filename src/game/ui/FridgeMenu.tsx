@@ -5,13 +5,12 @@ import type { GirlId } from '../core/contracts.ts';
 import type { FoodId } from '../core/types.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
-import { roamWorld } from '../world/roam.ts';
+import { bridge } from '../world/bridge.ts';
 import { useGame } from '../world/store.ts';
 
 /** The girls at home now (Sophie when the world is not up). */
 function homeGirls(): GirlId[] {
-  const w = roamWorld();
-  const ids = w ? w.household.present().map((g) => g.id) : [];
+  const ids = bridge.get().home();
   return ids.length ? ids : ['sophie'];
 }
 

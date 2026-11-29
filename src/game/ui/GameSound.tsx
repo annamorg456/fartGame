@@ -4,10 +4,10 @@
 // fade through black when the game moves between free roam and a scene (the document swaps under it).
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { mixer } from '../../app/audioActions.ts';
+import { bridge } from '../world/bridge.ts';
 import { music } from '../audio/music.ts';
 import { hitSound, uiSound } from '../audio/uiSounds.ts';
-import { useSessionUi } from '../world/sessionRun.ts';
+import { useSessionUi } from '../world/sessionUi.ts';
 import { useGame } from '../world/store.ts';
 import { useLogic } from './logic/store.ts';
 
@@ -23,7 +23,7 @@ export function GameSound() {
     const offs: Array<() => void> = [];
     // Browsers start audio on a gesture: every press resumes the context (cheap when it already runs).
     const resume = (): void => {
-      mixer.context();
+      bridge.get().audio();
       const g = useGame.getState();
       music.set(MUSIC_PHASES.has(g.phase) && !g.paused);
     };

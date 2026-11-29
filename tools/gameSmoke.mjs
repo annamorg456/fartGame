@@ -10,13 +10,18 @@
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';
 
-const OUT = process.argv[2] ?? join(ROOT, 'game-runner', 'shots', 'LC', 'smoke');
+// E1: '--engine lean' plays S1's steps on the lean runtime (game.html?engine=lean; LB's positions and the night come with
+// E2); the output folder is the first argument that is not a flag.
+const ARGS = process.argv.slice(2);
+const ENGINE = ARGS.includes('--engine') ? ARGS[ARGS.indexOf('--engine') + 1] : (process.env.GAME_ENGINE ?? 'studio');
+const LEAN = ENGINE === 'lean';
+const OUT = ARGS.find((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--engine') ?? join(ROOT, 'game-runner', 'shots', LEAN ? 'E1' : 'LC', LEAN ? 'smoke-lean' : 'smoke');
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s]`, ...a);
 const steps = [];
 let failed = null;
 
-const g = await startGame({ log: false });
+const g = await startGame({ log: false, engine: ENGINE });
 const { page } = g;
 // Clicks and evaluations never wait forever (the driver's default is no timeout, for the first slow load).
 page.setDefaultTimeout(180_000);
@@ -205,7 +210,8 @@ try {
     await snap('s20-roam-after');
   });
 
-  // --- Lane LB: more girls, more positions, the night ------------------------------------------------------------
+  // --- Lane LB: more girls, more positions, the night (the studio runtime; the lean one has them from E2) ------------
+  if (!LEAN) {
   /** Presses the bar near its middle `n` times (each after the bar comes back), with a shot of the first beat. */
   const playBeats = async (name, n) => {
     let presses = 0;
@@ -294,6 +300,8 @@ try {
     await sleep(2000);
     await snap('l07-morning');
   });
+
+  }
 
   await step('continue from the save', async () => {
     const before = (await state()).save;

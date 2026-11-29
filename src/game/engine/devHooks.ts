@@ -1,0 +1,109 @@
+// The lean runtime's dev/test hooks (window.passOut, the same shape as the studio runtime's src/game/dev/devHooks.ts,
+// so tools/gameSmoke.mjs and tools/gamePerf.mjs drive both): start a game, press keys, read the state, force what is
+// random (a fart), skip game time, the perf numbers, a frame capture. Dev server, or a production build with ?perf.
+import type { ActivityId, FartGirlId, GirlId, SessionRequest } from '../core/contracts.ts';
+import { advance } from '../core/gas.ts';
+import { DEFAULT_LOOK, newSave } from '../core/save.ts';
+import type { DressLevel, FoodId, ToleranceId } from '../core/types.ts';
+import { input } from '../world/input.ts';
+import { setPlaySettings } from '../world/playSettings.ts';
+import { useSessionUi } from '../world/sessionUi.ts';
+import { game } from '../world/store.ts';
+import { loadStats } from './assets.ts';
+import { abortSession, enterRoam, roamNow, scenePlayer, sessionNow, startSession } from './flow.ts';
+import { leanHost } from './host.ts';
+import { STAGED } from './sophie.ts';
+import { leanWorld } from './world.ts';
+
+let captureWanted: ((url: string) => void) | null = null;
+
+/** Called by the world right after it drew a frame (the drawing buffer is still there in the same task). */
+export function afterFrame(canvas: HTMLCanvasElement): void {
+  if (!captureWanted) return;
+  const done = captureWanted;
+  captureWanted = null;
+  done(canvas.toDataURL('image/png'));
+}
+
+export function installLeanDevHooks(): void {
+  const api = {
+    engine: 'lean' as const,
+    game,
+    input,
+    host: leanHost,
+    session: () => useSessionUi.getState(),
+    /** The scene clock (the smoke check's cut scene marks): the cut scene's or the session's part. */
+    playback: { get: () => ({ time: scenePlayer()?.t ?? 0, playing: !!scenePlayer() && !scenePlayer()!.paused }) },
+    capture: (_scale = 1): Promise<string> => new Promise((resolve) => {
+      captureWanted = resolve;
+    }),
+    perf: () => leanWorld()?.stats() ?? null,
+    /** The lean world (debugging). */
+    world: () => leanWorld(),
+    /** The compiled GPU programs (name and the start of their cache key). */
+    programs: () => (leanWorld()?.renderer.gl.info.programs ?? []).map((pr) => `${pr.name} | ${String((pr as unknown as { cacheKey: string }).cacheKey).slice(0, 160)}`),
+    loading: () => game.get().phase === 'loading' || loadStats.pending > 0,
+    autoBar: (on: boolean) => setPlaySettings({ autoBar: on }),
+    quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
+      return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));
+    },
+    teleport(x: number, z: number, yaw = 0): void {
+      const r = roamNow();
+      const nav = leanWorld()?.house?.nav;
+      if (!r) return;
+      const p = nav?.nearestWalkable(x, z) ?? { x, z };
+      r.player.x = p.x;
+      r.player.z = p.z;
+      r.player.yaw = (yaw * Math.PI) / 180;
+      r.camera.yaw = r.player.yaw;
+    },
+    forceFart(_girl: FartGirlId = 'sophie'): void {
+      roamNow()?.fart('strong');
+    },
+    stock(food: FoodId): void {
+      game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));
+    },
+    skip(minutes: number): void {
+      game.patchSave((s) => advance(s, minutes));
+    },
+    sophieTo(activity: ActivityId): void {
+      const r = roamNow();
+      if (r) r.sophie.goTo(activity, leanWorld()?.house?.nav ?? null, game.get().save?.time ?? 0);
+    },
+    girlTo(_girl: GirlId, activity: ActivityId): void {
+      api.sophieTo(activity);
+    },
+    /** Puts Sophie straight into an activity (no walk); null when the lean runtime has no staging for it (E1: 4). */
+    girlPlace(girl: GirlId, activity: ActivityId): { x: number; z: number } | null {
+      const r = roamNow();
+      if (!r || girl !== 'sophie' || !STAGED.includes(activity)) return null;
+      r.sophie.place(activity, game.get().save?.time ?? 0, 60);
+      return { x: r.sophie.x, z: r.sophie.z };
+    },
+    visit: (): Promise<void> => Promise.resolve(),
+    clockTo(minuteOfDay: number): void {
+      const s = game.get().save;
+      if (!s) return;
+      const now = ((s.time % 1440) + 1440) % 1440;
+      api.skip((minuteOfDay - now + 1440) % 1440);
+    },
+    startSession: (req: SessionRequest) => startSession(req),
+    sessionNow(req: SessionRequest): void {
+      void startSession(req);
+    },
+    endSessionNow: abortSession,
+    state() {
+      const r = roamNow();
+      const g = game.get();
+      const sophie = r ? { x: r.sophie.x, z: r.sophie.z, state: r.sophie.mode, activity: r.sophie.activity } : null;
+      return {
+        phase: g.phase, camMode: g.camMode, prompt: g.prompt, dialog: g.dialog ? { speaker: g.dialog.speaker, text: g.dialog.text } : null,
+        player: r ? { x: r.player.x, z: r.player.z, yaw: r.player.yaw, clip: r.player.clip } : null,
+        sophie, girls: sophie ? [{ id: 'sophie', ...sophie, spot: null }] : [],
+        save: g.save, carrying: g.carrying, fridgeOpen: g.fridgeOpen, error: g.error,
+        time: scenePlayer()?.t ?? 0, playing: !!scenePlayer(), session: !!sessionNow(),
+      };
+    },
+  };
+  (window as unknown as { passOut: typeof api }).passOut = api;
+}

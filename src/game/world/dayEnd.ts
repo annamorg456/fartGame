@@ -3,7 +3,6 @@
 // next morning fades in with the day's card; the friends have gone home, the girls who live here start their morning.
 // A banner marks each change of the time of day (the lights change behind it). The night is lane LA's `endDay`
 // (core/day.ts: wake at 08:00, the night's digestion, his meter empty, the fridge, moods settling to their baselines).
-import { create } from 'zustand';
 import { clockText, dayText, minuteOfDay, timeOfDay } from '../core/clock.ts';
 import type { TimeOfDay } from '../core/contracts.ts';
 import { endDay } from '../core/day.ts';
@@ -18,14 +17,9 @@ import { game } from './store.ts';
 /** He can sleep from this minute of the day (20:00) until 06:00. */
 export const SLEEP_FROM = 20 * 60;
 
-export interface DayCard {
-  title: string;
-  sub?: string;
-  /** A full-screen fade to dark (sleep) instead of a banner. */
-  dark: boolean;
-}
+import { type DayCard, useDayEnd } from './dayEndUi.ts';
 
-export const useDayEnd = create<{ card: DayCard | null; sleeping: boolean }>()(() => ({ card: null, sleeping: false }));
+export { type DayCard, useDayEnd };
 
 /** The night (lane LA's endDay over the save): the morning, the night's digestion, his meter, the fridge, the moods. Pure. */
 export function nightEnd(save: SaveState): SaveState {

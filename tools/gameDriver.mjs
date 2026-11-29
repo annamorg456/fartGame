@@ -16,7 +16,7 @@ import { acquireHeavy } from './heavyLock.mjs';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Starts the server and the browser and opens game.html; resolves once `window.passOut` is there. */
-export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, width = 1280, height = 720, log = true } = {}) {
+export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, width = 1280, height = 720, log = true, engine = process.env.GAME_ENGINE ?? 'studio', query = '' } = {}) {
   const release = await acquireHeavy('the game in headless Chrome');
   let vite;
   try {
@@ -61,7 +61,9 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     page.on('console', (m) => {
       if (log && (m.type() === 'error' || m.type() === 'warning')) console.log(`console ${m.type()}: ${m.text().slice(0, 300)}`);
     });
-    await page.goto(`http://localhost:${port}/game.html`, { timeout: 300_000 });
+    // E1: the lean runtime with engine 'lean' (game.html?engine=lean); the studio runtime by default.
+    const params = [engine === 'lean' ? 'engine=lean' : '', query].filter(Boolean).join('&');
+    await page.goto(`http://localhost:${port}/game.html${params ? `?${params}` : ''}`, { timeout: 300_000 });
     await page.waitForFunction(() => !!window.passOut, undefined, { timeout: 600_000 });
     return { page, browser, vite, close, errors };
   } catch (error) {

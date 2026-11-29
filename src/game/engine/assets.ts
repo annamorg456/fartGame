@@ -62,6 +62,15 @@ export interface ClipMeta {
   speed?: number;
   /** Beat libraries: the timed events of a beat (fart, sniff, faces, sounds, camera cuts). */
   events?: Array<{ t: number; kind: string; [key: string]: unknown }>;
+  /** Session beats: her fart kind, his answer, when the fart comes and when the smell reaches him (s into the part). */
+  kind?: string;
+  answer?: string;
+  fartAt?: number;
+  reachAt?: number;
+  /** The tap-out beat: the cut to his face and her smirk. */
+  faintCutAt?: number;
+  smirkAt?: number;
+  [key: string]: unknown;
 }
 
 export interface SoundPack {

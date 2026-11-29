@@ -168,7 +168,10 @@ export class Renderer {
   /** Compiles every program the scene needs, off the main thread where possible (the loading screen's warm-up). */
   async warm(scene: Scene, extra: Object3D[] = []): Promise<void> {
     for (const o of extra) scene.add(o);
+    // Compiled for where frames are drawn (the FXAA target: linear output), else the program would compile twice.
+    this.gl.setRenderTarget(this.target);
     await this.gl.compileAsync(scene, this.camera);
+    this.gl.setRenderTarget(null);
     await this.gl.compileAsync(this.post.scene, this.post.camera);
     // A frame behind the screen uploads the textures and geometry.
     this.render(scene, performance.now());

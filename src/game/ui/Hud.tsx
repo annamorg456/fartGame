@@ -7,9 +7,9 @@ import { isFartGirl, type GirlId } from '../core/contracts.ts';
 import { pending } from '../core/gas.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
-import { useDayEnd } from '../world/dayEnd.ts';
+import { useDayEnd } from '../world/dayEndUi.ts';
 import { input } from '../world/input.ts';
-import { roamWorld } from '../world/roam.ts';
+import { bridge } from '../world/bridge.ts';
 import { useGame } from '../world/store.ts';
 
 const PERIOD_NAMES = { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' } as const;
@@ -30,7 +30,7 @@ function useGirlsHome(): GirlId[] {
   const [ids, setIds] = useState<GirlId[]>(['sophie']);
   useEffect(() => {
     const read = (): void => {
-      const now = roamWorld()?.household.present().map((g) => g.id) ?? [];
+      const now = bridge.get().home();
       setIds((prev) => (prev.join() === now.join() ? prev : now));
     };
     read();

@@ -8,7 +8,7 @@ import { POSITION_LABEL } from '../core/contracts.ts';
 import { HITS } from '../core/stink.ts';
 import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import { input } from '../world/input.ts';
-import { useSessionUi } from '../world/sessionRun.ts';
+import { useSessionUi } from '../world/sessionUi.ts';
 import { useGame } from '../world/store.ts';
 
 /** The bar's segments, left to right, as [from, to, zone] in 0–1. */

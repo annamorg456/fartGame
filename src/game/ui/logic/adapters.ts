@@ -8,16 +8,10 @@ import { setPlaySettings } from '../../world/playSettings.ts';
 import { setGameQuality } from '../../world/quality.ts';
 import { game } from '../../world/store.ts';
 import { holdWorld, setPaused } from './pause.ts';
-import { loadSettings, saveSettings } from './settingsSlot.ts';
+import { loadSettings } from './settingsSlot.ts';
 import { logic, useLogic } from './store.ts';
 
-/** Changes a setting (saved, applied). */
-export function updateSettings(next: Settings): void {
-  const prev = logic.get().settings;
-  logic.set({ settings: next });
-  saveSettings(next);
-  if (next.dress !== prev.dress) game.patchSave((s) => ({ ...s, dress: next.dress }));
-}
+export { updateSettings } from './settingsUpdate.ts';
 
 /** Pushes the settings into the world: the look, Auto timing, the volume, the quality. */
 function applySettings(s: Settings, prev: Settings | null): void {

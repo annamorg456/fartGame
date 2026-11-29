@@ -1,0 +1,38 @@
+// The cast's baked parts (pack.json `chars`): Sophie by dress level, him from the creator's choices (face, body, cut,
+// hair colour; his outfit by dress level and stage: Dressed, or his underwear style tinted his colour). E1 bakes Sophie
+// Dressed; a dress level without its parts falls back to Dressed (E2 bakes the rest). Pure lookups.
+import type { GamePack, GirlPack, HimPack } from './assets.ts';
+import type { CharacterParts } from './character.ts';
+import type { DressLevel, HisLook } from '../core/types.ts';
+import { effectiveDress, type Stage } from '../core/dress.ts';
+
+export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
+  const s = pack.chars?.sophie as GirlPack | undefined;
+  if (!s) throw new Error('Sophie is not baked (npm run pipeline -- game-pack chars)');
+  const worn = effectiveDress(dress, stage);
+  const clothes = s.clothes[worn] ?? s.clothes.dressed!;
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
+}
+
+const FACES = 4;
+
+export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
+  const h = pack.chars?.him as HimPack | undefined;
+  if (!h) throw new Error('He is not baked (npm run pipeline -- game-pack chars)');
+  const face = Math.max(0, Math.min(FACES - 1, Math.round(look.face)));
+  const key = `f${face}_${look.body}`;
+  const v = h.variants[key] ?? h.variants.f0_normal!;
+  const cards = h.cards[`${key}_${look.hair}`] ?? h.cards[`f0_normal_${look.hair}`] ?? Object.values(h.cards)[0]!;
+  const worn = effectiveDress(dress, stage);
+  const outfit = worn === 'dressed' ? 'dressed' : look.underwear;
+  const clothes = h.clothes[`${look.body}_${outfit}`] ?? h.clothes[`normal_${outfit}`] ?? h.clothes.normal_dressed!;
+  return {
+    skin: v.skin, eyes: v.eyes, cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: v.scale, lift: v.lift,
+    hairTint: look.hairColor, clothesTint: clothes.tinted ? look.underwearColor : undefined,
+  };
+}
+
+/** His clip sets follow his body (the joint offsets differ). */
+export const himSets = (look: HisLook): { roam: string; cut: string; session: string } => ({
+  roam: `roam-him-${look.body}`, cut: `cut-${look.body}`, session: `session-${look.body}`,
+});

@@ -15,6 +15,7 @@ import { game } from './store.ts';
 import { lineFor, talkTo } from './talk.ts';
 import { canSleep } from './dayEnd.ts';
 import { emitWorld } from './events.ts';
+import { reachScore } from './reach.ts';
 
 /** The fridge's front, where he stands to open it. */
 const FRIDGE = { x: -7.42, z: -4.25 };
@@ -57,19 +58,7 @@ function nearestGirl(p: { x: number; z: number }, girls: readonly Girl[]): Girl 
   return best;
 }
 
-/**
- * How much E would mean `target` from where he stands: its distance, longer the further it is from where he faces
- * (twice as far at 90 degrees). The fridge stands right beside the stove, so distance alone picked the wrong one.
- */
-export function reachScore(p: { x: number; z: number; yaw: number }, target: { x: number; z: number }): number {
-  const dx = target.x - p.x;
-  const dz = target.z - p.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 1e-6) return 0;
-  const cos = (Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz) / d;
-  const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
-  return d * (1 + angle / (Math.PI / 2));
-}
+export { reachScore } from './reach.ts';
 
 /** One frame of free roam's interactions (after him and the girls moved). */
 export function interactFrame(): void {

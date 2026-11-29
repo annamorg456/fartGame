@@ -4,7 +4,7 @@
 // with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
 import {
   AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
-  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, Vector3, type Bone, type ShaderMaterial,
+  type Object3D, PlaneGeometry, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial,
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
@@ -43,6 +43,8 @@ function blob(): CanvasTexture {
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   blobTexture = new CanvasTexture(c);
+  // The same colour space as the window views' maps: one program for every unlit map.
+  blobTexture.colorSpace = SRGBColorSpace;
   return blobTexture;
 }
 

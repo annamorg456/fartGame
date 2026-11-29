@@ -1,0 +1,119 @@
+// Fart clouds on the lean runtime (docs/EFFICIENCY_PLAN.md §4.2: "fart cloud (instanced soft sprites)"): one instanced
+// mesh, a ring of 320 puffs, each a camera-facing quad with a soft round falloff, drifting and growing from where it was
+// born, fading out over its life. A cloud is a burst of puffs at her hips, tinted by the kind (greenish, brownish, a
+// faint yellow for the deadly ones). One program, no texture, no per-pixel noise.
+import {
+  AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3,
+} from 'three';
+
+const MAX = 320;
+
+const VERTEX = /* glsl */ `
+attribute vec4 iBirth;   // xyz start, w birth time
+attribute vec4 iVel;     // xyz velocity, w life (s)
+attribute vec4 iColor;   // rgb, a: size
+uniform float time;
+varying vec2 vUv;
+varying vec4 vColor;
+varying float vAlpha;
+void main() {
+	vUv = uv;
+	float age = time - iBirth.w;
+	float life = iVel.w;
+	float k = clamp( age / life, 0.0, 1.0 );
+	float alive = step( 0.0, age ) * step( age, life );
+	// Drift that slows down, a gentle rise.
+	vec3 p = iBirth.xyz + iVel.xyz * ( 1.0 - exp( -age * 0.9 ) ) / 0.9 + vec3( 0.0, 0.035 * age, 0.0 );
+	float size = iColor.a * ( 0.35 + 1.6 * sqrt( k ) ) * alive;
+	vec4 mv = modelViewMatrix * vec4( p, 1.0 );
+	mv.xy += position.xy * size;
+	gl_Position = projectionMatrix * mv;
+	vColor = iColor;
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.45, 1.0, k ) );
+}`;
+
+const FRAGMENT = /* glsl */ `
+uniform float opacity;
+varying vec2 vUv;
+varying vec4 vColor;
+varying float vAlpha;
+void main() {
+	float d = length( vUv - 0.5 ) * 2.0;
+	float a = ( 1.0 - smoothstep( 0.2, 1.0, d ) ) * vAlpha * opacity;
+	if ( a < 0.003 ) discard;
+	gl_FragColor = vec4( vColor.rgb, a );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+}`;
+
+/** Tints by the studio's fart kinds (presets: fart-puff, big-cloud, silent-deadly). */
+const TINTS: Record<string, [number, number, number]> = {
+  puff: [0.62, 0.66, 0.42], long: [0.55, 0.52, 0.34], deadly: [0.68, 0.72, 0.3], silent: [0.6, 0.66, 0.38],
+  sputter: [0.58, 0.55, 0.36], squeak: [0.66, 0.68, 0.48], wet: [0.5, 0.48, 0.32],
+};
+
+export class Clouds {
+  readonly mesh: InstancedMesh;
+  private readonly material: ShaderMaterial;
+  private readonly birth: InstancedBufferAttribute;
+  private readonly vel: InstancedBufferAttribute;
+  private readonly color: InstancedBufferAttribute;
+  private next = 0;
+  private time = 0;
+
+  constructor() {
+    const geo = new PlaneGeometry(1, 1);
+    this.birth = new InstancedBufferAttribute(new Float32Array(MAX * 4).fill(-1000), 4).setUsage(DynamicDrawUsage);
+    this.vel = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(DynamicDrawUsage);
+    this.color = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(DynamicDrawUsage);
+    geo.setAttribute('iBirth', this.birth);
+    geo.setAttribute('iVel', this.vel);
+    geo.setAttribute('iColor', this.color);
+    this.material = new ShaderMaterial({
+      name: 'cloud', uniforms: { time: { value: 0 }, opacity: { value: 0.32 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      transparent: true, depthWrite: false, blending: NormalBlending,
+    });
+    this.mesh = new InstancedMesh(geo, this.material, MAX);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 5;
+    this.mesh.name = 'clouds';
+    void AdditiveBlending;
+  }
+
+  /** A cloud at `at` (her hips), blown toward `back` (her back, unit floor vector), of `kind`, `size` 0.5–2. */
+  burst(at: Vector3, back: Vector3, kind: string, size = 1, delay = 0): void {
+    const tint = TINTS[kind] ?? TINTS.puff!;
+    const n = Math.round(14 + 10 * size);
+    for (let i = 0; i < n; i++) {
+      const k = this.next;
+      this.next = (this.next + 1) % MAX;
+      const spread = 0.22 + 0.25 * Math.random();
+      const v = new Vector3(back.x * (0.25 + Math.random() * 0.35) + (Math.random() - 0.5) * spread, (Math.random() - 0.3) * 0.12, back.z * (0.25 + Math.random() * 0.35) + (Math.random() - 0.5) * spread);
+      this.birth.setXYZW(k, at.x + (Math.random() - 0.5) * 0.06, at.y + (Math.random() - 0.5) * 0.06, at.z + (Math.random() - 0.5) * 0.06, this.time + delay + Math.random() * 0.5);
+      this.vel.setXYZW(k, v.x, v.y, v.z, 5 + Math.random() * 3);
+      const c = new Color(tint[0] * (0.92 + Math.random() * 0.16), tint[1] * (0.92 + Math.random() * 0.16), tint[2]);
+      this.color.setXYZW(k, c.r, c.g, c.b, 0.16 * size * (0.7 + Math.random() * 0.6));
+    }
+    this.birth.needsUpdate = true;
+    this.vel.needsUpdate = true;
+    this.color.needsUpdate = true;
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    this.material.uniforms.time!.value = this.time;
+  }
+
+  /** A tiny invisible burst so the program is part of the warm-up. */
+  warm(): void {
+    this.birth.setXYZW(0, 0, -50, 0, this.time);
+    this.vel.setXYZW(0, 0, 0, 0, 0.1);
+    this.color.setXYZW(0, 0, 0, 0, 0.001);
+    this.birth.needsUpdate = true;
+  }
+
+  clear(): void {
+    (this.birth.array as Float32Array).fill(-1000);
+    this.birth.needsUpdate = true;
+  }
+}
