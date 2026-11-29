@@ -4,16 +4,19 @@
 // (core/nav.ts from the baked inputs), BVH raycasts for the roam camera, and each room's light probe for the people.
 // W1 (the upstairs): two storeys. Each room and window view belongs to one; one storey is shown at a time (plus the room
 // seen through the stairwell from it: data/upstairs.ts SEEN_THROUGH), each has its own walking grid, and the camera's
-// raycasts only meet what is shown.
+// raycasts only meet what is shown. In free roam only the rooms the lens can see through the openings are drawn
+// (engine/portals.ts): a view across the house drew every room.
 import {
-  Color, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, Raycaster, type Texture, Vector3,
+  Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, type Texture,
+  Vector3,
 } from 'three';
 import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh';
 import { NavGrid } from '../core/nav.ts';
 import type { RoomId } from '../core/contracts.ts';
-import { type Level, LEVEL_Y, SEEN_THROUGH, UPPER_Y } from '../data/upstairs.ts';
+import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { roomMaterial, WHITE } from './materials.ts';
+import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
 
@@ -57,6 +60,10 @@ export class LeanHouse {
   private readonly backdrops = new Map<Level, Object3D>();
   private shownMeshes: Mesh[] = [];
   private movableShown = true;
+  /** The rooms setLevel shows (the culling picks among them). */
+  private allowed = new Set<string>();
+  private portals: Portal[] = [];
+  private readonly viewProj = new Matrix4();
 
   static async load(period = 'day'): Promise<LeanHouse> {
     const h = new LeanHouse();
@@ -89,11 +96,16 @@ export class LeanHouse {
       const level: Level = room.level === 1 ? 1 : 0;
       h.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2, meshes });
     }));
+    const portalRooms = [...h.rooms.values()].map((r) => ({ id: r.id, rect: r.rect, y: LEVEL_Y[r.level], level: r.level }));
     for (const lv of levelsOf(house)) {
       const level: Level = lv.level === 1 ? 1 : 0;
-      if (lv.nav) h.navs.set(level, new NavGrid(lv.nav));
+      if (lv.nav) {
+        h.navs.set(level, new NavGrid(lv.nav));
+        h.portals.push(...openingPortals(portalRooms, lv.nav.openings, level));
+      }
       if (lv.backdrops) h.backdrops.set(level, await h.loadBackdrops(lv.backdrops, lv.backdropMaps));
     }
+    if (h.rooms.has('entrance') && h.rooms.has('landing')) h.portals.push(holePortal('entrance', 'landing', STAIRWELL, CEILING, UPPER_Y));
     h.nav = h.navs.get(0) ?? null;
     if (house.movable?.glb) {
       const gltf = await loadGlb(house.movable.glb);
@@ -155,12 +167,33 @@ export class LeanHouse {
       if (through) shown.add(through);
     }
     this.shownMeshes = [];
+    this.allowed = shown;
     for (const r of this.rooms.values()) {
       r.object.visible = shown.has(r.id);
       if (r.object.visible) this.shownMeshes.push(...r.meshes);
     }
     for (const [l, b] of this.backdrops) b.visible = l === level;
     for (const m of this.movable.values()) m.object.visible = this.movableShown && level === 0;
+  }
+
+  /**
+   * Free roam: of the rooms shown, only those the camera sees through the openings from the room it is in (`fallback`:
+   * his spot, when the lens is in no room) are drawn; the movable pieces go with the living room.
+   */
+  cull(camera: PerspectiveCamera, fallback: { x: number; z: number }): void {
+    const at = camera.position;
+    const start = this.roomAt(at.x, at.z, levelAtY(at.y)) ?? this.roomAt(fallback.x, fallback.z);
+    if (!start || !this.allowed.has(start.id)) return;
+    this.viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const seen = visibleRooms(start.id, this.portals, this.viewProj, this.allowed);
+    for (const r of this.rooms.values()) r.object.visible = seen.has(r.id);
+    const living = this.rooms.get('living')?.object.visible ?? true;
+    for (const m of this.movable.values()) m.object.visible = this.movableShown && this.level === 0 && living;
+  }
+
+  /** The openings between rooms the culling looks through (tests, debugging). */
+  get portalCount(): number {
+    return this.portals.length;
   }
 
   /** Every room and window view shown at once (the loading screen's warm-up uploads them all). */

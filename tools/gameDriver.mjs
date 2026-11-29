@@ -72,12 +72,23 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     // E1: the lean runtime with engine 'lean' (game.html?engine=lean); the studio runtime by default.
     const params = [engine === 'lean' ? 'engine=lean' : '', query].filter(Boolean).join('&');
     await page.goto(`http://localhost:${port}/game.html${params ? `?${params}` : ''}`, { timeout: 300_000 });
+    await confirmAdult(page);
     await page.waitForFunction(() => !!window.passOut, undefined, { timeout: 600_000 });
     return { page, browser, vite, close, errors };
   } catch (error) {
     await close();
     throw error;
   }
+}
+
+/**
+ * The 18+ notice (src/game/ageGate.ts) covers a fresh browser profile until it is confirmed: press its "enter" button as
+ * a player would (a profile that confirmed it before shows no notice).
+ */
+export async function confirmAdult(page) {
+  const enter = page.getByRole('button', { name: 'I am 18 or older, enter' });
+  if (await enter.isVisible({ timeout: 5_000 }).catch(() => false)) await enter.click();
+  else await enter.waitFor({ state: 'visible', timeout: 3_000 }).then(() => enter.click()).catch(() => undefined);
 }
 
 /** Waits until no loading screen has been up for `quietMs` (the scene is ready and the late rooms streamed in). */

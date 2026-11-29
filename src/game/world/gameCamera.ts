@@ -26,6 +26,8 @@ const CHEST_Y = 1.2;
 const ROOM_MARGIN = 0.15;
 /** How far under the ceiling the lens keeps (m). */
 const CEILING_MARGIN = 0.18;
+/** The two extra rays to the lens end this far to each side of it (m): a thin pole the middle ray slips past. */
+const LENS_SIDE = 0.14;
 const SENSITIVITY = 0.0026;
 
 export interface Body {
@@ -100,6 +102,7 @@ export class GameCamera {
   private readonly pivot = new Vector3();
   private readonly want = new Vector3();
   private readonly look = new Vector3();
+  private readonly side = new Vector3();
 
   constructor(yaw: number) {
     this.yaw = yaw;
@@ -152,6 +155,11 @@ export class GameCamera {
     const dir = new Vector3(-f.x * cp, Math.sin(this.pitch), -f.z * cp);
     this.want.copy(this.pivot).addScaledVector(dir, DIST);
     let clear = Math.min(DIST, o.collide(this.pivot, this.want) - 0.2);
+    // The lens needs a little room, not just a line to it: two more rays fanned out to its sides (a coat rack's pole).
+    for (const k of [-LENS_SIDE, LENS_SIDE]) {
+      this.side.copy(this.want).add(this.look.set(r.x * k, 0, r.z * k));
+      clear = Math.min(clear, o.collide(this.pivot, this.side) - 0.2);
+    }
     const room = o.rooms ? insideRoom(this.pivot, dir, o.rooms) : null;
     if (room !== null) clear = Math.min(clear, room);
     // Under the ceiling (the stairwell's hole lets the raycasts through).

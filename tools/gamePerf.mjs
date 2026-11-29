@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { acquireHeavy } from './heavyLock.mjs';
+import { confirmAdult } from './gameDriver.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -207,6 +208,7 @@ async function coldRun(report) {
     const files = trackDownloads(page);
     const start = Date.now();
     await page.goto(url(), { timeout: 120_000 });
+    await confirmAdult(page);
     await waitFor(page, 'the title', () => window.passOut?.state().phase === 'title', undefined, TIMEOUT_MIN * 60_000);
     report.cold.titleMs = Date.now() - start;
     log(`title after ${report.cold.titleMs} ms`);
@@ -314,6 +316,7 @@ async function warmRun(report, profile) {
     page.setDefaultTimeout(TIMEOUT_MIN * 60_000);
     const start = Date.now();
     await page.goto(url(), { timeout: 120_000 });
+    await confirmAdult(page);
     await waitFor(page, 'the title', () => window.passOut?.state().phase === 'title', undefined, TIMEOUT_MIN * 60_000);
     report.warm.titleMs = Date.now() - start;
     // The title reads the save slot (IndexedDB) after it shows: Continue turns on a moment later.

@@ -173,6 +173,8 @@ export class LeanRoam {
       bodies: downstairs ? [{ id: 'sophie', x: this.sophie.x, z: this.sophie.z, radius: 0.42, height: 1.8 }] : [],
       rooms: house.rects, floorY, ceiling: CEILING,
     });
+    // Only the rooms the lens sees through the openings are drawn (a view across the house drew every room).
+    house.cull(this.w.camera, { x: p.x, z: p.z });
     // A girl the lens is inside of (right behind him) is hidden for those frames; upstairs she shows only down the
     // stairwell (in the entrance hall).
     this.w.sophie!.setVisible(downstairs ? !this.camera.blocking.includes('sophie') : house.roomAt(this.sophie.x, this.sophie.z, 0)?.id === 'entrance');

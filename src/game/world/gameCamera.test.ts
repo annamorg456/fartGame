@@ -82,6 +82,15 @@ describe('the free-roam camera', () => {
     expect(cam.position.y).toBeGreaterThan(2.95 + 1.5);
   });
 
+  it('comes in front of a thin pole beside the line to the lens (a coat rack the middle ray slips past)', () => {
+    const cam = new PerspectiveCamera();
+    const c = new GameCamera(0);
+    // Only a ray ending to one side of the lens (x about -0.48: his right is -X) meets the pole, 1.2 m out.
+    const collide = (a: Vector3, b: Vector3): number => (b.x < -0.45 ? Math.min(1.2, a.distanceTo(b)) : a.distanceTo(b));
+    c.apply(cam, 0.016, { ...base, collide, bodies: [] });
+    expect(cam.position.distanceTo({ x: -0.34, y: 1.5, z: 0 } as Vector3)).toBeLessThanOrEqual(1.0 + 1e-6);
+  });
+
   it('hides a girl right at his shoulder (no room in front of her)', () => {
     const cam = new PerspectiveCamera();
     const c = new GameCamera(0);
