@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { createServer } from 'vite';
+import { spawnSync } from 'node:child_process';
 import { acquireHeavy } from './heavyLock.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +44,14 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     throw error;
   });
   const close = async () => {
-    await browser.close().catch(() => undefined);
+    await Promise.race([browser.close().catch(() => undefined), sleep(20_000)]);
+    // E1: a persistent context whose page was busy can leave its Chrome running: stop every Chrome still on this run's
+    // profile folder (only ours: the folder is this driver's own).
+    if (process.platform === 'win32') {
+      const dir = profile.replace(/'/g, "''");
+      const ps = `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${dir}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'ignore' });
+    }
     await vite.close().catch(() => undefined);
     release();
   };

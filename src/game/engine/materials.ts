@@ -19,6 +19,8 @@ export const LIGHT = {
   keyDir: { value: new Vector3(0.3, 0.8, 0.5).normalize() },
   keyColor: { value: new Color(0.6, 0.58, 0.55) },
   exposure: { value: 1 },
+  /** The camera-side fill (a share of the key). */
+  fill: { value: 0.55 },
 };
 
 const ROOM_VERTEX = /* glsl */ `
@@ -128,6 +130,7 @@ uniform vec3 keyColor;
 uniform float exposure;
 uniform float spec;
 uniform float wrap;
+uniform float fill;
 #ifdef USE_CARDS
 varying vec4 vColor;
 #endif
@@ -151,15 +154,17 @@ void main() {
 	vec4 albedo = texture2D( map, vUv );
 	#ifdef USE_CARDS
 	if ( albedo.a < 0.5 ) discard;
-	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint, vColor.a );
+	// The hair baked white (his colour at run time): the texture over its mean (the studio's card tint, 0.214) x the tint.
+	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint * ( 1.0 / 0.214 ), vColor.a );
 	#else
 	albedo.rgb *= tint;
 	#endif
 	vec3 n = normalize( vNormalW );
 	if ( !gl_FrontFacing ) n = -n;
 	float ndl = max( 0.0, ( dot( n, keyDir ) + wrap ) / ( 1.0 + wrap ) );
-	vec3 light = shIrradiance( n ) + keyColor * ndl;
 	vec3 v = normalize( cameraPosition - vPosW );
+	// A film's fill from the camera's side: faces stay readable in every shot (the films light the faces they frame).
+	vec3 light = shIrradiance( n ) + keyColor * ( ndl + fill * max( 0.0, dot( n, v ) ) );
 	vec3 h = normalize( keyDir + v );
 	float s = pow( max( dot( n, h ), 0.0 ), 48.0 ) * spec;
 	vec3 col = albedo.rgb * light * RECIPROCAL_PI + keyColor * s * RECIPROCAL_PI;
@@ -181,7 +186,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
     uniforms: {
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
-      spec: { value: kind === 'skin' ? 0.25 : kind === 'cards' ? 0.15 : 0.08 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 },
+      spec: { value: kind === 'skin' ? 0.25 : kind === 'cards' ? 0.15 : 0.08 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,

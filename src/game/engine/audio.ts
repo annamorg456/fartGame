@@ -48,10 +48,10 @@ function buffer(path: string): Promise<AudioBuffer | null> {
   return p;
 }
 
-/** Fetches and decodes a category's files ahead (the loading screen, so the first fart plays on time). */
-export async function preloadSounds(categories: readonly string[]): Promise<void> {
+/** Fetches and decodes the first few files of each category ahead (the first fart plays on time; the rest on use). */
+export async function preloadSounds(categories: readonly string[], perCategory = 2): Promise<void> {
   const pack = await loadPack();
-  await Promise.all(categories.flatMap((c) => (pack.sounds?.[c] ?? []).map((f) => buffer(f))));
+  await Promise.all(categories.flatMap((c) => (pack.sounds?.[c] ?? []).slice(0, perCategory).map((f) => buffer(f))));
 }
 
 /** Plays one file of a category `delay` seconds from now (never the same file twice running); `gain` 0–1. */

@@ -57,6 +57,8 @@ export class LeanSessionRun {
   private readonly girl: { id: FartGirlId; gas: number; used: number };
   private readonly setupPart: ScenePart;
   private beatAt = -10;
+  /** The beat that held the best fart so far (the card's replay plays it again). */
+  private bestBeat: { part: ScenePart; kind: string } | null = null;
   onDone: ((result: SessionResult) => void) | null = null;
 
   constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number) {
@@ -200,7 +202,9 @@ export class LeanSessionRun {
       this.player.play(beat, { kind, run: 1 });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
       reachAt = this.clock + ((beat.meta.reachAt as number | undefined) ?? fartAt + 1.4);
+      const bestBefore = this.rec.bestStink;
       this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, this.clock + fartAt);
+      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind };
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
       this.faintBeat = answer === 'tapout';
@@ -251,6 +255,14 @@ export class LeanSessionRun {
       }
     }
     if (this.smirked && (p.t >= smirkAt + 3 || p.done)) this.finish('fainted');
+  }
+
+  /** The card's replay: the best fart's beat again, from a little before the fart, for 5.6 s. */
+  replayBest(): Promise<void> {
+    const best = this.bestBeat;
+    if (!best) return Promise.resolve();
+    this.player.play(best.part, { from: 0.3, kind: best.kind });
+    return new Promise((done) => window.setTimeout(done, 5600));
   }
 
   finish(outcome: 'fainted' | 'survived'): void {

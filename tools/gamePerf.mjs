@@ -148,11 +148,22 @@ async function waitQuiet(page, timeout, quietMs = 2500) {
 }
 
 async function launch(profile) {
-  return chromium.launchPersistentContext(profile, {
+  const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chrome', headless: true, viewport: { width: WIDTH, height: HEIGHT },
     args: [`--use-angle=${process.env.PASS_OUT_ANGLE ?? 'd3d11'}`, '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
   });
+  // A busy page can keep a persistent context's Chrome alive after close(): stop whatever still runs on this profile.
+  const close = ctx.close.bind(ctx);
+  ctx.close = async () => {
+    await Promise.race([close().catch(() => undefined), sleep(20_000)]);
+    if (process.platform === 'win32') {
+      const dir = profile.replace(/'/g, "''");
+      const ps = `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${dir}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'ignore' });
+    }
+  };
+  return ctx;
 }
 
 function trackDownloads(page) {

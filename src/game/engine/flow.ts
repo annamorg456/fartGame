@@ -307,9 +307,9 @@ export function abortSession(): void {
   endSession();
 }
 
-/** The replay of the best hit: the last tap-out or deadly beat again, from the session's cameras (the card's button). */
+/** The card's replay of the best hit: its beat again, from the session's cameras (the card's button). */
 export function replayBest(): Promise<void> {
-  return Promise.resolve();
+  return run ? run.replayBest() : Promise.resolve();
 }
 
 void Vector3;

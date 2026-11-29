@@ -1,6 +1,6 @@
 // The cast's baked parts (pack.json `chars`): Sophie by dress level, him from the creator's choices (face, body, cut,
 // hair colour; his outfit by dress level and stage: Dressed, or his underwear style tinted his colour). E1 bakes Sophie
-// Dressed; a dress level without its parts falls back to Dressed (E2 bakes the rest). Pure lookups.
+// Dressed and Underwear; Bare falls back to Underwear (E2 bakes Bare with its camera guard). Pure lookups.
 import type { GamePack, GirlPack, HimPack } from './assets.ts';
 import type { CharacterParts } from './character.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
@@ -10,7 +10,8 @@ export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'r
   const s = pack.chars?.sophie as GirlPack | undefined;
   if (!s) throw new Error('Sophie is not baked (npm run pipeline -- game-pack chars)');
   const worn = effectiveDress(dress, stage);
-  const clothes = s.clothes[worn] ?? s.clothes.dressed!;
+  // A level without its parts: Bare falls back to Underwear (never less covered), then Dressed.
+  const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
   return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
 }
 
