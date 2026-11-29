@@ -18,7 +18,8 @@
     "test": "vitest run",
     "game:smoke": "node tools/gameSmoke.mjs",
     "game:smoke:ui": "node tools/gameSmokeUi.mjs",
-    "game:smoke:full": "node tools/gameSmokeFull.mjs"
+    "game:smoke:full": "node tools/gameSmokeFull.mjs",
+    "game:perf": "node tools/gamePerf.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -15,6 +15,18 @@ import { sceneHost } from '../world/sceneHost.ts';
 import { useSessionUi } from '../world/sessionRun.ts';
 import { game } from '../world/store.ts';
 import { captureFrame } from './capture.tsx';
+import { useSceneLoading } from '../../viewport/loading/sceneLoading.ts';
+import { setPlaySettings } from '../world/playSettings.ts';
+
+interface ProbeState { calls: number; triangles: number; programs: number; memory: { textureBytes: number; geometryBytes: number } | null }
+
+/** The studio's perf probe numbers (window.ssPerf, mounted with ?perf) in the perf gate's shape (tools/gamePerf.mjs). */
+function perfNumbers(): { calls: number; triangles: number; programs: number; textureBytes: number; geometryBytes: number } | null {
+  const probe = (window as unknown as { ssPerf?: { state: ProbeState } }).ssPerf;
+  if (!probe) return null;
+  const s = probe.state;
+  return { calls: s.calls, triangles: s.triangles, programs: s.programs, textureBytes: s.memory?.textureBytes ?? 0, geometryBytes: s.memory?.geometryBytes ?? 0 };
+}
 
 export function installGameDevHooks(): void {
   const api = {
@@ -25,6 +37,14 @@ export function installGameDevHooks(): void {
     roam: roamWorld,
     capture: captureFrame,
     session: () => useSessionUi.getState(),
+    /** The runtime of this page ('studio': the films' engine; the lean runtime installs hooks of the same shape). */
+    engine: 'studio' as const,
+    /** Draw calls, triangles, GPU programs and memory (the perf gate, tools/gamePerf.mjs). */
+    perf: perfNumbers,
+    /** A loading screen is up. */
+    loading: () => useSceneLoading.getState().visible,
+    /** Auto timing for the bar on or off (the perf gate plays its session with it). */
+    autoBar: (on: boolean) => setPlaySettings({ autoBar: on }),
     /** A new game with the default look, straight into free roam. */
     quickStart(o: { tolerance?: ToleranceId; dress?: DressLevel } = {}): Promise<void> {
       return enterRoam(newSave({ him: DEFAULT_LOOK, tolerance: o.tolerance ?? 'average', dress: o.dress ?? 'dressed', seed: 12345 }));

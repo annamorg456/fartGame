@@ -31,8 +31,9 @@ installInput();
 useLightHelpers.setState({ hidden: true });
 editor.set({ overlays: { safeFrame: false, safeAreas: false, thirds: false, centerCross: false } });
 
-if (import.meta.env.DEV) {
-  // Dev/test hook (window.passOut) for the smoke check and console poking. Not shipped.
+if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('perf')) {
+  // Dev/test hook (window.passOut) for the smoke check and console poking; in a production build only with ?perf (the
+  // perf gate, tools/gamePerf.mjs). A lazy chunk: never loaded by players.
   void import('./dev/devHooks.ts').then((m) => m.installGameDevHooks());
 }
 
