@@ -6,6 +6,9 @@
 // morning; and Continue from the save. Screenshots go to game-runner/shots/LC/smoke/ (look at them); a page error or a
 // step that never happens fails the check (exit code 1). The first run on a fresh profile compiles every shader
 // (several minutes); later runs reuse Chrome's shader cache.
+// W6 (the lean runtime): "Yes, lie me down" after the stove Sniff plays the lie-down cut scene and the session on the
+// kitchen floor (shots s13b-s13e of the intro); then a session on the rug where she asks about going bare once his meter
+// passes 40, "Take them off", V refused (w01-w05).
 /* global window, document */
 import { join } from 'node:path';
 import { measureFps, ROOT, shot, sleep, startGame, waitLoaded } from './gameDriver.mjs';

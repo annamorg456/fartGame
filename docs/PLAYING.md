@@ -55,7 +55,12 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    the best hit). If every girl runs out of gas first, he survived... for now: feed them and try again. Between farts
    a girl may ask something ("fart box or keep face-sitting?", "can my friend try?", "bed or floor?", "want a
    break?"): the answers change the session. With a sensible amount of food a session lasts a minute or two at
-   Average.
+   Average. The floor face-sit opens with a short cut scene (she tells him to lie down, he lies down, she steps over
+   his head and sits on his face facing his feet; his POV as she sits, a side shot with Bare) and happens where you
+   are: after a Sniff at the stove or the fridge on the kitchen floor, at the couch on the living room rug. Once his
+   stink passes 40 she asks whether her underwear comes off ("Keep them on" or "Take them off"; once more around 80
+   if you keep them on; Settings: Ask about going bare): off, she is Bare for the rest of that session (the film
+   cameras only, POV off).
 5. **Situations** come from the world and the story: a passing fart (the hip sniff), lying on the rug (the floor
    face-sit), dinner (behind her chair), movie night (on the couch; the seat war with two girls), gaming (the seat box
    under the gaming chair), bedtime (the bed face-sit, the dutch oven, the trio), hide and seek (the closet, on all
@@ -70,7 +75,8 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 
 ## Free play and waiting
 
-- **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session, talk to her until
+- **Free play** (on the title): pick a scenario and start it at once: the floor face-sit session (on the rug or on
+  the kitchen floor), talk to her until
   her storm, a Sniff at the couch, the stove or the fridge, or free roam with the gas you set; with your tolerance,
   the dress level and her gas at the start. Nothing is saved and nothing counts for the story; the HUD's Scenarios
   button picks another, Title goes back (your saved game is untouched). More scenarios come with the update.
