@@ -58,12 +58,12 @@ const LIE = LINE_END + 0.25;
 const HIM_STAND = 0.75;
 /**
  * She steps from where she stood (BEYOND_CROWN) to just beyond his crown, slowly (the walk clip at 0.45): its first
- * step lands half a metre ahead (the ball of her foot 8 cm beyond his crown), the second brings her feet together
- * there, her toes clear of his hair; the sit-down then carries her 0.3 m on into the squat over his face (tools probe
+ * step lands half a metre ahead (the ball of her foot 9-11 cm beyond his crown), the second brings her feet together
+ * there, her toes clear of his hair; the sit-down then carries her 0.4 m on into the squat over his face (scratch probe
  * in game-runner/notes/W6.md D11: her feet and shins never in his head).
  */
 const STEP_AT = LIE + 1.45;
-const STRADDLE = -0.3;
+const STRADDLE = -0.36;
 const STEP_SPEED = 0.68;
 /** Two seconds on the view once she is down (the derived sit-down's clip ends SIT_DOWN after the key). */
 const HOLD = 2.0;

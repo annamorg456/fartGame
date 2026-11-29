@@ -161,7 +161,7 @@ function cameras(t: StageInput['t'], p: FloorPlace): ShotSet {
  * eyes are under her (his head tipped back, 9 cm toward his crown from `face`): the lens stands between her knees over
  * his chest, 0.35-0.6 m from her chest and face (from 0.3 m her top filled the frame).
  */
-export const POV_OFFSET = { along: 0.45, up: 0.14 };
+export const POV_OFFSET = { along: 0.55, up: 0.14 };
 
 /**
  * His eyes' aim (the session's and the lie-down cut scene's POV, off with Bare): from POV_OFFSET up at her head, her
@@ -171,8 +171,8 @@ export const POV_OFFSET = { along: 0.45, up: 0.14 };
  */
 export function hisEyesAim(p: FloorPlace): PovAim {
   const k = POV_OFFSET.along;
-  // 26 mm: at 20 mm her hands on her knees, beside the lens, filled the frame's edges.
-  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet], mm: 26 };
+  // 28 mm: at 20 mm her hands on her thighs, beside the lens, filled the frame's edges.
+  return { eyes: p.face, offset: [p.feet[0] * k, POV_OFFSET.up, p.feet[2] * k], bone: 'head', frame: [0, 0.25], up: [...p.feet], mm: 28 };
 }
 
 /** His eyes (POV, off with Bare): hisEyesAim. */
