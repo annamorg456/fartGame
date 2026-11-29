@@ -33,6 +33,16 @@ export const LIGHT = {
 export const SKIN_SATURATION = 1.45;
 export const SKIN_WARM = new Color(1.04, 0.95, 0.88);
 
+/**
+ * The hair strands' contrast (E3B): the studio's card texture over its mean runs from 0 to 3.7, which under the films'
+ * strand shading reads as depth; under the lean flat light it read as white and black patches (platinum most). The ratio
+ * is drawn in by this power: dark hair first, then light hair (the lighter the colour, the more its gaps read as stains).
+ */
+export const HAIR_CONTRAST: readonly [number, number] = [0.55, 0.22];
+/** Where a card is cut out: the hair; the brows and lashes (fine hairs: the same cut left them in pieces). */
+const HAIR_CUT = 0.45;
+const FINE_CUT = 0.2;
+
 const ROOM_VERTEX = /* glsl */ `
 attribute vec2 uv1;
 uniform mat3 uvTransform;
@@ -167,9 +177,12 @@ vec3 shIrradiance( vec3 n ) {
 void main() {
 	vec4 albedo = texture2D( map, vUv );
 	#ifdef USE_CARDS
-	if ( albedo.a < 0.5 ) discard;
-	// The hair baked white (his colour at run time): the texture over its mean (the studio's card tint, 0.214) x the tint.
-	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint * ( 1.0 / 0.214 ), vColor.a );
+	// vColor.a (game-pack chars): 1 hair and 0.66 brows, baked grey and tinted here (the texture over its mean, the
+	// studio's card tint 0.214, x the colour); 0.33 brows and 0 lashes with their colour baked in.
+	if ( albedo.a < ( vColor.a > 0.9 ? HAIR_CUT : FINE_CUT ) ) discard;
+	float pale = smoothstep( 0.15, 0.75, dot( tint, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+	vec3 strand = tint * pow( max( albedo.r, 0.002 ) / 0.214, mix( HAIR_CONTRAST.x, HAIR_CONTRAST.y, pale ) );
+	albedo.rgb = vColor.rgb * ( vColor.a > 0.5 ? strand : albedo.rgb );
 	#else
 	albedo.rgb *= tint;
 	#endif
@@ -197,7 +210,12 @@ export type CharKind = 'skin' | 'cards' | 'cloth';
 export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
-  if (kind === 'cards') defines.USE_CARDS = '';
+  if (kind === 'cards') {
+    defines.USE_CARDS = '';
+    defines.HAIR_CONTRAST = `vec2( ${HAIR_CONTRAST.map((v) => v.toFixed(3)).join(', ')} )`;
+    defines.HAIR_CUT = HAIR_CUT.toFixed(3);
+    defines.FINE_CUT = FINE_CUT.toFixed(3);
+  }
   const m = new ShaderMaterial({
     name: kind,
     defines,
@@ -215,8 +233,12 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
   return m;
 }
 
+/** The bodies' mask cells (the women's go to 1283: E3B, the cells past 1024 were never hidden and their skin came
+ * through the shorts and the tops). */
+const MASK_CELLS = 2048;
+
 /** A mask texture with these cells hidden (1024 cells a row, as the studio's body mask). */
-export function maskTexture(hidden: readonly number[], cells = 1024): DataTexture {
+export function maskTexture(hidden: readonly number[], cells = MASK_CELLS): DataTexture {
   const width = 1024;
   const height = Math.max(1, Math.ceil(cells / width));
   const data = new Uint8Array(width * height);

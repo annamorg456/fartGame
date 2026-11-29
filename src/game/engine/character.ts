@@ -17,7 +17,7 @@ export interface CharacterParts {
   hiddenCells: readonly number[];
   scale: number;
   lift: number;
-  /** His hair colour (the cards baked white). */
+  /** The hair's colour (the hair cards are baked as plain grey strands: E3B, the girls' too). */
   hairTint?: string;
   /** His underwear colour (the clothes baked white). */
   clothesTint?: string;
