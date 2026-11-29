@@ -154,6 +154,16 @@ try {
 
   await step('the session', async () => {
     await page.click('[data-testid="choice-yes"]');
+    if (LEAN) {
+      // W6: the lie-down cut scene first, where they are (the Sniff was at the stove: the kitchen floor): her line, he
+      // lies down, she steps over his head, his eyes as she sits, seated.
+      await waitFor('the lie-down cut scene', () => ['cutscene', 'session'].includes(window.passOut.state().phase), undefined, 60_000);
+      for (const [t, name] of [[1.0, 's13b-intro-line'], [3.9, 's13c-intro-lying'], [5.4, 's13d-intro-pov'], [7.6, 's13e-intro-seated']]) {
+        await waitFor(`the intro at ${t} s`, (x) => window.passOut.playback.get().time >= x || window.passOut.state().phase !== 'cutscene', t, 60_000);
+        if ((await state()).phase !== 'cutscene') break;
+        await snap(name);
+      }
+    }
     await waitFor('the session', () => window.passOut.state().phase === 'session', undefined, 60_000);
     await waitLoaded(page, { quietMs: 1500 });
     await snap('s14-session-start');
@@ -209,6 +219,40 @@ try {
     await waitLoaded(page, { quietMs: 2000 });
     await snap('s20-roam-after');
   });
+
+  // --- W6: going bare on the rug (the lean runtime): her question once his meter passes 40, "Take them off", POV refused
+  if (LEAN) {
+    await step('going bare on the rug', async () => {
+      await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, meter: 39.8, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 90 } } })));
+      await page.evaluate(() => window.passOut.sessionNow({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie'], room: 'living' }));
+      await waitFor('the rug session', () => window.passOut.state().phase === 'session', undefined, 120_000);
+      await waitFor('the bar', () => window.passOut.session().phase === 'aim', undefined, 60_000);
+      await snap('w01-rug-session');
+      await page.evaluate(() => window.passOut.input.press('Space'));
+      await waitFor('her question', () => window.passOut.session().phase === 'ask' && !!window.passOut.state().dialog, undefined, 60_000);
+      await sleep(1500);
+      await snap('w02-bare-question');
+      log('question:', await page.evaluate(() => {
+        const d = window.passOut.game.get().dialog;
+        window.passOut.game.set({ dialog: null });
+        d.onPick('off');
+        return `${d.text} -> ${d.choices.find((c) => c.id === 'off')?.label}`;
+      }));
+      await waitFor('the bar again', () => window.passOut.session().phase === 'aim', undefined, 60_000);
+      await page.evaluate(() => window.passOut.input.press('KeyV'));
+      await sleep(600);
+      const ui = await page.evaluate(() => window.passOut.session());
+      if (ui.pov || !ui.povOff) throw new Error(`POV was not off while she is bare (pov ${ui.pov}, povOff ${ui.povOff})`);
+      await snap('w03-bare-pov-refused');
+      await page.evaluate(() => window.passOut.input.press('Space'));
+      await sleep(3000);
+      await snap('w04-bare-beat');
+      await page.evaluate(() => window.passOut.endSessionNow());
+      await waitFor('free roam after the rug', () => window.passOut.state().phase === 'roam', undefined, 120_000);
+      await sleep(1500);
+      await snap('w05-roam-after');
+    });
+  }
 
   // --- Lane LB: more girls, more positions, the night (the studio runtime; the lean one has them from E2) ------------
   if (!LEAN) {

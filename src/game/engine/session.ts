@@ -4,6 +4,9 @@
 // session-<body>): between farts the stage's idle loop, each bar hit the beat of his answer (her fart, his sniff first,
 // his reaction by meter, the films' cuts), a run's follow-up a quick extra fart, the tap-out beat ending in the faint
 // (the freeze-frame with PASSED OUT, her smirk), then the result card. Floor face-sit, one girl (E1).
+// W6: between beats she may ask whether her underwear comes off (bareQuestion.ts; docs/GAME_FEEDBACK.md 7): the bar
+// waits in phase 'ask'; "Take them off" makes her Bare for the rest of the session (her Bare parts under a dip to black,
+// the set's Bare camera coverage, POV off and V refused).
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
 import type { FartGirlId, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { withSignature } from '../core/director/people.ts';
@@ -19,6 +22,7 @@ import { playSettings, trained } from '../world/playSettings.ts';
 import { type BarPhase, useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import type { ClipMeta } from './assets.ts';
+import { BareQuestion, goBare } from './bareQuestion.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
 
@@ -55,27 +59,38 @@ export class LeanSessionRun {
   private uiT = 0;
   private readonly auto = new AutoBar();
   private readonly girl: { id: FartGirlId; gas: number; used: number };
-  private readonly setupPart: ScenePart;
+  private setupPart: ScenePart;
+  /** Going bare (W6): the question's state and whether she is Bare now. */
+  private readonly bareQ: BareQuestion;
   private beatAt = -10;
   /** The beat that held the best fart so far (the card's replay plays it again). */
   private bestBeat: { part: ScenePart; kind: string } | null = null;
   onDone: ((result: SessionResult) => void) | null = null;
 
-  constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number) {
+  /** `canBare`: her Bare outfit and this set's Bare camera coverage are baked (she may ask to go bare). */
+  constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean } = {}) {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
     const id = req.girls[0] ?? 'sophie';
     this.girl = { id, gas: save.girls[id].gas, used: 0 };
+    this.bareQ = new BareQuestion(save.dress === 'bare', o.canBare ?? false, id);
     this.setupPart = this.part('setup');
   }
 
+  /** A part of the set (with Bare, the camera of the set's Bare coverage when it has its own). */
   private part(name: string): ScenePart {
     const s = this.set;
+    const bareCam = this.bareQ.bare && s.clips.has(`bare.${name}/camera`);
     return {
-      name, him: clipOf(s, `${name}/him`), her: clipOf(s, `${name}/her`), camera: clipOf(s, `${name}/camera`),
+      name, him: clipOf(s, `${name}/him`), her: clipOf(s, `${name}/her`), camera: clipOf(s, bareCam ? `bare.${name}/camera` : `${name}/camera`),
       pov: s.clips.get(`${name}/pov`) ?? null, meta: s.meta[`${name}/him`]!,
     };
+  }
+
+  /** She is Bare now (the dress level, or she took them off). */
+  get bare(): boolean {
+    return this.bareQ.bare;
   }
 
   get farts(): number {
@@ -102,7 +117,10 @@ export class LeanSessionRun {
     }
     this.phaseT += dt;
     this.clock += dt;
-    if (input.take('KeyV') && povAllowed(save.dress, 'session')) this.player.pov = !this.player.pov;
+    if (input.take('KeyV')) {
+      if (this.bareQ.bare || !povAllowed(save.dress, 'session')) game.toast('POV is off while she is bare (the film cameras only).', 2.5);
+      else this.player.pov = !this.player.pov;
+    }
     for (const p of [...this.pending]) {
       if (this.clock < p.reachAt) continue;
       this.pending.splice(this.pending.indexOf(p), 1);
@@ -110,7 +128,7 @@ export class LeanSessionRun {
     }
     if (this.faintPredicted && this.faintBeat && this.player.t >= (this.player.part?.meta.reachAt ?? 0)) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
-    else if (this.phase !== 'faint' && this.phase !== 'done') this.meter = tickMeter(this.meter, dt);
+    else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
     const bar = this.phase === 'aim' || this.phase === 'run' ? this.phase : null;
     const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || (!!bar && playSettings().autoBar
       && this.auto.press({ phase: bar, key: `${bar}:${this.run}:${this.rec.farts}`, aimT: this.aimT, period: this.period(), zones: zonesFor(this.girl.gas, bar === 'run') }));
@@ -133,7 +151,7 @@ export class LeanSessionRun {
         break;
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
-        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0) this.toAim();
+        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0) this.nextBar();
         break;
       case 'break':
         this.breakLeft -= dt;
@@ -163,6 +181,32 @@ export class LeanSessionRun {
     this.phaseT = 0;
     this.aimT = this.r() * 0.6;
     this.run = 1;
+  }
+
+  /** Between beats: her question when it is due (W6), else the next bar. */
+  private nextBar(): void {
+    const due = this.bareQ.due(this.meter.meter, this.rec.farts, this.faintPredicted);
+    if (!due) {
+      this.toAim();
+      return;
+    }
+    this.phase = 'ask';
+    this.phaseT = 0;
+    this.publish(true);
+    void this.bareQ.ask(due, this.rec.farts).then(async (choice) => {
+      if (choice === 'off') await goBare(() => this.wentBare());
+      if (this.phase === 'ask') this.toAim();
+    });
+  }
+
+  /** Under the dip to black: POV off, the Bare coverage's cameras from here (the part on air carries on). */
+  private wentBare(): void {
+    this.player.pov = false;
+    this.setupPart = this.part('setup');
+    const cur = this.player.part;
+    if (!cur) return;
+    const next = cur.name === 'setup' ? this.setupPart : this.part(cur.name);
+    this.player.play(next, { from: this.player.t, kind: this.player.kind, run: this.player.run });
   }
 
   private toPlaying(): void {
@@ -261,7 +305,7 @@ export class LeanSessionRun {
   replayBest(): Promise<void> {
     const best = this.bestBeat;
     if (!best) return Promise.resolve();
-    this.player.play(best.part, { from: 0.3, kind: best.kind });
+    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind });
     return new Promise((done) => window.setTimeout(done, 5600));
   }
 
@@ -295,6 +339,8 @@ export class LeanSessionRun {
       girl: g.id,
       girls: [{ id: g.id, gas: g.gas }],
       position: this.req.position,
+      pov: this.player.pov,
+      povOff: this.bareQ.bare,
       breakLeft: Math.max(0, this.breakLeft),
       mode: 'faint',
       rival: null,

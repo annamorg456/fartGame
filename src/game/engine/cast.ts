@@ -37,3 +37,12 @@ export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage
 export const himSets = (look: HisLook): { roam: string; cut: string; session: string } => ({
   roam: `roam-him-${look.body}`, cut: `cut-${look.body}`, session: `session-${look.body}`,
 });
+
+/**
+ * The floor face-sit's set where it happens (W6: game-pack anims bakes one entry per place): the living room rug's
+ * `session-<body>` (as E1 shipped it), the kitchen floor's `session-kitchen-<body>`.
+ */
+export const sessionSet = (look: HisLook, place: string): string => (place === 'kitchen' ? `session-kitchen-${look.body}` : `session-${look.body}`);
+
+/** Whether her Bare outfit is baked (going bare in a session needs it: W6, docs/GAME_FEEDBACK.md 7). */
+export const bareBaked = (pack: GamePack): boolean => !!(pack.chars?.sophie as GirlPack | undefined)?.clothes.bare;
