@@ -223,8 +223,8 @@ export class LeanRoam {
 
   private maybeFart(minutes: number): void {
     const save = game.get().save;
-    // Upstairs he would neither see nor smell it: she keeps her gas for later.
-    if (!save || this.level !== 0 || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
+    // Upstairs (or on the stairs) he would neither see nor smell it: she keeps her gas for later.
+    if (!save || this.level !== 0 || this.stairs.busy || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
     if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
     // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
     if (this.sophie.seated) {
@@ -245,7 +245,8 @@ export class LeanRoam {
   /** Sophie farts now: the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
   fart(zone: HitZone = 'normal'): void {
     const save = game.get().save;
-    if (!save || this.level !== 0) return;
+    // Upstairs, or on the stairs (the fade): nothing he could see or smell.
+    if (!save || this.level !== 0 || this.stairs.busy) return;
     this.lastFartTime = save.time;
     const kind = kindFor(zone, save.girls.sophie.flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;

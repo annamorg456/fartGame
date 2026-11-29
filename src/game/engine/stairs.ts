@@ -27,10 +27,14 @@ export class StairsTransit {
     this.busy = true;
     try {
       await fade(this.view(), 1, STAIR_FADE_MS);
-      await arrive(end.to);
-      // A frame or two drawn behind the black (the new floor's first frame), then back in.
-      await new Promise((r) => window.setTimeout(r, 60));
-      await fade(this.view(), 0, STAIR_FADE_MS);
+      try {
+        await arrive(end.to);
+        // A frame or two drawn behind the black (the new floor's first frame), then back in.
+        await new Promise((r) => window.setTimeout(r, 60));
+      } finally {
+        // Back in whatever happened (a floor that failed to load leaves him where he was, never in the black).
+        await fade(this.view(), 0, STAIR_FADE_MS);
+      }
     } finally {
       this.busy = false;
     }

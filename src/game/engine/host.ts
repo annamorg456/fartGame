@@ -30,7 +30,9 @@ export const leanHost: SceneHost = {
   },
   busy(): boolean {
     const g = game.get();
-    return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow();
+    // W1: the stairs' fade too (a scene started behind it would be put on the other floor when he arrives).
+    return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow()
+      || !!roamNow()?.stairs.busy;
   },
   roamFart(): void {
     roamNow()?.fart('strong');
