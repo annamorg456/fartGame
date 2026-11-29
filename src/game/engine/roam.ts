@@ -70,6 +70,10 @@ export class LeanRoam {
   /** F on the Sniff prompt (the cut scene, set by the app). */
   onSniff: (() => void) | null = null;
   active = false;
+  /** No random farts (the tutorial stages hers: engine/tutorial.ts). */
+  calm = false;
+  /** The Sniff prompt stays up until he sniffs (the tutorial waits for F). */
+  holdSniff = false;
 
   constructor(private readonly w: LeanWorld, readonly him: LeanCharacter, private readonly himSet: ClipSet, save: SaveState) {
     this.player = new Player(HIM_START.at[0], HIM_START.at[2], rad(HIM_START.yaw));
@@ -198,7 +202,7 @@ export class LeanRoam {
       this.maybeFart(minutes);
     }
     const prompt = game.get().prompt;
-    if (prompt?.kind === 'sniff') {
+    if (prompt?.kind === 'sniff' && !this.holdSniff) {
       this.sniffLeft -= dt;
       if (this.sniffLeft <= 0) game.set({ prompt: null });
     }
@@ -208,7 +212,7 @@ export class LeanRoam {
 
   private maybeFart(minutes: number): void {
     const save = game.get().save;
-    if (!save || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
+    if (!save || this.calm || game.get().prompt?.kind === 'sniff' || this.sophie.mode !== 'doing') return;
     if (!rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) return;
     // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
     if (this.sophie.seated) {

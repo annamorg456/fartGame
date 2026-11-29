@@ -1,0 +1,213 @@
+/* The tutorial's coach (ui/TutorialCoach.tsx): the card with big key caps, the highlight ring and arrows, Skip, the
+   cards. The game's own look (hud.css): dark panels, cream borders, the yellow accent. */
+.tut-coach {
+  position: fixed;
+  z-index: 24;
+  width: clamp(260px, 25vw, 380px);
+  box-sizing: border-box;
+  background: rgba(10, 10, 14, 0.9);
+  border: 3px solid #f7d36b;
+  border-radius: 14px;
+  padding: 12px 16px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: #f4f1ea;
+  text-shadow: none;
+  transition: left 0.25s ease, top 0.25s ease;
+  pointer-events: auto;
+}
+
+.tut-step {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f7d36b;
+}
+
+.tut-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 8px;
+}
+
+.tut-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 3px solid #f4f1ea;
+  border-bottom-width: 6px;
+  border-radius: 10px;
+  background: rgba(244, 241, 234, 0.08);
+  color: #f4f1ea;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tut-key--small {
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
+  margin-left: 6px;
+  border-width: 2px;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  font-size: 13px;
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.tut-join {
+  font-size: 15px;
+  font-weight: 700;
+  color: #c9c3b6;
+}
+
+.tut-text {
+  font-size: 18px;
+  line-height: 1.38;
+}
+
+.tut-progress {
+  height: 8px;
+  margin-top: 10px;
+  border: 2px solid #f4f1ea;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.tut-progress > div {
+  height: 100%;
+  background: #f7d36b;
+  transition: width 0.15s linear;
+}
+
+.tut-next {
+  margin-top: 12px;
+  font-size: 16px;
+  padding: 8px 16px;
+}
+
+.tut-skip {
+  position: fixed;
+  left: 20px;
+  top: 100px;
+  z-index: 26;
+  appearance: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #f4f1ea;
+  background: rgba(10, 10, 14, 0.78);
+  border: 2px solid rgba(244, 241, 234, 0.7);
+  border-radius: 10px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.tut-skip:hover { border-color: #f7d36b; color: #f7d36b; }
+
+/* The highlight on a part of the screen. */
+.tut-ring {
+  position: fixed;
+  z-index: 24;
+  box-sizing: border-box;
+  border: 3px solid #f7d36b;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px rgba(10, 10, 14, 0.55), 0 0 18px rgba(247, 211, 107, 0.65);
+  animation: tut-ring 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes tut-ring {
+  from { box-shadow: 0 0 0 3px rgba(10, 10, 14, 0.55), 0 0 8px rgba(247, 211, 107, 0.35); }
+  to { box-shadow: 0 0 0 3px rgba(10, 10, 14, 0.55), 0 0 22px rgba(247, 211, 107, 0.85); }
+}
+
+/* Arrows: a triangle whose tip sits on its container's origin. */
+.tut-pointer, .tut-world, .tut-edge {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 24;
+  pointer-events: none;
+}
+
+.tut-world, .tut-edge { z-index: 23; }
+
+.tut-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.tut-arrow--down { left: -16px; top: -28px; border-width: 28px 16px 0 16px; border-color: #f7d36b transparent transparent transparent; }
+.tut-arrow--up { left: -16px; top: 0; border-width: 0 16px 28px 16px; border-color: transparent transparent #f7d36b transparent; }
+.tut-arrow--right { left: -28px; top: -16px; border-width: 16px 0 16px 28px; border-color: transparent transparent transparent #f7d36b; }
+.tut-arrow--left { left: 0; top: -16px; border-width: 16px 28px 16px 0; border-color: transparent #f7d36b transparent transparent; }
+
+.tut-arrow--bounce.tut-arrow--down, .tut-arrow--bounce.tut-arrow--up { animation: tut-bounce-y 0.6s ease-in-out infinite alternate; }
+.tut-arrow--bounce.tut-arrow--left, .tut-arrow--bounce.tut-arrow--right { animation: tut-bounce-x 0.6s ease-in-out infinite alternate; }
+.tut-arrow--bounce.tut-arrow--down { --tut-dir: -1; }
+.tut-arrow--bounce.tut-arrow--up { --tut-dir: 1; }
+.tut-arrow--bounce.tut-arrow--right { --tut-dir: -1; }
+.tut-arrow--bounce.tut-arrow--left { --tut-dir: 1; }
+
+@keyframes tut-bounce-y {
+  from { transform: translateY(calc(var(--tut-dir, -1) * 8px)); }
+  to { transform: translateY(0); }
+}
+
+@keyframes tut-bounce-x {
+  from { transform: translateX(calc(var(--tut-dir, -1) * 8px)); }
+  to { transform: translateX(0); }
+}
+
+.tut-world-label {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #1b1405;
+  background: #f7d36b;
+  border: 2px solid #1b1405;
+  border-radius: 8px;
+  padding: 2px 10px;
+  text-shadow: none;
+}
+
+.tut-edge-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.tut-edge .tut-world-label {
+  bottom: auto;
+  top: 22px;
+}
+
+/* The cards over the title and at the end. */
+.tut-screen { z-index: 29; }
+.tut-card { width: min(560px, 90vw); }
+.tut-card .la-sub { margin: 0; font-size: 17px; }
+.tut-warn { margin: 0; font-size: 15px; font-weight: 700; color: #f7d36b; }

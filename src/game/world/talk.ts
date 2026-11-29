@@ -146,3 +146,9 @@ export function talkTo(id: GirlId): void {
     else close(id, answer);
   });
 }
+
+/** A new world (the tutorial's end, engine/tutorial.ts): no mood-lift cooldown and no line memory carried over. */
+export function forgetTalks(): void {
+  lastLift.clear();
+  for (const key of Object.keys(lineMemory)) delete lineMemory[key];
+}

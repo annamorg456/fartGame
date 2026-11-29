@@ -14,14 +14,19 @@ import { Hud } from '../ui/Hud.tsx';
 import { ResultCard } from '../ui/ResultCard.tsx';
 import { SessionHud } from '../ui/SessionHud.tsx';
 import { Title } from '../ui/Title.tsx';
-import { closeFreePlay, openFreePlay, useFreePlayUi } from '../world/freePlayUi.ts';
+import { LeanPause } from '../ui/menus/LeanPause.tsx';
+import { TutorialAsk } from '../ui/TutorialCards.tsx';
+import { TutorialCoach } from '../ui/TutorialCoach.tsx';
+import { closeFreePlay, leaveToTitle, openFreePlay, useFreePlayUi } from '../world/freePlayUi.ts';
 import { requestPointerLock } from '../world/input.ts';
-import { writeSlot } from '../world/saveSlot.ts';
+import { loadSlot, writeSlot } from '../world/saveSlot.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game, useGame } from '../world/store.ts';
+import { asksTutorial, tutorialActions, useTutorialUi } from '../world/tutorialUi.ts';
 import { loadStats } from './assets.ts';
-import { endSession, enterRoam, startCreator, updateCreator } from './flow.ts';
+import { endSession, enterRoam, leaveRoam, startCreator, updateCreator } from './flow.ts';
 import { startFreePlay } from './freePlay.ts';
+import { startTutorial } from './tutorial.ts';
 import { createWorld } from './world.ts';
 
 const INITIAL: CreatorResult = { him: DEFAULT_LOOK, tolerance: 'average', dress: 'dressed' };
@@ -29,6 +34,36 @@ const INITIAL: CreatorResult = { him: DEFAULT_LOOK, tolerance: 'average', dress:
 function takeFood(food: FoodId): void {
   game.set({ carrying: food, fridgeOpen: false });
   game.toast(`You took the ${FOODS[food].name.toLowerCase()}. Bring it to one of the girls (E).`);
+}
+
+/** The creator, for a new game or for the tutorial first (its Start says so). */
+function openCreator(forTutorial: boolean): void {
+  useTutorialUi.setState({ asking: false, forTutorial });
+  void startCreator(INITIAL);
+}
+
+/** New game: with no saved game it asks "Play the tutorial first?" (docs/work/W2-tutorial.md); else the creator. */
+function newGame(): void {
+  void loadSlot().then((saved) => {
+    if (!saved && asksTutorial()) useTutorialUi.setState({ asking: true });
+    else openCreator(false);
+  });
+}
+
+/** The Esc menu's last button: the tutorial's Skip card, free play's way out, or save and back to the title. */
+function quitFromMenu(): void {
+  const g = game.get();
+  if (g.tutorial) {
+    tutorialActions.skip();
+    return;
+  }
+  if (g.freePlay) {
+    leaveToTitle();
+    return;
+  }
+  if (g.save) void writeSlot(g.save);
+  leaveRoam();
+  game.set({ phase: 'title', save: null, prompt: null, dialog: null, carrying: null, fridgeOpen: false, paused: false, fast: false });
 }
 
 /** The loading screen (the house, the cast, the programs' warm-up): files fetched and bytes. */
@@ -56,6 +91,8 @@ export function LeanApp() {
   const dialog = useGame((s) => s.dialog);
   const result = useSessionUi((s) => s.result);
   const picking = useFreePlayUi((s) => s.open);
+  const asking = useTutorialUi((s) => s.asking);
+  const forTutorial = useTutorialUi((s) => s.forTutorial);
 
   // The free play picker over free roam holds the world (and frees the mouse) until it closes.
   useEffect(() => {
@@ -82,6 +119,11 @@ export function LeanApp() {
   }, []);
 
   const start = useCallback((r: CreatorResult) => {
+    // The tutorial first (its world is thrown away; this game starts fresh at its end), or the game now.
+    if (useTutorialUi.getState().forTutorial) {
+      void startTutorial(r);
+      return;
+    }
     const save = newSave({ ...r, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
     void writeSlot(save).then(() => enterRoam(save));
   }, []);
@@ -91,14 +133,23 @@ export function LeanApp() {
       <div className="game-viewport lean-viewport" ref={host} data-testid="game-viewport" />
       <LeanLoading />
       {phase === 'boot' && <div className="game-screen game-boot">Loading…</div>}
-      {phase === 'title' && !picking && <Title onNew={() => void startCreator(INITIAL)} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} />}
-      {phase === 'creator' && <Creator initial={INITIAL} onChange={updateCreator} onStart={start} onBack={() => game.set({ phase: 'title' })} />}
+      {phase === 'title' && !picking && <Title onNew={newGame} onContinue={(s) => void enterRoam(s)} onFreePlay={openFreePlay} onTutorial={() => openCreator(true)} />}
+      {phase === 'title' && asking && <TutorialAsk onAnswer={(yes) => openCreator(yes)} onCancel={() => useTutorialUi.setState({ asking: false })} />}
+      {phase === 'creator' && (
+        <Creator initial={INITIAL} onChange={updateCreator} onStart={start} startLabel={forTutorial ? 'Start the tutorial' : 'Start'}
+          onBack={() => {
+            useTutorialUi.setState({ forTutorial: false });
+            game.set({ phase: 'title' });
+          }} />
+      )}
       {phase === 'roam' && <Hud />}
       {phase === 'roam' && <FridgeMenu onTake={takeFood} />}
       {(phase === 'session' || phase === 'result') && <SessionHud />}
       {phase === 'result' && result && <ResultCard result={result} onContinue={endSession} />}
       {dialog && <DialogBox />}
       {picking && (phase === 'title' || phase === 'roam') && <FreePlay onStart={(c) => void startFreePlay(c)} onBack={closeFreePlay} />}
+      <TutorialCoach />
+      <LeanPause onQuit={quitFromMenu} />
       <GameSound />
       {error && <div className="game-error" role="alert">{error}</div>}
     </div>

@@ -17,8 +17,8 @@ export async function loadSlot(): Promise<SaveState | null> {
 }
 
 export async function writeSlot(save: SaveState): Promise<boolean> {
-  // Free play saves nothing (the real save stays as it was).
-  if (game.get().freePlay) return true;
+  // Free play and the tutorial save nothing (the real save stays as it was).
+  if (!game.saves()) return true;
   try {
     return await idbSet(KEY, save);
   } catch {

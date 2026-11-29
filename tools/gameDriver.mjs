@@ -73,11 +73,21 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     const params = [engine === 'lean' ? 'engine=lean' : '', query].filter(Boolean).join('&');
     await page.goto(`http://localhost:${port}/game.html${params ? `?${params}` : ''}`, { timeout: 300_000 });
     await page.waitForFunction(() => !!window.passOut, undefined, { timeout: 600_000 });
+    await enterAgeGate(page);
     return { page, browser, vite, close, errors };
   } catch (error) {
     await close();
     throw error;
   }
+}
+
+/**
+ * A fresh browser profile shows the 18+ gate over the page (src/game/ageGate.ts, remembered in the profile): enter, as a
+ * player would, so the scripts' clicks reach the game. Call again after a reload on a profile that never entered.
+ */
+export async function enterAgeGate(page) {
+  const gate = await page.$('text=I am 18 or older, enter');
+  if (gate) await gate.click();
 }
 
 /** Waits until no loading screen has been up for `quietMs` (the scene is ready and the late rooms streamed in). */
