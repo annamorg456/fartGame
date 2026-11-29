@@ -36,6 +36,8 @@ export const girlBaked = (pack: GamePack, id: GirlId): boolean => !!pack.chars?.
 export const roamSetOf = (id: GirlId): string => `roam-${id}`;
 
 const FACES = 4;
+/** Light skin: his reads tanned at the women's saturation. */
+const HIS_SKIN_SATURATION = 1.12;
 
 export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
   const h = pack.chars?.him as HimPack | undefined;
@@ -49,7 +51,7 @@ export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage
   const clothes = h.clothes[`${look.body}_${outfit}`] ?? h.clothes[`normal_${outfit}`] ?? h.clothes.normal_dressed!;
   return {
     skin: v.skin, eyes: v.eyes, cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: v.scale, lift: v.lift,
-    hairTint: look.hairColor, clothesTint: clothes.tinted ? look.underwearColor : undefined,
+    hairTint: look.hairColor, skinSat: HIS_SKIN_SATURATION, clothesTint: clothes.tinted ? look.underwearColor : undefined,
   };
 }
 

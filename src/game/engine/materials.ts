@@ -215,7 +215,7 @@ void main() {
 export type CharKind = 'skin' | 'cards' | 'cloth';
 
 /** A character part's material (skin, cards or cloth); every character shares the three programs. */
-export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number } = {}): ShaderMaterial {
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; skinSat?: number } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
   if (kind === 'cards') {
@@ -232,7 +232,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
       pull: { value: opts.pull ?? 0 },
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
-      skinSat: { value: SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
+      skinSat: { value: opts.skinSat ?? SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,

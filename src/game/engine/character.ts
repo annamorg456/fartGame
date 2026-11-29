@@ -19,6 +19,8 @@ export interface CharacterParts {
   lift: number;
   /** The hair's colour (the hair cards are baked as plain grey strands: E3B, the girls' too). */
   hairTint?: string;
+  /** The skin's saturation (the men's baked skin is warmer than the women's: materials.ts SKIN_SATURATION read tanned). */
+  skinSat?: number;
   /** His underwear colour (the clothes baked white). */
   clothesTint?: string;
 }
@@ -126,7 +128,7 @@ export class LeanCharacter {
       scene.traverse((o) => {
         const src = o as SkinnedMesh;
         if (!src.isSkinnedMesh) return;
-        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0 }));
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, skinSat: parts.skinSat }));
         mesh.name = kind;
         mesh.frustumCulled = false;
         if (src.morphTargetDictionary) {
