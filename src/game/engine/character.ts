@@ -48,8 +48,8 @@ function blob(): CanvasTexture {
   return blobTexture;
 }
 
-/** How far the clothes' depth comes toward the lens (m), over the skin under them. */
-const CLOTHES_PULL = 0.008;
+/** How far a part's depth comes toward the lens (m): the clothes over the skin under them, the hair over the clothes. */
+const PULL: Record<string, number> = { clothes: 0.006, cards: 0.009 };
 
 const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
 const tmp = new Vector3();
@@ -126,7 +126,7 @@ export class LeanCharacter {
       scene.traverse((o) => {
         const src = o as SkinnedMesh;
         if (!src.isSkinnedMesh) return;
-        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: kind === 'clothes' ? CLOTHES_PULL : 0 }));
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0 }));
         mesh.name = kind;
         mesh.frustumCulled = false;
         if (src.morphTargetDictionary) {

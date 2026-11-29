@@ -17,7 +17,7 @@ import type { RoomId } from '../core/contracts.ts';
 import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, THROUGH_STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { type BackdropSide, closeBackdropRing, mirrorWrap } from './backdropRing.ts';
-import { roomMaterial, WHITE } from './materials.ts';
+import { roomMaterial, type RoomUniforms, WHITE } from './materials.ts';
 import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
@@ -235,6 +235,47 @@ export class LeanHouse {
     closeBackdropRing(planes);
     this.group.add(gltf.scene);
     return gltf.scene;
+  }
+
+  /**
+   * Another light on the rooms loaded (Settings, Lighting, at New game or Continue): their lightmaps, probes and the
+   * window views' colour; the storeys loaded later take it too.
+   */
+  async setPeriod(period: HousePeriod): Promise<void> {
+    const house = this.pack;
+    const baked = BAKED[period];
+    const lit = baked ? house?.periods?.[baked]?.rooms ?? null : null;
+    const now = lit ? period : 'day';
+    if (!house || now === this.period) return;
+    this.lit = lit;
+    this.period = now;
+    await Promise.all([...this.rooms.values()].map(async (r) => {
+      const dayRoom = house.rooms[r.id];
+      if (!dayRoom) return;
+      const room = { ...dayRoom, ...lit?.[r.id] };
+      const lm = room.lightmap ? await loadKtx2(room.lightmap) : WHITE;
+      for (const m of r.meshes) {
+        const u = (m.material as unknown as { uniforms: RoomUniforms }).uniforms;
+        u.lightMap.value = lm;
+        u.lightScale.value = room.lightScale ?? 1;
+      }
+      r.lightScale = room.lightScale ?? 1;
+      r.lightMean = room.lightMean ?? 0.2;
+      r.sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
+    }));
+    const living = this.rooms.get('living');
+    for (const m of this.movable.values()) {
+      m.object.traverse((o) => {
+        const u = ((o as Mesh).material as unknown as { uniforms?: RoomUniforms } | undefined)?.uniforms;
+        if (u?.lightScale) u.lightScale.value = (living?.lightMean ?? 0.2) * 1.4;
+      });
+    }
+    for (const b of this.backdrops.values()) {
+      b.traverse((o) => {
+        const mat = (o as Mesh).material as MeshBasicMaterial | undefined;
+        if (mat?.isMeshBasicMaterial) mat.color.set(OUTSIDE[this.period][mat.map ? 'view' : 'sky']);
+      });
+    }
   }
 
   /** The walking grid of a storey (the ground floor's when it has none). */

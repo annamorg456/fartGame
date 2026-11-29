@@ -107,7 +107,7 @@ export function cameras(t: StageInput['t'], i: number): ShotSet {
     // A longer lens than the film's 28 mm: the other girl, facing this way across the table, stays out of the frame.
     face: cam('His face', [sx - d * 0.6, 0.66, Z + 0.75], [sx, 0.3, Z], 45),
     front: cam('Her, from the side', [sx - d * 0.1, 1.0, 4.35], [sx + d * 0.15, 0.62, Z], 28),
-    herFace: cam('Her face', [sx + d * 0.9, 0.72, Z + 0.5], [sx + d * 0.12, 0.84, Z], 45),
+    herFace: cam('Her face', [sx + d * 0.9, 0.72, Z + 0.5], [sx + d * 0.2, 0.92, Z], 45),
     feet: cam('His legs', [sx - d * 1.85, 0.6, 4.15], [sx - d * 0.85, 0.2, Z], 40),
   };
 }

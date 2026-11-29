@@ -17,6 +17,7 @@ import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
+import { playSettings } from '../world/playSettings.ts';
 import { writeSlot } from '../world/saveSlot.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
@@ -162,6 +163,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
   game.set({ phase: 'loading', save, prompt: null, dialog: null, carrying: null, fridgeOpen: false });
   try {
     await w.loadHouse();
+    // The light picked in the settings (the house loads behind the title, before a change there).
+    await w.house!.setPeriod(playSettings().lighting);
     const [him, himSet] = await Promise.all([ensureHim(save.him, save.dress, 'roam'), clipSet(himSets(save.him).roam)]);
     // Sophie in the roam dress (E1: Dressed is baked; another level falls back to it).
     const pack = await loadPack();

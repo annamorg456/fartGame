@@ -129,7 +129,7 @@ function faceSitCameras(t: StageInput['t']): ShotSet {
     profileTight: cam('His side profile, tight', [-1.0, 1.1, 1.85], [-1.0, 0.93, 2.57], 45),
     face: cam('His face, from behind her', [-1.38, 1.55, 2.95], [-1.0, 0.85, 2.57], 30),
     front: cam('Her, from the side', [-0.82, 1.42, 4.05], [-0.85, 1.3, 2.57], 30),
-    herFace: cam('Her face', [0.25, 1.58, 2.7], [-0.68, 1.67, 2.57], 60),
+    herFace: cam('Her face', [0.25, 1.58, 2.7], [-0.68, 1.64, 2.57], 58),
     feet: cam('His legs', [-0.6, 0.95, 4.25], [0.2, 0.6, 2.57], 32),
     twoShot: cam('Side on', [-0.35, 1.32, 4.75], [-0.55, 1.02, 2.6], 26),
     overShoulder: cam('Over her shoulder', [-1.32, 1.62, 2.72], [-0.55, 0.7, 2.57], 26),
