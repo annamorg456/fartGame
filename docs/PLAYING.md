@@ -52,7 +52,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    sister, just moved in) live there; from chapter 2 Kiki, Elena and Maya drop by. Each girl lives her day (cooking,
    TV, the desk, reading, stretching, the mirror, laundry, a phone call, the window, bed...). When one with gas lets
    one go, the **Sniff** prompt shows: press F and a cut scene plays (he goes over, sniffs first, reacts, she smirks).
-   After a sniff she may ask "want more?". **Upstairs** (the lean runtime, `game.html?engine=lean`): the stairs are in the entrance hall,
+   After a sniff she may ask "want more?". **Upstairs**: the stairs are in the entrance hall,
    by the front door. Face the first steps and press E ("Go upstairs"): the view fades and he is on the landing; at
    the top of the stairs, E ("Go downstairs") takes him back. Up there: the landing, a hall, Chiara's room (she
    sleeps there), a second bathroom and the guest room for sleepovers. The girls' day is downstairs: upstairs you

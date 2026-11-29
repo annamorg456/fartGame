@@ -100,7 +100,7 @@ export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity
   const mid: Vec3 = [(herAt[0] + approach[0]) / 2, 0, (herAt[2] + approach[2]) / 2];
   const shots: Record<Move['on'], CameraEntity> = {
     opening: cam(`Sniff · ${s.sniff} · the two of them`, up(add(add(mid, right, 2.2), back, 0.9), 1.55), up(add(mid, back, 0.4), 0.95), 24),
-    hips: cam(`Sniff · ${s.sniff} · her hips`, up(add(add(herAt, right, 1.55), back, 0.85), 1.0), up(add(herAt, back, 0.2), 0.78), 28),
+    hips: cam(`Sniff · ${s.sniff} · her hips`, up(add(add(herAt, right, 1.55), back, 0.85), 1.22), up(add(herAt, back, 0.2), 0.74), 28),
     face: cam(`Sniff · ${s.sniff} · his face`, up(add(add(faceAt, right, 1.3), back, 0.45), FACE_Y + 0.12), up(add(faceAt, back, 0.1), FACE_Y), 30),
     look: cam(`Sniff · ${s.sniff} · she looks back`, up(add(add(herAt, back, 1.5), right, 1.1), 1.5), up(add(herAt, right, 0.05), 1.3), 32),
     wide: cam(`Sniff · ${s.sniff} · after`, up(add(add(mid, right, 2.5), back, 1.4), 1.6), up(mid, 1.0), 22),

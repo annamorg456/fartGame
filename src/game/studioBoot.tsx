@@ -1,4 +1,4 @@
-// The game on the studio runtime (game.html, the default until the lean runtime takes over in E2; main.tsx picks it).
+// The game on the old studio runtime (game.html?engine=studio, opt-in since 2026-11-29; main.tsx picks it).
 // Boot order: the asset list, the live audio that follows the timeline, the preset lights of loaded documents, input,
 // the runtime bridge for the shared screens, then React. This page shares the studio's engine (the document runtime and
 // the viewport's views), not its UI.

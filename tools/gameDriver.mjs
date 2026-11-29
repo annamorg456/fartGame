@@ -77,8 +77,8 @@ export async function startGame({ port = Number(process.env.GAME_PORT) || 5190, 
     page.on('console', (m) => {
       if (log && (m.type() === 'error' || m.type() === 'warning')) console.log(`console ${m.type()}: ${m.text().slice(0, 300)}`);
     });
-    // E1: the lean runtime with engine 'lean' (game.html?engine=lean); the studio runtime by default.
-    const params = [engine === 'lean' ? 'engine=lean' : '', query].filter(Boolean).join('&');
+    // The lean runtime is game.html's default; the studio runtime is opt-in (game.html?engine=studio).
+    const params = [engine === 'studio' ? 'engine=studio' : 'engine=lean', query].filter(Boolean).join('&');
     await page.goto(`http://localhost:${port}/game.html${params ? `?${params}` : ''}`, { timeout: 300_000 });
     await page.waitForFunction(() => !!window.passOut, undefined, { timeout: 600_000 });
     await enterAgeGate(page);
