@@ -90,7 +90,7 @@ export const FLOOR_PLACES: Readonly<Record<FloorPlaceId, FloorPlace>> = {
     },
     introLenses: {
       wide: { eye: [-0.95, 1.75, 1.55], target: [0.0, 0.7, 0] },
-      sitting: { eye: [-0.15, 0.6, 1.35] },
+      sitting: { eye: [0.0, 0.55, 1.1] },
     },
     after: { x: -6.3, z: -1.3, yaw: 180 }, afterActivity: 'cook',
   },
