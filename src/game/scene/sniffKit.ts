@@ -33,6 +33,12 @@ export interface SniffInput {
    * point, facing the seat (her back to the room), instead of the seated one.
    */
   stoodUp?: boolean;
+  /**
+   * Standing, a step to her right (m, negative: her left) from the stand point: the couch's stand point has the coffee
+   * table 0.3 m behind it (the user: "i get noclipped inside the table, and then i'm unable to move"); past the table's end
+   * the floor behind her is open for his walk in, his kneel and his end spot.
+   */
+  aside?: number;
   /** The other girls in the house, standing by in their spots (static), unless they are where he goes. */
   others?: ReadonlyArray<{ id: GirlId; spot: ActivitySpot }>;
 }

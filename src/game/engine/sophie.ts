@@ -14,7 +14,9 @@ import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 
 /** The activities with a baked loop (E1) and the clip of each. */
-export const STAGED: ReadonlyArray<ActivityId> = ['cook', 'fridge', 'tv', 'phone'];
+// Not the fridge (the user: "when sophia checks the fridge, the fridge doesnt open so she noclips inside, either make her
+// NOT check the fridge, or make an actual fridge opening animation"): its door is part of the baked kitchen.
+export const STAGED: ReadonlyArray<ActivityId> = ['cook', 'tv', 'phone'];
 /** Her walk loop at 0.85 speed (indoors, calm). */
 const WALK_RATE = 0.85;
 

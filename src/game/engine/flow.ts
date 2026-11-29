@@ -182,6 +182,12 @@ function resumeRoam(at: { x: number; z: number; yaw: number }, activity?: 'tv' |
   w.him!.clearFaces();
   if (activity) roam.sophie.place(activity, save.time, 40);
   else roam.sophie.place(roam.sophie.activity, save.time, Math.max(5, roam.sophie.until - save.time));
+  // A cut scene's end spot inside furniture left him stuck (the user, at the couch): the nearest walkable floor.
+  const nav = w.house!.nav;
+  if (nav && !nav.walkable(at.x, at.z)) {
+    const free = nav.nearestWalkable(at.x, at.z, 2);
+    if (free) at = { ...at, x: free.x, z: free.z };
+  }
   roam.resume(at);
   roam.active = true;
   setHook((dt) => roam?.frame(dt));
