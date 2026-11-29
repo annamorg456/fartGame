@@ -68,6 +68,17 @@ export async function freePlaySteps(h, only = null) {
     await page.evaluate(() => window.passOutLogic.closeScreen());
     await waitFor(`${id}: the screen closed`, () => !document.querySelector('[data-testid="request-screen"]'), undefined, 20_000);
   };
+  /** Nobody is drawn who should not be: no leftover of the scenario before (a name twice), never the sister in a session. */
+  const checkShown = async (id, session) => {
+    const shown = await page.evaluate(() => window.passOut.shown());
+    if (new Set(shown).size !== shown.length) throw new Error(`${id}: somebody is in the scene twice: ${shown.join(', ')}`);
+    if (session && shown.includes('chiara')) throw new Error(`${id}: the sister is in a session (${shown.join(', ')})`);
+    if (!session) {
+      const here = (await page.evaluate(() => window.passOut.state())).girls.map((g) => g.id);
+      const extra = shown.filter((n) => n !== 'him' && !here.includes(n));
+      if (extra.length) throw new Error(`${id}: in the scene but not in the house: ${extra.join(', ')}`);
+    }
+  };
   const inRoam = (id) => waitFor(`${id}: free roam`, () => window.passOut.state().phase === 'roam' && !window.passOut.game.get().paused, undefined, 60_000);
 
   const moment = async (id, until) => {
@@ -115,6 +126,7 @@ export async function freePlaySteps(h, only = null) {
         const s = await page.evaluate(() => window.passOut.session());
         if (s.position !== want.position) throw new Error(`${id}: played ${s.position}, not ${want.position}`);
         if (want.girls && s.girls.length !== want.girls) throw new Error(`${id}: ${s.girls.length} girls, not ${want.girls}`);
+        await checkShown(id, true);
         await snap(`p-${id}-start`);
         await pressOnce(id);
         await sleep(2400);
@@ -126,6 +138,7 @@ export async function freePlaySteps(h, only = null) {
       if (want.screen) await closeScreen(id, want.screen);
       else if (want.until) await moment(id, want.until);
       await inRoam(id);
+      await checkShown(id, false);
       if (errors.length > before) throw new Error(`${id}: ${errors.slice(before).join(' | ').slice(0, 300)}`);
     });
   }

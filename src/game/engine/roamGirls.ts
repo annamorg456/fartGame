@@ -72,6 +72,9 @@ export function giveFood(food: FoodId, id: GirlId, eat: (id: GirlId) => void): v
 export class RoamGirls {
   readonly household: LeanHousehold;
   private readonly lastFart = new Map<FartGirlId, number>();
+  /** Everyone this free roam put in the scene, and whether it is over (`dispose`). */
+  private readonly cast: LeanCharacter[] = [];
+  private over = false;
   private readonly r: Rand;
 
   constructor(private readonly w: LeanWorld, side: RoamSide, seed: number) {
@@ -91,11 +94,26 @@ export class RoamGirls {
     const dress = game.get().save?.dress ?? 'dressed';
     const [c, set] = await Promise.all([LeanCharacter.load(id, girlParts(pack, id, dress, 'roam')), clipSet(roamSetOf(id))]);
     c.setVisible(false);
+    if (this.over) return { c, set };
+    this.cast.push(c);
     this.w.scene.add(c.group, c.shadow);
     for (const t of c.textures()) this.w.renderer.gl.initTexture(t);
     // Behind the loading screen the warm-up's frame does it; in play, a part a frame.
     if (this.w.ready) await this.w.renderer.upload(c.meshes);
     return { c, set };
+  }
+
+  /**
+   * Another free roam starts (E3C): everyone of this one leaves the scene. They used to stay where they were, seen in the
+   * next one and in its sessions (the sister too).
+   */
+  dispose(): void {
+    this.over = true;
+    for (const c of this.cast) {
+      c.setVisible(false);
+      this.w.scene.remove(c.group, c.shadow);
+    }
+    this.cast.length = 0;
   }
 
   present(): LeanGirl[] {

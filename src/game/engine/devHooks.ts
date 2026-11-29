@@ -40,6 +40,8 @@ export function installLeanDevHooks(): void {
     capture: (_scale = 1): Promise<string> => new Promise((resolve) => {
       captureWanted = resolve;
     }),
+    /** E3C: who is drawn now (a name a character in the scene; twice the same name would be a leftover). */
+    shown: (): string[] => (leanWorld()?.scene.children ?? []).filter((o) => o.visible && o.name.endsWith('-shadow')).map((o) => o.name.slice(0, -7)),
     perf: () => leanWorld()?.stats() ?? null,
     /** The frame work (ms) of the last `n` frames: logic + draw + the GPU's finish with ?benchSync (the perf gate). */
     frameWork: (n: number) => leanWorld()?.recentWork(n) ?? [],

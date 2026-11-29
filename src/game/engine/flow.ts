@@ -170,6 +170,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     w.house!.setMovable(true);
     w.sophie!.setVisible(true);
     him.setVisible(true);
+    // The free roam before this one (another scenario, the tutorial, a game left for the title): its girls leave the scene.
+    roam?.girls.dispose();
     roam = new LeanRoam(w, him, himSet, save);
     roam.onSniff = () => void startSniff();
     // E2A: the sister and any friend whose visit is on, settled into their activities (loaded behind the loading screen).
