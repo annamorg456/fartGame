@@ -213,7 +213,8 @@ export class LeanSessionRun {
         break;
       case 'break':
         this.breakLeft -= dt;
-        if (this.breakLeft <= 0) this.toAim();
+        // (A turn's swap is also between beats: her questions may come here.)
+        if (this.breakLeft <= 0) this.nextBar();
         break;
       case 'faint':
         this.faintFrame(dt);
