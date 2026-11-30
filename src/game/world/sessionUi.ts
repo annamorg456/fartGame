@@ -26,6 +26,8 @@ export interface SessionUi {
   pov: boolean;
   /** POV is off and V refused (no position does this now: Bare has POV too, core/dress.ts). */
   povOff?: boolean;
+  /** C stops it (the lean runtime; not in the tutorial). */
+  canStop?: boolean;
   passedOut: boolean;
   result: SessionResult | null;
   /** The girl whose turn it is (her name on the gas meter). */

@@ -59,7 +59,7 @@ export function SessionHud() {
           </div>
         )}
         <div className="hud-note" data-testid="session-note">
-          {POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''}{ui.povOff ? ' · POV off while she is bare' : ` · V: ${ui.pov ? 'film' : 'POV'}`}
+          {POSITION_LABEL[ui.position]} · farts: {ui.farts}{ui.pov ? ' · POV' : ''}{ui.povOff ? ' · POV off while she is bare' : ` · V: ${ui.pov ? 'film' : 'POV'}`}{ui.canStop ? ' · C: stop' : ''}
         </div>
       </div>
       {ui.phase !== 'faint' && ui.phase !== 'done' && (
