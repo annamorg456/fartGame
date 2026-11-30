@@ -34,6 +34,7 @@ import { reachScore } from '../world/reach.ts';
 import { playFart, playSound } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
+import { CLOUD_FRAME, type FartFrom } from './clouds.ts';
 import type { LeanGirl } from './girl.ts';
 import { type FartPerformer, RoamFarts } from './roamFart.ts';
 import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
@@ -171,7 +172,7 @@ export class LeanRoam {
     const puffs = Math.floor(Math.max(0, seconds - 0.4) / PUFF_EVERY);
     for (let i = 1; i <= puffs; i++) {
       window.setTimeout(() => {
-        if (here()) this.w.clouds.burst(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind, 0.5, 0);
+        if (here()) this.w.clouds.fart(this.fartFrom(src), kind, 0.5, 0);
       }, (0.35 + i * PUFF_EVERY) * 1000);
     }
   }
@@ -241,6 +242,7 @@ export class LeanRoam {
     this.girls.tick(dt, () => held);
     this.him.update(dt);
     this.w.sophie!.update(dt);
+    CLOUD_FRAME.pov.value = this.camera.mode === 'pov' ? 1 : 0;
     this.camera.apply(this.w.camera, dt, {
       x: p.x, z: p.z, moving: p.moving, eye: this.him.eyePosition(this.eye),
       collide: (from, to) => house.clearDistance(from, to),
@@ -378,11 +380,26 @@ export class LeanRoam {
     this.release(this.sophieSource(), zone);
   }
 
+  /** Where a girl's fart comes out: her bottom as she is now; in her seat up behind her (it is under her). His face, his lens. */
+  private fartFrom(src: FartSource): FartFrom {
+    const f: FartFrom = { at: new Vector3(), dir: new Vector3(), side: new Vector3() };
+    src.c.buttPosition(f.at, f.dir, f.side);
+    const back = src.back(new Vector3());
+    if (back.y > 0.5) {
+      f.at.y += 0.1;
+      f.dir.set(f.dir.x * 0.5, 0.8, f.dir.z * 0.5).normalize();
+    }
+    f.face = this.him.eyePosition(new Vector3());
+    f.lens = this.camera.mode === 'pov' ? this.w.camera : null;
+    return f;
+  }
+
   private hipStink(src: FartSource, kind: string): void {
     this.w.clouds.stink(src.id, (at, back) => {
       if (!src.c.group.visible || !this.active || game.get().phase !== 'roam' || this.level !== 0) return false;
-      src.c.hipsPosition(at);
-      src.back(back);
+      const f = this.fartFrom(src);
+      at.copy(f.at);
+      back.copy(f.dir);
       return true;
     }, kind);
   }
@@ -396,8 +413,7 @@ export class LeanRoam {
     else this.girls.noteFart(src.id, save.time);
     const kind = kindFor(zone, save.girls[src.id].flavour, this.r);
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
-    const hips = src.c.hipsPosition(new Vector3());
-    this.w.clouds.burst(hips, src.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
+    this.w.clouds.fart(this.fartFrom(src), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
     // Her hips smell for a while after it, his Sniff prompt and beyond: a wavy line of stink rising off them.
     this.hipStink(src, kind);
     // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.

@@ -254,11 +254,13 @@ export class Duvet {
     gas.uniforms.opacity!.value = GAS_OPACITY;
     // A haze over everything in there: cut by their bodies' depth, each flat puff left its outline on his shirt.
     gas.depthTest = false;
+    gas.uniforms.flatHaze!.value = 1;
     d.group.traverse((o) => {
       const tint = ((o as SkinnedMesh).material as ShaderMaterial | undefined)?.uniforms?.tint as { value: Color } | undefined;
       if (tint) d.tints.push({ value: tint.value, base: tint.value.clone() });
     });
-    world.scene.add(d.group, d.gas.mesh);
+    world.scene.add(d.group);
+    world.smoke.add(d.gas.mesh);
     return d;
   }
 
@@ -309,7 +311,7 @@ export class Duvet {
         this.outside.visible = !under;
       }
     }
-    this.gas.setBodies(this.world.camera, this.world.him, this.world.rider ?? this.world.sophie);
+    this.gas.setBodies(this.world.camera, this.world.heads());
     this.gas.update(dt);
   }
 
@@ -317,7 +319,8 @@ export class Duvet {
   remove(): void {
     for (const t of this.timers) window.clearTimeout(t);
     this.timers.length = 0;
-    this.world.scene.remove(this.group, this.gas.mesh);
+    this.world.scene.remove(this.group);
+    this.world.smoke.remove(this.gas.mesh);
     this.gas.mesh.geometry.dispose();
     (this.gas.mesh.material as ShaderMaterial).dispose();
     this.world.clouds.mesh.visible = true;

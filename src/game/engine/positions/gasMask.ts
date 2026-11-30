@@ -111,11 +111,10 @@ export class GasMaskRig {
   /** Her fart: a small cloud at her hips, a bulge up the hose, a puff at the mask's port as it arrives. */
   fart(kind: string, size: number): void {
     const big = kind === 'deadly' || kind === 'long';
-    this.player.herNow.hipsPosition(p);
-    const back = new Vector3(0, 0, -1).applyQuaternion(this.player.herNow.root.getWorldQuaternion(q));
-    back.y = 0;
-    back.normalize();
-    this.world.clouds.burst(p.clone(), back, kind, size * 0.35);
+    const dir = new Vector3();
+    const side = new Vector3();
+    this.player.herNow.buttPosition(p, dir, side);
+    this.world.clouds.fart({ at: p.clone(), dir, side }, kind, size * 0.35);
     if (kind === 'silent') return;
     this.tube.pulse(this.transit, big ? 1.6 : 1.2);
     this.timers.push(window.setTimeout(() => {
