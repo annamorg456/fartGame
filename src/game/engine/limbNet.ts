@@ -7,8 +7,9 @@
 // Small corrections; what is further is a pose to mend (tools/contactCheck.mjs finds it). Uses the capsules of
 // engine/press.ts. No React.
 import { Quaternion, Vector3 } from 'three';
-import type { LeanCharacter, LimbId } from './character.ts';
-import type { BodyContact, Capsule } from './press.ts';
+import type { LeanCharacter } from './character.ts';
+import type { LimbId } from './limbs.ts';
+import type { BodyContact, Capsule } from './bodyContact.ts';
 import { bendTwoBone, type LimbPose } from './twoBone.ts';
 
 type Seg = Pick<Capsule, 'a' | 'b' | 'ra' | 'rb'>;
@@ -93,8 +94,8 @@ function feetUp(c: LeanCharacter, floor: number): void {
     for (const s of c.contact?.soles ?? []) if (s.side === limb.slice(-1)) low = Math.min(low, s.at.y);
     const up = floor - low;
     if (up < LEAST || up > FOOT_MOST) continue;
-    const goal = c.limbEnd(limb);
-    if (goal) c.bendLimb(limb, goal.setY(goal.y + up));
+    const goal = c.limbs.end(limb);
+    if (goal) c.limbs.bend(limb, goal.setY(goal.y + up));
   }
 }
 
@@ -110,9 +111,9 @@ function legsOut(c: LeanCharacter, other: LeanCharacter, along: Vector3): void {
   const hips = caps.find((k) => k.part === 'hips')!;
   const mid = hips.a.clone().add(hips.b).multiplyScalar(0.5);
   for (const limb of FEET) {
-    const pose = c.limbPose(limb);
-    const shin = c.limbCapsule(limb, 'shin');
-    const foot = balls(c.limbCapsule(limb, 'foot'), [0, 0.5, 1]);
+    const pose = c.limbs.pose(limb);
+    const shin = c.limbs.capsule(limb, 'shin');
+    const foot = balls(c.limbs.capsule(limb, 'foot'), [0, 0.5, 1]);
     if (!pose || !shin || !foot.length) continue;
     const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
       ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (shin.ra + (shin.rb - shin.ra) * f) * 0.8 })),
@@ -138,7 +139,7 @@ function legsOut(c: LeanCharacter, other: LeanCharacter, along: Vector3): void {
       if (d <= PRESS) break;
     }
     if (best && depth <= PRESS) best = tighten(best, 0.02, (x) => at(x) <= PRESS);
-    if (best) c.bendLimb(limb, goal(best), pole(best));
+    if (best) c.limbs.bend(limb, goal(best), pole(best));
   }
 }
 
@@ -167,11 +168,11 @@ function handsOut(c: LeanCharacter, other: LeanCharacter): void {
   const memory = lastWay.get(c) ?? {};
   lastWay.set(c, memory);
   for (const limb of ARMS) {
-    const pose = c.limbPose(limb);
-    const hand = c.limbCapsule(limb, 'hand');
-    const fore = c.limbCapsule(limb, 'forearm');
+    const pose = c.limbs.pose(limb);
+    const hand = c.limbs.capsule(limb, 'hand');
+    const fore = c.limbs.capsule(limb, 'forearm');
     if (!pose || !hand || !fore) continue;
-    const palm = [...balls(hand, [0.2, 0.9], 0.8), ...balls(c.limbCapsule(limb, 'fingers'), [0.5, 1], 0.8)];
+    const palm = [...balls(hand, [0.2, 0.9], 0.8), ...balls(c.limbs.capsule(limb, 'fingers'), [0.5, 1], 0.8)];
     const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
       ...palm.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r })),
       ...[0.3, 0.65].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (fore.ra + (fore.rb - fore.ra) * f) * 0.9 })),
@@ -199,7 +200,7 @@ function handsOut(c: LeanCharacter, other: LeanCharacter): void {
     memory[limb] = best.way;
     const way = WAYS[best.way]!;
     const far = best.d <= HELD ? tighten(best.far, HAND_STEP, (x) => at(way, x) <= HELD) : best.far;
-    c.bendLimb(limb, pose.end.clone().addScaledVector(way, far));
+    c.limbs.bend(limb, pose.end.clone().addScaledVector(way, far));
   }
 }
 
@@ -211,9 +212,9 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
   if (!caps) return;
   const q = new Quaternion();
   for (const limb of ARMS) {
-    const root = c.limbRoot(limb);
+    const root = c.limbs.root(limb);
     if (!root) continue;
-    const own = [...balls(c.limbCapsule(limb, 'upperarm'), [0.45, 0.75, 1], 0.85), ...balls(c.limbCapsule(limb, 'forearm'), [0.5, 1], 0.85), ...balls(c.limbCapsule(limb, 'hand'), [0.8], 0.8)];
+    const own = [...balls(c.limbs.capsule(limb, 'upperarm'), [0.45, 0.75, 1], 0.85), ...balls(c.limbs.capsule(limb, 'forearm'), [0.5, 1], 0.85), ...balls(c.limbs.capsule(limb, 'hand'), [0.8], 0.8)];
     if (!own.length) continue;
     const deep = (angle: number): number => {
       if (!angle) return deepest(own, caps, LEGS);
@@ -245,7 +246,7 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
       if (d <= PRESS) break;
     }
     if (best && depth <= PRESS) best = Math.sign(best) * tighten(Math.abs(best), TURN, (x) => deep(Math.sign(best) * x) <= PRESS);
-    if (best) c.turnLimb(limb, q.setFromAxisAngle(UP, best));
+    if (best) c.limbs.turn(limb, q.setFromAxisAngle(UP, best));
   }
 }
 
@@ -256,7 +257,7 @@ function armsOut(c: LeanCharacter, other: LeanCharacter): void {
   for (const limb of ARMS) {
     let best = 0;
     const push = new Vector3();
-    for (const b of [...balls(c.limbCapsule(limb, 'upperarm'), [0.5, 0.85], 0.8), ...balls(c.limbCapsule(limb, 'forearm'), [0.5], 0.8)]) for (const k of caps) {
+    for (const b of [...balls(c.limbs.capsule(limb, 'upperarm'), [0.5, 0.85], 0.8), ...balls(c.limbs.capsule(limb, 'forearm'), [0.5], 0.8)]) for (const k of caps) {
       if (!TRUNK.has(k.part) && k.part !== 'shin') continue;
       const d = inCapsule(b.p, b.r, k, away) - PRESS;
       if (d > best) {
@@ -264,7 +265,7 @@ function armsOut(c: LeanCharacter, other: LeanCharacter): void {
         push.copy(away).multiplyScalar(d);
       }
     }
-    if (best > LEAST * 2) c.swingArm(limb, push.length() > 0.12 ? push.setLength(0.12) : push);
+    if (best > LEAST * 2) c.limbs.swing(limb, push.length() > 0.12 ? push.setLength(0.12) : push);
   }
 }
 
@@ -282,11 +283,11 @@ export function outOfSolid(p: Vector3, r: number, s: (typeof SOLIDS)[number]): V
 /** Arms over the floor and out of the furniture's solids (the fingers, the hand, the wrist and along the forearm). */
 function armsOver(c: LeanCharacter, floor: number | null): void {
   for (const limb of ARMS) {
-    const hand = c.limbCapsule(limb, 'hand');
-    const fore = c.limbCapsule(limb, 'forearm');
-    const pose = c.limbPose(limb);
+    const hand = c.limbs.capsule(limb, 'hand');
+    const fore = c.limbs.capsule(limb, 'forearm');
+    const pose = c.limbs.pose(limb);
     if (!hand || !fore || !pose) continue;
-    const ends = [...balls(hand, [0, 1], 0.8), ...balls(fore, [0, 0.3, 0.6], 0.9), ...balls(c.limbCapsule(limb, 'fingers'), [0.5, 1])];
+    const ends = [...balls(hand, [0, 1], 0.8), ...balls(fore, [0, 0.3, 0.6], 0.9), ...balls(c.limbs.capsule(limb, 'fingers'), [0.5, 1])];
     const move = new Vector3();
     for (const { p, r } of ends) {
       const low = floor === null ? 0 : floor - (p.y - r);
@@ -296,7 +297,7 @@ function armsOver(c: LeanCharacter, floor: number | null): void {
         if (out && out.length() < HAND_MOST && out.lengthSq() > move.lengthSq()) move.copy(out);
       }
     }
-    if (move.length() >= LEAST) c.bendLimb(limb, pose.end.add(move), move.clone().multiplyScalar(1.5));
+    if (move.length() >= LEAST) c.limbs.bend(limb, pose.end.add(move), move.clone().multiplyScalar(1.5));
   }
 }
 

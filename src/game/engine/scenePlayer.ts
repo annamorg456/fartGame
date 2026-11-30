@@ -218,6 +218,7 @@ export class ScenePlayer {
     const when = this.fitWhen;
     const ramp = (x: number): number => x * x * (3 - 2 * x);
     const k = when ? Math.min(ramp(Math.max(0, Math.min(1, this.t - when[0] + 1))), ramp(Math.max(0, Math.min(1, when[1] + 1 - this.t)))) : 1;
+    this.him.lean = fit?.who === 'him' ? fit.lean * k : 0;
     if (fit?.who === 'him') this.inHerFrame(fit, this.her, k);
     else back.set(0, 0, 0);
     this.him.plant.feet = false;
