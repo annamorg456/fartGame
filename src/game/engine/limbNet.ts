@@ -377,14 +377,15 @@ export function ground(c: LeanCharacter, floor: number): void {
   c.settle(-(d > 0 ? d - SUNK / 2 : d + SUNK / 2) * kneels);
 }
 
-/** Puts the limbs right after a scene's pose: him and the girls on him, on a floor at `floor` (null: no floor under them). */
-export function catchLimbs(him: LeanCharacter | null, girls: readonly LeanCharacter[], floor: number | null): void {
+/** Puts the limbs right after a scene's pose: him and the girls on him, on a floor at `floor` (null: no floor under them); `stand`: a girl who
+ * stands on nothing is put down (not where a fit holds her to his face). */
+export function catchLimbs(him: LeanCharacter | null, girls: readonly LeanCharacter[], floor: number | null, stand = false): void {
   const all = [...(him ? [him] : []), ...girls];
   for (const c of all) {
     c.group.updateMatrixWorld(true);
     c.contact?.update();
   }
-  if (floor !== null) for (const g of girls) standDown(g, floor);
+  if (stand && floor !== null) for (const g of girls) standDown(g, floor);
   const along = new Vector3();
   if (him?.contact) for (const g of girls) {
     if (!g.contact) continue;

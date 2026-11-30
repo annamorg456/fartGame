@@ -168,7 +168,7 @@ export class ScenePlayer {
     }
     if (this.net && this.kneels()) ground(this.him, 0);
     // The limbs put right where the pose has them in the floor or in the other (engine/limbNet.ts).
-    if (this.net) catchLimbs(this.him, this.herFree ? [] : [this.her, ...[...this.cast].filter(([k]) => k.startsWith('girl')).map(([, c]) => c)], 0);
+    if (this.net) catchLimbs(this.him, this.herFree ? [] : [this.her, ...[...this.cast].filter(([k]) => k.startsWith('girl')).map(([, c]) => c)], 0, !this.fit?.(this.her.name));
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
     CLOUD_FRAME.pov.value = usePov ? 1 : 0;
