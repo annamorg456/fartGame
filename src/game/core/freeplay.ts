@@ -14,6 +14,8 @@ export type ScenarioId =
   // All fours on the floor (the film's hide and seek pose), against the couch or the kitchen wall.
   | 'fours_couch' | 'fours_wall'
   // E2B: the real sit on the bed; E3A: the hip sniff; the games played on their screens.
+  // Bedtime's two nights (engine/bedScene.ts).
+  | 'bed_charger' | 'bed_pillow'
   | 'real_sit' | 'hip_sniff' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
 
 export type ScenarioGroup = 'Sessions' | 'Moments' | 'Games';
@@ -33,6 +35,8 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'couch_sit', group: 'Sessions', title: 'Real sit on the couch', detail: 'Movie night: your head on the couch, her full weight on it.', ready: true },
   { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: true },
   { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: true },
+  { id: 'bed_charger', group: 'Sessions', title: 'Bedtime: the charger', detail: 'In bed she sends you under the blankets to look for her charger. There is no charger.', ready: true },
+  { id: 'bed_pillow', group: 'Sessions', title: 'Bedtime: your pillow', detail: 'You lie down beside her; your pillow is her butt.', ready: true },
   { id: 'real_sit', group: 'Sessions', title: 'Real sit on the bed', detail: 'Across the bed, your head at its edge: she sits on your face like on a seat.', ready: true },
   { id: 'fours_couch', group: 'Sessions', title: 'All fours, against the couch', detail: 'You half sit against the couch; she backs up into your face on all fours.', ready: true },
   { id: 'fours_wall', group: 'Sessions', title: 'All fours, against the kitchen wall', detail: 'Your back to the kitchen wall, nowhere to go; she backs up on all fours.', ready: true },

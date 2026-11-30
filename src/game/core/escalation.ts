@@ -31,6 +31,26 @@ const SWITCH_TEXT: Readonly<Partial<Record<PositionId, { ask: string; go: string
   hip_sniff: { ask: 'Come here and sniff my hip properly.', go: 'Get closer.', keep: 'Stay here.' },
 };
 
+const choice = (id: string, label: string, change: SessionChange | null, mood?: number): EscalationChoice => ({ id, label, change, ...(mood ? { mood } : {}) });
+
+/** Bedtime's own question (the user, 2026-11-30: "options further in the session for facesit or blanket over"). */
+const BED_OPTIONS: Readonly<Partial<Record<PositionId, { id: string; ask: string; choices: EscalationChoice[] }>>> = {
+  bed_pillow: {
+    id: 'bed_pillow_options', ask: 'Comfy down there? We could put the blanket over you. Or I sit on you properly.',
+    choices: [
+      choice('blanket', 'Blanket over.', { kind: 'position', to: 'dutch_flat' }), choice('sit', 'Sit on my face.', { kind: 'position', to: 'bed_facesit' }),
+      choice('stay', 'Stay like this.', null, 3),
+    ],
+  },
+  dutch_flat: {
+    id: 'dutch_flat_options', ask: 'Getting warm under there? I could take the blanket off. Or sit on you properly.',
+    choices: [
+      choice('off', 'Blanket off.', { kind: 'position', to: 'bed_pillow' }), choice('sit', 'Sit on my face.', { kind: 'position', to: 'bed_facesit' }),
+      choice('stay', 'Leave me under here.', null, 4),
+    ],
+  },
+};
+
 export interface EscalationCtx {
   /** Fart girls who could join now (at home, awake, with gas), not already in the session. */
   available: readonly FartGirlId[];
@@ -43,14 +63,15 @@ export const FIRST_AT = 3;
 export const GAP = 3;
 export const MAX_QUESTIONS = 3;
 
-const choice = (id: string, label: string, change: SessionChange | null, mood?: number): EscalationChoice => ({ id, label, change, ...(mood ? { mood } : {}) });
-
 /** Every question that fits the session now (before pacing). */
 export function questionsFor(v: SessionView, ctx: EscalationCtx): EscalationQuestion[] {
   const lead = v.girls[0]?.id;
   if (!lead || v.mode !== 'faint') return [];
   const out: EscalationQuestion[] = [];
   const asked = new Set(v.asked);
+  // Bedtime, both lying flat: face-sit, the blanket over or off (always offered: nothing to unlock).
+  const bed = BED_OPTIONS[v.position];
+  if (bed && !asked.has(bed.id)) out.push({ id: bed.id, speaker: lead, text: bed.ask, choices: bed.choices });
   // Switch position.
   const targets = (TURNS_INTO[v.position] ?? []).filter((p) => ctx.unlocked(p));
   const to = targets[0];
@@ -95,6 +116,9 @@ export function askNow(v: SessionView, ctx: EscalationCtx, lastAt: number | null
   if (v.farts < FIRST_AT || v.asked.length >= MAX_QUESTIONS) return null;
   if (lastAt !== null && v.farts - lastAt < GAP) return null;
   const qs = questionsFor(v, ctx);
+  // Bedtime's own question comes first, and always.
+  const bed = qs.find((q) => q.id === BED_OPTIONS[v.position]?.id);
+  if (bed) return bed;
   if (!qs.length || r() > chance) return null;
   // A break comes first when he is close to the edge; otherwise a random one.
   const brk = qs.find((q) => q.id === 'break');

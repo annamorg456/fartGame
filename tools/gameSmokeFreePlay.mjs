@@ -12,6 +12,9 @@ export const EXPECT = {
   couch_sit: { position: 'couch_sit' },
   bed_facesit: { position: 'bed_facesit' },
   dutch_oven: { position: 'dutch_oven' },
+  // Bedtime's scenes first, her questions answered on the way (the first choice of each).
+  bed_charger: { position: 'dutch_flat', answers: true },
+  bed_pillow: { position: 'bed_pillow', answers: true },
   real_sit: { position: 'real_sit' },
   fart_box: { position: 'fart_box' },
   seat_box: { position: 'seat_box' },
@@ -121,6 +124,16 @@ export async function freePlaySteps(h, only = null) {
       await page.click('[data-testid="fp-start"]');
       await waitFor(`${id}: it starts`, () => !document.querySelector('[data-testid="freeplay"]') && window.passOut.state().phase !== 'title', undefined, 60_000);
       const compiled = (await programs()).length;
+      if (want.answers) {
+        for (const end = Date.now() + 120_000; Date.now() < end && (await page.evaluate(() => window.passOut.state().phase)) !== 'session'; await sleep(700)) {
+          await page.evaluate(() => {
+            const d = window.passOut.game.get().dialog;
+            if (!d?.choices?.length) return;
+            window.passOut.game.set({ dialog: null });
+            d.onPick(d.choices[0].id);
+          });
+        }
+      }
       if (want.position) {
         await waitFor(`${id}: its bar`, () => window.passOut.state().phase === 'session' && window.passOut.session().phase === 'aim', undefined, 120_000);
         const s = await page.evaluate(() => window.passOut.session());

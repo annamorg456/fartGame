@@ -57,12 +57,15 @@ export type SituationId =
 /** His position in a session; each has its film camera set and a POV (off with Bare). */
 export type PositionId =
   | 'floor_facesit' | 'real_sit' | 'couch_sit' | 'bed_facesit' | 'all_fours' | 'behind_chair' | 'hip_sniff' | 'seat_box'
-  | 'dutch_oven' | 'fart_box' | 'gas_mask' | 'passing';
+  | 'dutch_oven' | 'fart_box' | 'gas_mask' | 'passing'
+  // Bedtime, both lying flat: his face on her butt as a pillow; the same under the duvet.
+  | 'bed_pillow' | 'dutch_flat';
 
 export const POSITION_LABEL: Readonly<Record<PositionId, string>> = {
   floor_facesit: 'face-sit on the floor', real_sit: 'the full sit', couch_sit: 'sitting on him on the couch',
   bed_facesit: 'face-sit on the bed', all_fours: 'on all fours', behind_chair: 'behind the chair', hip_sniff: 'the hip sniff',
   seat_box: 'the seat box', dutch_oven: 'the dutch oven', fart_box: 'the fart box', gas_mask: 'the gas mask', passing: 'a passing one',
+  bed_pillow: 'her butt as his pillow', dutch_flat: 'the dutch oven, flat on their stomachs',
 };
 
 /** What a session is for: the normal faint, or a request's own goal (§8). */

@@ -4,7 +4,7 @@
 // anywhere else in the room, and beside the bed the rest of the day, these. Pure.
 import { bedMoment, nearBed } from './bedtime.ts';
 import type { PositionId, SessionRequest } from './contracts.ts';
-import { advance, dayRestock, feed, pending } from './gas.ts';
+import { advance, dayRestock, feed, pending, withGirl } from './gas.ts';
 import type { GirlState, SaveState } from './types.ts';
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
@@ -36,7 +36,8 @@ export function napOver(start: SaveState): { save: SaveState; minutes: number; s
       const ate = food ? feed(save, food, taste, 'sophie') : null;
       // Her own snack: not one of his feeds. (Nothing to eat: she looks again later, the fridge is restocked in the day.)
       if (ate?.ok) {
-        save = { ...ate.save, stats: save.stats };
+        const eaten = save.girls.sophie.eaten;
+        save = withGirl({ ...ate.save, stats: save.stats }, 'sophie', (g) => ({ ...g, eaten }));
         snacks++;
       }
     }

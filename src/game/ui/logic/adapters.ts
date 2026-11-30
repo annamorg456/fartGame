@@ -14,7 +14,7 @@ export { updateSettings } from './settingsUpdate.ts';
 
 /** Pushes the settings into the world: the look, Auto timing, the volume, the quality. */
 function applySettings(s: Settings, prev: Settings | null): void {
-  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar, lighting: s.lighting, askBare: s.askBare });
+  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar, lighting: s.lighting, events: s.events, askBare: s.askBare });
   bridge.get().setVolume(s.volume);
   // The runtime maps the level to its own (the studio: Low, and High for Medium and High; the lean engine: its tiers).
   if (!prev || prev.quality !== s.quality) bridge.get().setQuality(s.quality);

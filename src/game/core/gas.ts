@@ -113,6 +113,9 @@ export function restock(save: SaveState): SaveState {
   return { ...save, fridge: fridgeFor(day, save.seed), fridgeDay: day };
 }
 
+/** How many of her last meals are remembered. */
+const EATEN_KEPT = 16;
+
 export type FeedResult = { ok: true; save: SaveState; favourite: boolean } | { ok: false; save: SaveState; reason: 'refused' | 'missing' };
 
 /**
@@ -135,6 +138,7 @@ export function feed(save: SaveState, food: FoodId, taste: Taste, girl: GirlId =
     ...her,
     mood: clamp(her.mood + (favourite ? 10 : 4)),
     digesting: girl === 'chiara' ? her.digesting : [...her.digesting, { food, readyAt: save.time + f.readyMinutes, gas: f.gas }],
+    eaten: [...(her.eaten ?? []), { food, at: save.time }].slice(-EATEN_KEPT),
   };
   return { ok: true, save: { ...withGirl(save, girl, () => next), fridge, stats: { ...save.stats, fed: save.stats.fed + 1 } }, favourite };
 }

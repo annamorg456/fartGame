@@ -17,6 +17,9 @@ export const POSITION_STINK: Readonly<Record<ContractPosition, StinkPosition>> =
   fart_box: 'fartBox',
   gas_mask: 'gasMask',
   passing: 'passing',
+  // Her butt as his pillow: his face buried in it. Under the duvet nothing of it gets out.
+  bed_pillow: 'faceSitSquat',
+  dutch_flat: 'dutchOven',
 };
 
 /** The face-sits (the escalation's "fart box or keep face-sitting?" applies to them). */

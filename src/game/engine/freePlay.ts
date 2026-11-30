@@ -9,7 +9,7 @@ import { DEFAULT_LOOK, newSave } from '../core/save.ts';
 import { closeFreePlay, setLeaveHook } from '../world/freePlayUi.ts';
 import { loadSlot } from '../world/saveSlot.ts';
 import { game } from '../world/store.ts';
-import { enterRoam, leaveRoam, roamNow, startSession } from './flow.ts';
+import { enterRoam, leaveRoam, playBedtime, roamNow, startSession } from './flow.ts';
 import { playGame } from './games.ts';
 import { BOX_REQUEST, HIDE_REQUEST } from './offers.ts';
 
@@ -57,6 +57,12 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
     case 'bed_facesit':
     case 'dutch_oven':
       void startSession({ situation: 'bedtime', position: choice.scenario, girls: ['sophie'] });
+      break;
+    // Bedtime's two nights.
+    case 'bed_charger':
+    case 'bed_pillow':
+      game.patchSave((s) => ({ ...s, time: s.time + ((23 * 60 - (s.time % 1440) + 1440) % 1440) }));
+      void playBedtime({ night: choice.scenario === 'bed_charger' ? 'charger' : 'pillow' });
       break;
     // E2B: the real sit on the bed, the seat box in the game room, the gas mask on the bed's edge.
     case 'real_sit':

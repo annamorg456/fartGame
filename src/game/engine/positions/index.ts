@@ -2,6 +2,7 @@
 // A position without an entry plays as the floor face-sit (E1's, until its own is baked).
 import type { PositionId, SessionRequest } from '../../core/contracts.ts';
 import { bedFaceSit } from './bedFaceSit.ts';
+import { bedPillow, dutchFlat } from './bedPillow.ts';
 import { behindChair } from './behindChair.ts';
 import { closetPosition } from './closet.ts';
 import { couchSit } from './couchSit.ts';
@@ -19,6 +20,8 @@ export const LEAN_POSITIONS: Partial<Record<PositionId, LeanPosition>> = {
   floor_facesit: floorFaceSit,
   bed_facesit: bedFaceSit,
   dutch_oven: dutchOven,
+  bed_pillow: bedPillow,
+  dutch_flat: dutchFlat,
   // W3: the seated ones.
   couch_sit: couchSit,
   behind_chair: behindChair,

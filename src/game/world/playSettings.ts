@@ -15,11 +15,13 @@ export interface PlaySettings {
   training: number;
   /** The house's light: the clock's, or one look held (core/daylight.ts). */
   lighting: LightingLook;
+  /** Things happen by themselves in free roam (the setting "Random events"): she asks about bed. */
+  events: boolean;
   /** In a session she asks whether her underwear comes off (the setting "Ask about going bare"; on by default). */
   askBare: boolean;
 }
 
-let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'cycle', askBare: true };
+let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'cycle', events: true, askBare: true };
 
 export const playSettings = (): PlaySettings => current;
 

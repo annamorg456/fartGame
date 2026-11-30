@@ -11,7 +11,7 @@ import { setPlaySettings } from '../world/playSettings.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import { loadStats } from './assets.ts';
-import { abortSession, enterRoam, roamNow, scenePlayer, sessionNow, startSession, startSniff } from './flow.ts';
+import { abortSession, enterRoam, playBedtime, roamNow, scenePlayer, sessionNow, startSession, startSniff } from './flow.ts';
 import { leanHost } from './host.ts';
 import { STAGED } from './sophie.ts';
 import { leanWorld } from './world.ts';
@@ -167,6 +167,10 @@ export function installLeanDevHooks(): void {
       api.skip((minuteOfDay - now + 1440) % 1440);
     },
     startSession: (req: SessionRequest) => startSession(req),
+    /** Bedtime's scenes: one of the two nights straight away, or ('ask') from her question. */
+    bedScene(which: 'ask' | 'charger' | 'pillow'): void {
+      void playBedtime(which === 'ask' ? {} : { night: which });
+    },
     sessionNow(req: SessionRequest): void {
       void startSession(req);
     },

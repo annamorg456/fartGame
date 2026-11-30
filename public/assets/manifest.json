@@ -177,7 +177,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 143,
+        "order": 147,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -343,7 +343,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 144,
+        "order": 148,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -5242,7 +5242,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.4,
-        "order": 160,
+        "order": 164,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -6979,7 +6979,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.2,
-        "order": 155,
+        "order": 159,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -7724,7 +7724,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 6,
-        "order": 104,
+        "order": 108,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -7871,7 +7871,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 5,
-        "order": 102,
+        "order": 106,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -7952,7 +7952,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 4,
-        "order": 116,
+        "order": 120,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -8417,7 +8417,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 115,
+        "order": 119,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -8564,7 +8564,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 100,
+        "order": 104,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -8642,7 +8642,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.5,
-        "order": 110,
+        "order": 114,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -9434,7 +9434,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.5,
-        "order": 111,
+        "order": 115,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10226,7 +10226,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 108,
+        "order": 112,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10307,7 +10307,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 109,
+        "order": 113,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10388,7 +10388,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 106,
+        "order": 110,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10469,7 +10469,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 107,
+        "order": 111,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10550,7 +10550,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 113,
+        "order": 117,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10697,7 +10697,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.4,
-        "order": 114,
+        "order": 118,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10844,7 +10844,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 112,
+        "order": 116,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10991,7 +10991,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 99,
+        "order": 103,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -11195,7 +11195,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 103,
+        "order": 107,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13654,7 +13654,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 101,
+        "order": 105,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13732,7 +13732,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 4,
-        "order": 98,
+        "order": 102,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13813,7 +13813,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 105,
+        "order": 109,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -15049,7 +15049,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 156,
+        "order": 160,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -16010,7 +16010,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 119,
+        "order": 123,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -16108,7 +16108,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 123,
+        "order": 127,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -16179,7 +16179,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 122,
+        "order": 126,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -16249,7 +16249,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 120,
+        "order": 124,
         "posture": "lie_side",
         "layerHint": "base",
         "compatibleBases": [
@@ -16375,7 +16375,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 121,
+        "order": 125,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -16500,7 +16500,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 118,
+        "order": 122,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -21868,7 +21868,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3.6,
-        "order": 158,
+        "order": 162,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -22826,7 +22826,7 @@
       "clip": {
         "kind": "overlay",
         "duration": 1,
-        "order": 117,
+        "order": 121,
         "posture": "stand",
         "layerHint": "additive",
         "compatibleBases": [
@@ -24219,7 +24219,7 @@
       "clip": {
         "kind": "loop",
         "duration": 7.5,
-        "order": 124,
+        "order": 128,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24360,7 +24360,7 @@
       "clip": {
         "kind": "loop",
         "duration": 10,
-        "order": 125,
+        "order": 129,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24502,7 +24502,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5,
-        "order": 139,
+        "order": 143,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24656,7 +24656,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.133,
-        "order": 140,
+        "order": 144,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -32855,7 +32855,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 161,
+        "order": 165,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -33240,7 +33240,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 162,
+        "order": 166,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -33824,7 +33824,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.5,
-        "order": 131,
+        "order": 135,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -35107,7 +35107,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.5,
-        "order": 132,
+        "order": 136,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -36720,7 +36720,7 @@
       "clip": {
         "kind": "pose",
         "duration": 2,
-        "order": 152,
+        "order": 156,
         "posture": "lie_back",
         "layerHint": "head",
         "compatibleBases": [
@@ -37595,6 +37595,300 @@
       ]
     },
     {
+      "id": "clip.prone_face_in",
+      "type": "clip",
+      "name": "On his stomach: he lowers his face",
+      "tags": [
+        "clip",
+        "oneshot",
+        "lie_front",
+        "lay-front"
+      ],
+      "files": {
+        "female": "clips/female/prone_face_in.glb",
+        "male": "clips/male/prone_face_in.glb"
+      },
+      "thumbnail": null,
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Authored pose (config/poses/game/prone_face_in.json)"
+      },
+      "stats": {
+        "triangles": 0,
+        "bytes": 61780
+      },
+      "clip": {
+        "kind": "oneshot",
+        "duration": 2.2,
+        "order": 99,
+        "posture": "lie_front",
+        "layerHint": "base",
+        "compatibleBases": [
+          "lie_front"
+        ],
+        "markers": [],
+        "family": "lay-front",
+        "seatPoint": {
+          "bone": "spine_03",
+          "offset": [
+            0,
+            -0.0779,
+            0.0912
+          ]
+        },
+        "spineRef": {
+          "female": {
+            "spine_01": [
+              0.3303,
+              0,
+              0,
+              0.9439
+            ],
+            "spine_02": [
+              -0.215,
+              0,
+              0,
+              0.9766
+            ],
+            "spine_03": [
+              -0.1878,
+              0,
+              0,
+              0.9822
+            ],
+            "clavicle_l": [
+              -0.0202,
+              -0.0067,
+              -0.746,
+              0.6656
+            ],
+            "clavicle_r": [
+              -0.0202,
+              0.0067,
+              0.746,
+              0.6656
+            ],
+            "neck_01": [
+              0.0386,
+              0,
+              0,
+              0.9993
+            ],
+            "head": [
+              -0.3081,
+              0,
+              0,
+              0.9514
+            ]
+          },
+          "male": {
+            "spine_01": [
+              0.1337,
+              0,
+              0,
+              0.991
+            ],
+            "spine_02": [
+              -0.2563,
+              0,
+              0,
+              0.9666
+            ],
+            "spine_03": [
+              -0.1348,
+              0,
+              0,
+              0.9909
+            ],
+            "clavicle_l": [
+              0.0168,
+              0.0517,
+              -0.7548,
+              0.6537
+            ],
+            "clavicle_r": [
+              0.0168,
+              -0.0517,
+              0.7548,
+              0.6537
+            ],
+            "neck_01": [
+              0.1128,
+              0,
+              0,
+              0.9936
+            ],
+            "head": [
+              -0.2945,
+              0,
+              0,
+              0.9557
+            ]
+          }
+        },
+        "activeArms": [
+          "l",
+          "r"
+        ]
+      },
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Quaternius",
+          "source": "Quaternius Universal Animation Library 1 (Standard): Idle_Loop",
+          "url": "https://opengameart.org/node/174563"
+        }
+      ]
+    },
+    {
+      "id": "clip.prone_face_rest",
+      "type": "clip",
+      "name": "On his stomach, his face down on what is in front of him",
+      "tags": [
+        "clip",
+        "loop",
+        "lie_front",
+        "lay-front"
+      ],
+      "files": {
+        "female": "clips/female/prone_face_rest.glb",
+        "male": "clips/male/prone_face_rest.glb"
+      },
+      "thumbnail": null,
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Authored pose (config/poses/game/prone_face_rest.json)"
+      },
+      "stats": {
+        "triangles": 0,
+        "bytes": 69004
+      },
+      "clip": {
+        "kind": "loop",
+        "duration": 4,
+        "order": 98,
+        "posture": "lie_front",
+        "layerHint": "base",
+        "compatibleBases": [
+          "lie_front"
+        ],
+        "markers": [],
+        "family": "lay-front",
+        "seatPoint": {
+          "bone": "spine_03",
+          "offset": [
+            0,
+            -0.0572,
+            0.1055
+          ]
+        },
+        "spineRef": {
+          "female": {
+            "spine_01": [
+              0.3631,
+              0,
+              0,
+              0.9318
+            ],
+            "spine_02": [
+              -0.1807,
+              0,
+              0,
+              0.9835
+            ],
+            "spine_03": [
+              -0.1533,
+              0,
+              0,
+              0.9882
+            ],
+            "clavicle_l": [
+              -0.0206,
+              -0.0064,
+              -0.746,
+              0.6656
+            ],
+            "clavicle_r": [
+              -0.0206,
+              0.0064,
+              0.7461,
+              0.6655
+            ],
+            "neck_01": [
+              0.2286,
+              0,
+              0,
+              0.9735
+            ],
+            "head": [
+              -0.1727,
+              -0.0001,
+              0,
+              0.985
+            ]
+          },
+          "male": {
+            "spine_01": [
+              0.1682,
+              0,
+              0,
+              0.9858
+            ],
+            "spine_02": [
+              -0.2223,
+              0,
+              0,
+              0.975
+            ],
+            "spine_03": [
+              -0.1001,
+              0,
+              0,
+              0.995
+            ],
+            "clavicle_l": [
+              0.0163,
+              0.052,
+              -0.7548,
+              0.6537
+            ],
+            "clavicle_r": [
+              0.0164,
+              -0.052,
+              0.7548,
+              0.6537
+            ],
+            "neck_01": [
+              0.3004,
+              0,
+              0,
+              0.9538
+            ],
+            "head": [
+              -0.1586,
+              -0.0001,
+              0,
+              0.9873
+            ]
+          }
+        },
+        "activeArms": [
+          "l",
+          "r"
+        ]
+      },
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Quaternius",
+          "source": "Quaternius Universal Animation Library 1 (Standard): Idle_Loop",
+          "url": "https://opengameart.org/node/174563"
+        }
+      ]
+    },
+    {
       "id": "clip.prone_head_rest",
       "type": "clip",
       "name": "On the stomach, head resting on a hip",
@@ -37621,7 +37915,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 149,
+        "order": 153,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -37742,6 +38036,300 @@
       ]
     },
     {
+      "id": "clip.prone_pillow",
+      "type": "clip",
+      "name": "On her stomach, her cheek on the pillow",
+      "tags": [
+        "clip",
+        "loop",
+        "lie_front",
+        "lay-front"
+      ],
+      "files": {
+        "female": "clips/female/prone_pillow.glb",
+        "male": "clips/male/prone_pillow.glb"
+      },
+      "thumbnail": null,
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Authored pose (config/poses/game/prone_pillow.json)"
+      },
+      "stats": {
+        "triangles": 0,
+        "bytes": 93896
+      },
+      "clip": {
+        "kind": "loop",
+        "duration": 6,
+        "order": 100,
+        "posture": "lie_front",
+        "layerHint": "base",
+        "compatibleBases": [
+          "lie_front"
+        ],
+        "markers": [],
+        "family": "lay-front",
+        "seatPoint": {
+          "bone": "spine_03",
+          "offset": [
+            0,
+            -0.0449,
+            0.1113
+          ]
+        },
+        "spineRef": {
+          "female": {
+            "spine_01": [
+              0.3833,
+              0,
+              0,
+              0.9236
+            ],
+            "spine_02": [
+              -0.1635,
+              0,
+              0,
+              0.9865
+            ],
+            "spine_03": [
+              -0.1361,
+              0,
+              0,
+              0.9907
+            ],
+            "clavicle_l": [
+              -0.0206,
+              -0.0064,
+              -0.7462,
+              0.6654
+            ],
+            "clavicle_r": [
+              -0.0205,
+              0.0065,
+              0.7462,
+              0.6653
+            ],
+            "neck_01": [
+              0.1058,
+              0.2011,
+              -0.0528,
+              0.9724
+            ],
+            "head": [
+              -0.2683,
+              0.3791,
+              -0.0944,
+              0.8805
+            ]
+          },
+          "male": {
+            "spine_01": [
+              0.1897,
+              0,
+              0,
+              0.9818
+            ],
+            "spine_02": [
+              -0.2053,
+              0,
+              0,
+              0.9787
+            ],
+            "spine_03": [
+              -0.0827,
+              0,
+              0,
+              0.9966
+            ],
+            "clavicle_l": [
+              0.0164,
+              0.052,
+              -0.7549,
+              0.6535
+            ],
+            "clavicle_r": [
+              0.0164,
+              -0.052,
+              0.755,
+              0.6535
+            ],
+            "neck_01": [
+              0.1779,
+              0.2051,
+              -0.0339,
+              0.9618
+            ],
+            "head": [
+              -0.2557,
+              0.3795,
+              -0.0928,
+              0.8843
+            ]
+          }
+        },
+        "activeArms": [
+          "l",
+          "r"
+        ]
+      },
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Quaternius",
+          "source": "Quaternius Universal Animation Library 1 (Standard): Idle_Loop",
+          "url": "https://opengameart.org/node/174563"
+        }
+      ]
+    },
+    {
+      "id": "clip.prone_shake",
+      "type": "clip",
+      "name": "On her stomach, a light shake of the hips",
+      "tags": [
+        "clip",
+        "oneshot",
+        "lie_front",
+        "lay-front"
+      ],
+      "files": {
+        "female": "clips/female/prone_shake.glb",
+        "male": "clips/male/prone_shake.glb"
+      },
+      "thumbnail": null,
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Authored pose (config/poses/game/prone_shake.json)"
+      },
+      "stats": {
+        "triangles": 0,
+        "bytes": 83344
+      },
+      "clip": {
+        "kind": "oneshot",
+        "duration": 4.4,
+        "order": 101,
+        "posture": "lie_front",
+        "layerHint": "base",
+        "compatibleBases": [
+          "lie_front"
+        ],
+        "markers": [],
+        "family": "lay-front",
+        "seatPoint": {
+          "bone": "spine_03",
+          "offset": [
+            0,
+            -0.045,
+            0.1113
+          ]
+        },
+        "spineRef": {
+          "female": {
+            "spine_01": [
+              0.3833,
+              0,
+              0,
+              0.9236
+            ],
+            "spine_02": [
+              -0.1636,
+              0,
+              0,
+              0.9865
+            ],
+            "spine_03": [
+              -0.1361,
+              0,
+              0,
+              0.9907
+            ],
+            "clavicle_l": [
+              -0.0211,
+              -0.006,
+              -0.746,
+              0.6656
+            ],
+            "clavicle_r": [
+              -0.0211,
+              0.006,
+              0.746,
+              0.6656
+            ],
+            "neck_01": [
+              0.1058,
+              0.2011,
+              -0.0528,
+              0.9724
+            ],
+            "head": [
+              -0.2683,
+              0.3792,
+              -0.0944,
+              0.8805
+            ]
+          },
+          "male": {
+            "spine_01": [
+              0.1897,
+              0,
+              0,
+              0.9818
+            ],
+            "spine_02": [
+              -0.2053,
+              0,
+              0,
+              0.9787
+            ],
+            "spine_03": [
+              -0.0827,
+              0,
+              0,
+              0.9966
+            ],
+            "clavicle_l": [
+              0.0159,
+              0.0524,
+              -0.7547,
+              0.6538
+            ],
+            "clavicle_r": [
+              0.0159,
+              -0.0524,
+              0.7547,
+              0.6538
+            ],
+            "neck_01": [
+              0.1779,
+              0.2051,
+              -0.0339,
+              0.9618
+            ],
+            "head": [
+              -0.2557,
+              0.3796,
+              -0.0928,
+              0.8843
+            ]
+          }
+        },
+        "activeArms": [
+          "l",
+          "r"
+        ]
+      },
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Quaternius",
+          "source": "Quaternius Universal Animation Library 1 (Standard): Idle_Loop",
+          "url": "https://opengameart.org/node/174563"
+        }
+      ]
+    },
+    {
       "id": "clip.pull_blanket",
       "type": "clip",
       "name": "Yank the duvet off the bed (standing)",
@@ -37768,7 +38356,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 1.8,
-        "order": 150,
+        "order": 154,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -39599,7 +40187,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 136,
+        "order": 140,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -41287,7 +41875,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 133,
+        "order": 137,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -44021,7 +44609,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 138,
+        "order": 142,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -47586,7 +48174,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 137,
+        "order": 141,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -49040,7 +49628,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 135,
+        "order": 139,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -51542,7 +52130,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.8,
-        "order": 134,
+        "order": 138,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -53299,7 +53887,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5,
-        "order": 157,
+        "order": 161,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -54520,7 +55108,7 @@
       "clip": {
         "kind": "pose",
         "duration": 5,
-        "order": 126,
+        "order": 130,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -54944,7 +55532,7 @@
       "clip": {
         "kind": "pose",
         "duration": 6.667,
-        "order": 127,
+        "order": 131,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -56703,7 +57291,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.867,
-        "order": 130,
+        "order": 134,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -56835,7 +57423,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 151,
+        "order": 155,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -57344,7 +57932,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 163,
+        "order": 167,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -58523,7 +59111,7 @@
       "clip": {
         "kind": "loop",
         "duration": 8.8,
-        "order": 128,
+        "order": 132,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -58652,7 +59240,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.867,
-        "order": 129,
+        "order": 133,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59042,7 +59630,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 145,
+        "order": 149,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59410,7 +59998,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 146,
+        "order": 150,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59677,7 +60265,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 148,
+        "order": 152,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59750,7 +60338,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 147,
+        "order": 151,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60119,7 +60707,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2,
-        "order": 153,
+        "order": 157,
         "posture": "sit",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60265,7 +60853,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2,
-        "order": 154,
+        "order": 158,
         "posture": "sit",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60894,7 +61482,7 @@
       "clip": {
         "kind": "loop",
         "duration": 1.367,
-        "order": 141,
+        "order": 145,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -61698,7 +62286,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.8,
-        "order": 159,
+        "order": 163,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -63056,7 +63644,7 @@
       "clip": {
         "kind": "loop",
         "duration": 7.667,
-        "order": 142,
+        "order": 146,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [

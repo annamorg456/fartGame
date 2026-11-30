@@ -33,13 +33,16 @@ export interface DuvetMeta {
 }
 
 /** The bedroom duvet's colour (its baked material) when the room's own cannot be read. */
-const DUVET_COLOR = new Color(0.738, 0.776, 0.807);
+export const DUVET_COLOR = new Color(0.738, 0.776, 0.807);
+
+/** The mattress, baked in the dark under the bed's own duvet: at the room's light while that one is away. */
+export const MATTRESS = 'bedroom:sheet';
 
 /** How far its depth comes toward the lens (m): over his clothes (E3Z: a knee of his jeans showed through it). */
-const OVER = 0.02;
+export const OVER = 0.02;
 
 /** Her farts' bump sizes (the studio's event size: big ones swell more) and the leaks after them. */
-const BIG = new Set(['deadly', 'long']);
+const BIG = new Set(['deadly', 'long', 'brown']);
 
 /** Under the duvet: the cloth's share of its colour (a thick cover from inside), their skin as bright as in the room (dimmed whole, he read brown). */
 export const UNDER_CLOTH = 0.62;
@@ -52,6 +55,8 @@ const GAS_TONE: readonly [number, number, number] = [1, 1.04, 0.8];
 /** How long a fart's gas counts (s), and how many may hang there: past them no more is added (he stays readable). */
 const GAS_HANGS = 10;
 const GAS_FULL = 3;
+/** The puffs' worth of the brown one that fills the blanket at bedtime. */
+const BROWN_FILLS = 6;
 
 /** How many puffs' worth a fart adds under the duvet (fills), by how much already hangs there. */
 export function gasFills(hanging: number, big: boolean): number {
@@ -98,7 +103,7 @@ export function bumpLift(farts: ReadonlyArray<{ age: number; size: number }>, he
 }
 
 /** The bedroom's own baked duvet surface (its glTF material `bedroom:duvet`), found through the loader's associations. */
-async function roomDuvet(world: LeanWorld): Promise<Mesh[]> {
+export async function roomDuvet(world: LeanWorld): Promise<Mesh[]> {
   const pack = await loadPack();
   const glb = pack.house?.day?.rooms.bedroom?.glb;
   const room = world.house?.rooms.get('bedroom')?.object;
@@ -118,8 +123,44 @@ async function roomDuvet(world: LeanWorld): Promise<Mesh[]> {
   return out;
 }
 
+/** A baked mesh's name (the loader numbers a name it meets twice: the node's and the mesh's). */
+export const plainName = (m: Object3D): string => m.name.replace(/_\d+$/, '');
+
+/** The duvets shown over the bed now (a scene's and the session's that follows it may overlap). */
+let covers = 0;
+
+/**
+ * The bedroom's own duvet hidden while another is over the bed, and the mattress under it at the room's light (it is black
+ * in the bake: it lies in that duvet's shadow); both back when the last one is gone.
+ */
+export function coverBed(world: LeanWorld, own: readonly Mesh[], on: boolean): void {
+  covers = Math.max(0, covers + (on ? 1 : -1));
+  for (const m of own) m.visible = covers === 0;
+  world.house?.liftBaked(MATTRESS, covers > 0);
+}
+
+/** The fold shade (the studio's curvature occlusion) as a small texture on the grid, one texel per point, and its uvs. */
+export function shadeOf(mesh: Mesh, [na, nw]: readonly [number, number]): { uv: Float32Array; tex: DataTexture } {
+  const count = mesh.geometry.getAttribute('position').count;
+  const row = nw + 1;
+  const shade = mesh.geometry.getAttribute('color');
+  const uv = new Float32Array(count * 2);
+  const texel = new Uint8Array(row * (na + 1) * 4).fill(255);
+  for (let k = 0; k < count; k++) {
+    uv[k * 2] = ((k % row) + 0.5) / row;
+    uv[k * 2 + 1] = (Math.floor(k / row) + 0.5) / (na + 1);
+    const s = shade ? Math.round(shade.getX(k) * 255) : 255;
+    texel.set([s, s, s, 255], k * 4);
+  }
+  const tex = new DataTexture(texel, row, na + 1, RGBAFormat, UnsignedByteType);
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearFilter;
+  tex.needsUpdate = true;
+  return { uv, tex };
+}
+
 /** A skinned copy of a baked mesh on the duvet's skeleton (weights: the bump's share). */
-function skinned(src: Mesh, weights: Float32Array, material: ShaderMaterial, skeleton: Skeleton, uv: Float32Array | null): SkinnedMesh {
+export function skinned(src: Mesh, weights: Float32Array, material: ShaderMaterial, skeleton: Skeleton, uv: Float32Array | null): SkinnedMesh {
   const g = new BufferGeometry();
   const pos = src.geometry.getAttribute('position');
   g.setAttribute('position', pos);
@@ -155,8 +196,11 @@ export class Duvet {
   private hidden: Mesh[] = [];
   private readonly textures: DataTexture[] = [];
   private leakAt = 0;
-  /** The cloth's points (house space), and the gas under it. */
+  /** The cloth's points (house space; the tent's, where the lenses under it are), and the gas under it. */
   private cloth: ArrayLike<number> = [];
+  /** Seen from outside, and (baked with one) from under it: the cloth standing clear of the lenses. */
+  private readonly outside = new Group();
+  private readonly tent = new Group();
   private readonly gas = new Clouds(GAS_TONE);
   /** The fills hanging under it (their ages, s). */
   private readonly fills: number[] = [];
@@ -176,47 +220,35 @@ export class Duvet {
     gltf.scene.traverse((o) => {
       if ((o as Mesh).isMesh) meshes.push(o as Mesh);
     });
-    const cloth = meshes.find((m) => !m.name.startsWith('duvet-hem'));
-    const hem = meshes.find((m) => m.name.startsWith('duvet-hem'));
+    const named = (name: string): Mesh | undefined => meshes.find((m) => plainName(m) === name);
+    const cloth = named('duvet');
     if (!cloth) throw new Error(`${meta.glb}: no duvet mesh`);
     d.root.add(d.bump);
     d.bump.position.set(...meta.bump);
     d.group.add(d.root);
     d.group.updateMatrixWorld(true);
     const skeleton = new Skeleton([d.root, d.bump]);
-    const clothMesh = cloth;
-    const pos = clothMesh.geometry.getAttribute('position');
-    d.cloth = pos.array;
-    const [na, nw] = meta.grid;
-    const row = nw + 1;
-    // The fold shade (the studio's curvature occlusion) as a small texture on the grid, one texel per point.
-    const shade = clothMesh.geometry.getAttribute('color');
-    const uv = new Float32Array(pos.count * 2);
-    const texel = new Uint8Array(row * (na + 1) * 4).fill(255);
-    for (let k = 0; k < pos.count; k++) {
-      const i = Math.floor(k / row);
-      const j = k % row;
-      uv[k * 2] = (j + 0.5) / row;
-      uv[k * 2 + 1] = (i + 0.5) / (na + 1);
-      const s = shade ? Math.round(shade.getX(k) * 255) : 255;
-      texel.set([s, s, s, 255], k * 4);
-    }
-    const tex = new DataTexture(texel, row, na + 1, RGBAFormat, UnsignedByteType);
-    tex.magFilter = LinearFilter;
-    tex.minFilter = LinearFilter;
-    tex.needsUpdate = true;
-    d.textures.push(tex);
-    const main = skinned(clothMesh, bumpWeights(pos.array, meta.bump, meta.sigma), charMaterial('cloth', tex, { tint: color, pull: OVER }), skeleton, uv);
-    main.name = 'duvet-cloth';
-    d.group.add(main);
-    if (hem) {
-      const h = hem;
-      const hm = skinned(h, bumpWeights(h.geometry.getAttribute('position').array, meta.bump, meta.sigma), charMaterial('cloth', null, { tint: color.clone().multiplyScalar(meta.hemShade), pull: OVER }), skeleton, null);
+    const add = (into: Group, mesh: Mesh, hem: Mesh | undefined): void => {
+      const { uv, tex } = shadeOf(mesh, meta.grid);
+      d.textures.push(tex);
+      const weights = bumpWeights(mesh.geometry.getAttribute('position').array, meta.bump, meta.sigma);
+      const main = skinned(mesh, weights, charMaterial('cloth', tex, { tint: color, pull: OVER }), skeleton, uv);
+      main.name = 'duvet-cloth';
+      into.add(main);
+      if (!hem) return;
+      const hw = bumpWeights(hem.geometry.getAttribute('position').array, meta.bump, meta.sigma);
+      const hm = skinned(hem, hw, charMaterial('cloth', null, { tint: color.clone().multiplyScalar(meta.hemShade), pull: OVER }), skeleton, null);
       hm.name = 'duvet-hem';
-      d.group.add(hm);
-    }
-    d.hidden = own.filter((m) => m.visible);
-    for (const m of d.hidden) m.visible = false;
+      into.add(hm);
+    };
+    add(d.outside, cloth, named('duvet-hem'));
+    const tent = named('duvet-tent');
+    if (tent) add(d.tent, tent, named('duvet-tent-hem'));
+    d.tent.visible = false;
+    d.group.add(d.outside, d.tent);
+    d.cloth = (tent ?? cloth).geometry.getAttribute('position').array;
+    d.hidden = own;
+    coverBed(world, own, true);
     d.gas.mesh.visible = false;
     const gas = d.gas.mesh.material as ShaderMaterial;
     gas.uniforms.opacity!.value = GAS_OPACITY;
@@ -239,9 +271,10 @@ export class Duvet {
       const [x, y, z] = this.meta.bump;
       const box: FillBox = { at: [(x + eyes.x) / 2, (y + eyes.y) / 2 + GAS_UP, (z + eyes.z) / 2], half: GAS_HALF, yaw: 0 };
       // Out of her seat at once, a big one again a moment later; it thickens fart by fart up to a full haze.
-      const n = gasFills(this.fills.length, big);
+      // The brown one fills the blanket, whatever hangs there.
+      const n = kind === 'brown' ? BROWN_FILLS : gasFills(this.fills.length, big);
       for (let k = 0; k < n; k++) {
-        this.gas.fill(new Vector3(x, y, z), box, kind, big ? 1.7 : 1.4, k * 0.7);
+        this.gas.fill(new Vector3(x, y, z), box, kind, big ? 1.7 : 1.4, k * (kind === 'brown' ? 0.35 : 0.7));
         this.fills.push(-k * 0.7);
       }
     }
@@ -271,6 +304,10 @@ export class Duvet {
       for (const t of this.tints) t.value.copy(t.base).multiplyScalar(under ? UNDER_CLOTH : 1);
       this.gas.mesh.visible = under;
       this.world.clouds.mesh.visible = !under;
+      if (this.tent.children.length) {
+        this.tent.visible = under;
+        this.outside.visible = !under;
+      }
     }
     this.gas.setBodies(this.world.camera, this.world.him, this.world.rider ?? this.world.sophie);
     this.gas.update(dt);
@@ -285,7 +322,7 @@ export class Duvet {
     (this.gas.mesh.material as ShaderMaterial).dispose();
     this.world.clouds.mesh.visible = true;
     this.under = false;
-    for (const m of this.hidden) m.visible = true;
+    coverBed(this.world, this.hidden, false);
     this.hidden = [];
     this.group.traverse((o) => {
       const m = o as SkinnedMesh;

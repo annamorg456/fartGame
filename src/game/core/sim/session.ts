@@ -14,6 +14,7 @@ import { FOODS } from '../../data/foods.ts';
 export const STINK_POSITION: Readonly<Record<PositionId, StinkPosition>> = {
   floor_facesit: 'faceSitSquat', bed_facesit: 'faceSitSquat', real_sit: 'faceSitReal', couch_sit: 'faceSitReal', all_fours: 'allFours',
   behind_chair: 'chair', hip_sniff: 'hipSniff', seat_box: 'seatBox', dutch_oven: 'dutchOven', fart_box: 'fartBox', gas_mask: 'gasMask', passing: 'passing',
+  bed_pillow: 'faceSitSquat', dutch_flat: 'dutchOven',
 };
 
 export type Skill = 'casual' | 'good' | 'sharp';
