@@ -10,7 +10,7 @@ import { HITS } from '../core/stink.ts';
 import { game } from '../world/store.ts';
 import type { ClipSet } from './clips.ts';
 import type { ScenePlayer } from './scenePlayer.ts';
-import { togetherGirls, togetherMoves, togetherPlaceOf, togetherPosition, togetherSet, togetherShare } from './together.ts';
+import { togetherGirls, togetherMoves, togetherPlaceOf, togetherPosition, togetherSet, TOGETHER_SHARE } from './together.ts';
 
 vi.mock('./audio.ts', () => ({ playFart: () => undefined, playVoice: () => undefined }));
 const { LeanSessionRun } = await import('./session.ts');
@@ -46,8 +46,8 @@ describe('where and who', () => {
   it('the girl on him first, at most three', () => {
     expect(togetherGirls('elena', ['kiki', 'elena', 'maya'])).toEqual(['elena', 'kiki', 'maya']);
     expect(togetherGirls('sophie', ['sophie', 'kiki', 'elena', 'maya'])).toHaveLength(3);
-    expect(togetherShare(0)).toBe(1);
-    expect(togetherShare(1)).toBeLessThan(1);
+    // The user: two at the same time is double the stink.
+    expect(TOGETHER_SHARE).toBe(1);
   });
 });
 

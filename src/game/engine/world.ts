@@ -45,6 +45,8 @@ const STUDIO_SH: number[] = [2.4, 2.35, 2.3, 0.9, 0.88, 0.86, 0.35, 0.34, 0.33, 
 export class LeanWorld {
   readonly renderer: Renderer;
   readonly scene = new Scene();
+  /** The clouds' own scene, drawn over the other (renderer.ts). */
+  readonly smoke = new Scene();
   readonly clouds = new Clouds();
   house: LeanHouse | null = null;
   him: LeanCharacter | null = null;
@@ -69,14 +71,16 @@ export class LeanWorld {
     this.renderer = new Renderer(parent);
     initLoaders(this.renderer.gl);
     this.scene.background = new Color(0x15171c);
-    this.scene.add(this.clouds.mesh);
+    this.smoke.add(this.clouds.mesh);
     const tier = savedTier() ?? gpuTest(this.renderer.gl);
     if (!savedTier()) saveTier(tier);
     this.renderer.setTier(tier);
   }
 
-  /** The girl of the scene on air (the clouds fade at her and at him); none: Sophie. */
+  /** The girl of the scene on air (the clouds are thinner over her face and his); none: Sophie. */
   rider: LeanCharacter | null = null;
+  /** The others on him or beside him in it. */
+  others: LeanCharacter[] = [];
 
   get camera(): PerspectiveCamera {
     return this.renderer.camera;
@@ -92,11 +96,11 @@ export class LeanWorld {
       this.last = now;
       const t0 = performance.now();
       for (const h of this.hooks) h(dt);
-      this.clouds.setBodies(this.camera, this.him, this.rider ?? this.sophie);
+      this.clouds.setBodies(this.camera, this.heads());
       this.clouds.update(dt);
       this.followClock();
       this.updateLight();
-      this.renderer.render(this.scene, now);
+      this.renderer.render(this.scene, now, this.smoke);
       // The frame's work: the world's logic, the draw and (with ?benchSync) the GPU's finish (the perf gate's frame time).
       this.work[this.workAt++ % this.work.length] = performance.now() - t0;
       this.onFrame?.(this.renderer.canvas);
@@ -119,6 +123,11 @@ export class LeanWorld {
     return this.houseLoad;
   }
 
+  /** Whose faces the clouds stay thinner over. */
+  heads(): Array<LeanCharacter | null> {
+    return [this.him, this.rider ?? this.sophie, ...this.others];
+  }
+
   /** The house's light by the game's clock (core/daylight.ts), or the look held in the settings. */
   private followClock(): void {
     const time = game.get().save?.time;
@@ -138,7 +147,7 @@ export class LeanWorld {
     this.updateLight();
     // Both storeys for the warm-up frame, so every room's textures are on the GPU before play (no hitch upstairs).
     this.house?.showAll(true);
-    await this.renderer.warm(this.scene);
+    await this.renderer.warm(this.scene, [], this.smoke);
     this.house?.showAll(false);
     this.ready = true;
   }

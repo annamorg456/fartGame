@@ -1,14 +1,18 @@
 // The lean runtime's renderer (docs/EFFICIENCY_PLAN.md §4.2, §4.5): one WebGL2 canvas drawn by plain three.js, AgX
-// tone mapping like the films, the quality tier's render scale, an FXAA pass (Medium and High), a frame cap, the
+// tone mapping like the films, the quality tier's render scale, an FXAA pass (Medium and High) that also lays the
+// clouds over the frame (drawn at half size in their own pass, against the scene's depth: clouds.ts), a frame cap, the
 // adaptive step-down below 45 fps (render scale first), and the counters the perf gate reads. No React.
 import {
   AgXToneMapping, HalfFloatType, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SkinnedMesh, SRGBColorSpace,
-  Vector2, WebGLRenderer, WebGLRenderTarget, type Material, type Object3D, type Texture,
+  Color, DepthTexture, Vector2, WebGLRenderer, WebGLRenderTarget, type Material, type Object3D, type Texture,
 } from 'three';
+import { CLOUD_FRAME } from './clouds.ts';
 import { type QualityTier, TIERS } from './quality.ts';
 
 const FXAA_FRAGMENT = /* glsl */ `
 uniform sampler2D tDiffuse;
+/** The clouds: their light with their cover in alpha (premultiplied). */
+uniform sampler2D tClouds;
 uniform vec2 resolution;
 varying vec2 vUv;
 // FXAA 3.11 (console variant, after Timothy Lottes) on the linear frame: edges from a compressed luma, the blend in
@@ -31,7 +35,8 @@ void main() {
 	vec3 a = 0.5 * ( texture2D( tDiffuse, vUv + dir * ( 1.0 / 3.0 - 0.5 ) ).rgb + texture2D( tDiffuse, vUv + dir * ( 2.0 / 3.0 - 0.5 ) ).rgb );
 	vec3 b = a * 0.5 + 0.25 * ( texture2D( tDiffuse, vUv + dir * -0.5 ).rgb + texture2D( tDiffuse, vUv + dir * 0.5 ).rgb );
 	float lB = luma( b );
-	gl_FragColor = vec4( ( lB < lMin || lB > lMax ) ? a : b, 1.0 );
+	vec4 smoke = texture2D( tClouds, vUv );
+	gl_FragColor = vec4( ( ( lB < lMin || lB > lMax ) ? a : b ) * ( 1.0 - smoke.a ) + smoke.rgb, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 }`;
@@ -54,6 +59,9 @@ export class Renderer {
   readonly canvas: HTMLCanvasElement;
   camera = new PerspectiveCamera(55, 16 / 9, 0.05, 120);
   private target: WebGLRenderTarget | null = null;
+  /** The clouds at half size (Medium, High). */
+  private clouds: WebGLRenderTarget | null = null;
+  private readonly cleared = new Color();
   private readonly post: { scene: Mesh; camera: OrthographicCamera; material: ShaderMaterial };
   private tier: QualityTier = 'medium';
   /** The adaptive step: render scale multiplier (1 = the tier's own). */
@@ -77,7 +85,7 @@ export class Renderer {
     this.gl.info.autoReset = false;
     // Programs compile in parallel off the main thread where the driver allows it (compileAsync polls this).
     this.gl.getContext().getExtension('KHR_parallel_shader_compile');
-    const material = new ShaderMaterial({ name: 'fxaa', uniforms: { tDiffuse: { value: null }, resolution: { value: new Vector2(1, 1) } }, vertexShader: FXAA_VERTEX, fragmentShader: FXAA_FRAGMENT, depthTest: false, depthWrite: false });
+    const material = new ShaderMaterial({ name: 'fxaa', uniforms: { tDiffuse: { value: null }, tClouds: { value: null }, resolution: { value: new Vector2(1, 1) } }, vertexShader: FXAA_VERTEX, fragmentShader: FXAA_FRAGMENT, depthTest: false, depthWrite: false });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);
     quad.frustumCulled = false;
     this.post = { scene: quad, camera: new OrthographicCamera(-1, 1, 1, -1, 0, 1), material };
@@ -108,13 +116,16 @@ export class Renderer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     const size = this.gl.getDrawingBufferSize(new Vector2());
+    this.target?.depthTexture?.dispose();
+    this.target?.dispose();
+    this.clouds?.dispose();
     if (t.fxaa) {
-      this.target?.dispose();
-      this.target = new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, depthBuffer: true });
+      this.target = new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, depthBuffer: true, depthTexture: new DepthTexture(size.x, size.y) });
+      this.clouds = new WebGLRenderTarget(Math.max(1, Math.ceil(size.x / 2)), Math.max(1, Math.ceil(size.y / 2)), { type: HalfFloatType, depthBuffer: false });
       this.post.material.uniforms.resolution!.value.set(size.x, size.y);
     } else {
-      this.target?.dispose();
       this.target = null;
+      this.clouds = null;
     }
   }
 
@@ -124,18 +135,39 @@ export class Renderer {
     return now - this.lastDrawn >= 1000 / cap - 2;
   }
 
-  /** Draws the scene (and the FXAA pass); counts the frame. */
-  render(scene: Scene, now: number): void {
+  /** Draws the scene, the clouds over it (and the FXAA pass); counts the frame. */
+  render(scene: Scene, now: number, smoke?: Scene): void {
     const info = this.gl.info;
     info.reset();
-    if (this.target) {
+    CLOUD_FRAME.camera.value.set(this.camera.near, this.camera.far);
+    if (this.target && this.clouds) {
       // The scene pass writes linear light (three tone-maps only on the screen); the FXAA pass tone-maps once.
       this.gl.setRenderTarget(this.target);
       this.gl.render(scene, this.camera);
+      // The clouds, against the scene's depth: no hard edge where a flat sprite meets a body.
+      CLOUD_FRAME.tDepth.value = this.target.depthTexture;
+      CLOUD_FRAME.soft.value = 1;
+      CLOUD_FRAME.res.value.set(this.clouds.width, this.clouds.height);
+      this.gl.getClearColor(this.cleared);
+      const alpha = this.gl.getClearAlpha();
+      this.gl.setClearColor(0x000000, 0);
+      this.gl.setRenderTarget(this.clouds);
+      this.gl.clear();
+      if (smoke) this.gl.render(smoke, this.camera);
+      this.gl.setClearColor(this.cleared, alpha);
       this.gl.setRenderTarget(null);
       this.post.material.uniforms.tDiffuse!.value = this.target.texture;
+      this.post.material.uniforms.tClouds!.value = this.clouds.texture;
       this.gl.render(this.post.scene, this.post.camera);
-    } else this.gl.render(scene, this.camera);
+    } else {
+      CLOUD_FRAME.soft.value = 0;
+      this.gl.render(scene, this.camera);
+      if (smoke) {
+        this.gl.autoClear = false;
+        this.gl.render(smoke, this.camera);
+        this.gl.autoClear = true;
+      }
+    }
     if (this.sync) this.gl.getContext().finish();
     this.stats.calls = info.render.calls;
     this.stats.triangles = info.render.triangles;
@@ -169,15 +201,16 @@ export class Renderer {
   }
 
   /** Compiles every program the scene needs, off the main thread where possible (the loading screen's warm-up). */
-  async warm(scene: Scene, extra: Object3D[] = []): Promise<void> {
+  async warm(scene: Scene, extra: Object3D[] = [], smoke?: Scene): Promise<void> {
     for (const o of extra) scene.add(o);
     // Compiled for where frames are drawn (the FXAA target: linear output), else the program would compile twice.
     this.gl.setRenderTarget(this.target);
     await this.gl.compileAsync(scene, this.camera);
+    if (smoke) await this.gl.compileAsync(smoke, this.camera);
     this.gl.setRenderTarget(null);
     await this.gl.compileAsync(this.post.scene, this.post.camera);
     // A frame behind the screen uploads the textures and geometry.
-    this.render(scene, performance.now());
+    this.render(scene, performance.now(), smoke);
     for (const o of extra) scene.remove(o);
   }
 

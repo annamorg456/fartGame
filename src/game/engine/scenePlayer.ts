@@ -9,7 +9,7 @@ import type { Answer } from '../core/session.ts';
 import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
-import type { FillBox } from './clouds.ts';
+import { CLOUD_FRAME, type FartFrom, type FillBox } from './clouds.ts';
 import type { GirlShift } from './girlFit.ts';
 import type { LeanWorld } from './world.ts';
 
@@ -146,6 +146,7 @@ export class ScenePlayer {
   private apply(): void {
     const p = this.part!;
     this.w.rider = this.her;
+    this.w.others = [...this.cast.values()];
     this.him.poseAt(p.him, this.t);
     if (!this.herFree) {
       this.fitHer(1);
@@ -159,6 +160,7 @@ export class ScenePlayer {
     }
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
+    CLOUD_FRAME.pov.value = usePov ? 1 : 0;
     const l = usePov ? this.eyes : this.cam;
     poseLens(l, usePov ? p.pov! : p.camera, this.t);
     const cam = this.w.camera;
@@ -211,11 +213,22 @@ export class ScenePlayer {
         this.w.clouds.fill(hips, into, 'puff', 0.7);
         return;
       }
-      back.set(0, 0, -1).applyQuaternion(girl.group.quaternion);
-      back.y = 0;
-      back.normalize();
-      this.w.clouds.burst(hips, back, 'puff', 0.7);
+      this.w.clouds.fart(this.fartFrom(girl), 'puff', 0.7);
     }, delay * 1000);
+  }
+
+  /** Where a girl's fart comes out, the face of the man it is for (his, or the one beside him's), his own lens. */
+  private fartFrom(girl: LeanCharacter): FartFrom {
+    const f: FartFrom = { at: new Vector3(), dir: new Vector3(), side: new Vector3() };
+    girl.buttPosition(f.at, f.dir, f.side);
+    for (const man of [this.him, this.cast.get('luca')]) {
+      const eyes = man?.eyePosition(new Vector3());
+      if (eyes && (!f.face || eyes.distanceTo(f.at) < f.face.distanceTo(f.at))) {
+        f.face = eyes;
+        f.lens = man === this.him && this.pov && this.part?.pov ? this.w.camera : null;
+      }
+    }
+    return f;
   }
 
   private events(): void {
@@ -240,21 +253,17 @@ export class ScenePlayer {
         const key = e.who === 'sophie' ? 'her' : String(e.who ?? 'her');
         if (this.mute.has(key)) return;
         who.hipsPosition(hips);
-        back.set(0, 0, -1).applyQuaternion(who.group.quaternion);
-        back.y = 0;
-        back.normalize();
         const kind = this.silentFarts ? 'silent' : (this.kinds[key] ?? this.kind);
         const big = kind === 'deadly' || kind === 'long';
         if (this.fartCloud) this.fartCloud(kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
         // W5: a fart into a box (the glass box, the closet) fills it.
         else if (e.into) this.w.clouds.fill(hips, e.into as FillBox, kind, Number(e.size ?? 1) * (big ? 1.3 : 1));
         else {
-          this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+          this.w.clouds.fart(this.fartFrom(who), kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
           // Her hips smell on (clouds.ts): the line of stink he sniffs at.
           this.w.clouds.stink(`scene-${who.name}`, (at, dir) => {
             if (!who.group.visible) return false;
-            who.hipsPosition(at);
-            dir.set(0, 0, -1).applyQuaternion(who.group.quaternion).setY(0).normalize();
+            who.buttPosition(at, dir);
             return true;
           }, kind, 12);
         }

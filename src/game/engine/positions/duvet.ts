@@ -15,7 +15,7 @@ import {
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BUMP_LIFE, bumpEnvelope } from '../../../blanket/fartBump.ts';
 import { loadGlb, loadPack } from '../assets.ts';
-import { Clouds, type FillBox } from '../clouds.ts';
+import { CLOUD_FRAME, Clouds, type FillBox } from '../clouds.ts';
 import { charMaterial } from '../materials.ts';
 import type { LeanWorld } from '../world.ts';
 
@@ -254,11 +254,13 @@ export class Duvet {
     gas.uniforms.opacity!.value = GAS_OPACITY;
     // A haze over everything in there: cut by their bodies' depth, each flat puff left its outline on his shirt.
     gas.depthTest = false;
+    gas.uniforms.flatHaze!.value = 1;
     d.group.traverse((o) => {
       const tint = ((o as SkinnedMesh).material as ShaderMaterial | undefined)?.uniforms?.tint as { value: Color } | undefined;
       if (tint) d.tints.push({ value: tint.value, base: tint.value.clone() });
     });
-    world.scene.add(d.group, d.gas.mesh);
+    world.scene.add(d.group);
+    world.smoke.add(d.gas.mesh);
     return d;
   }
 
@@ -277,6 +279,8 @@ export class Duvet {
         this.gas.fill(new Vector3(x, y, z), box, kind, big ? 1.7 : 1.4, k * (kind === 'brown' ? 0.35 : 0.7));
         this.fills.push(-k * 0.7);
       }
+      // In his own view it comes at his eyes.
+      if (CLOUD_FRAME.pov.value > 0 && this.under) this.gas.atLens(new Vector3(x, y, z), this.world.camera, kind, big ? 1.2 : 0.9, 0.15);
     }
     const hems = this.meta.hems;
     if (!hems.length) return;
@@ -309,7 +313,7 @@ export class Duvet {
         this.outside.visible = !under;
       }
     }
-    this.gas.setBodies(this.world.camera, this.world.him, this.world.rider ?? this.world.sophie);
+    this.gas.setBodies(this.world.camera, this.world.heads());
     this.gas.update(dt);
   }
 
@@ -317,7 +321,8 @@ export class Duvet {
   remove(): void {
     for (const t of this.timers) window.clearTimeout(t);
     this.timers.length = 0;
-    this.world.scene.remove(this.group, this.gas.mesh);
+    this.world.scene.remove(this.group);
+    this.world.smoke.remove(this.gas.mesh);
     this.gas.mesh.geometry.dispose();
     (this.gas.mesh.material as ShaderMaterial).dispose();
     this.world.clouds.mesh.visible = true;
