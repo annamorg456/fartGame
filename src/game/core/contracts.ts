@@ -78,6 +78,8 @@ export type SessionChange =
   | { kind: 'position'; to: PositionId }
   | { kind: 'join'; girl: FartGirlId }
   | { kind: 'turns' }
+  // All the session's girls on him at the same time (engine/together.ts).
+  | { kind: 'together' }
   | { kind: 'break'; seconds: number }
   | { kind: 'room'; to: RoomId; position: PositionId };
 
@@ -119,6 +121,8 @@ export interface SessionRequest {
   guys?: GuyId[];
   room?: RoomId;
   mode?: SessionMode;
+  /** All its girls on him at once from the start (free play; in a session: the 'together' change). */
+  together?: true;
 }
 
 /** Hooks the logic gives a running session. */

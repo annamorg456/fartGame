@@ -81,6 +81,10 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 
 ## Sessions (as her)
 
+With more girls the first question is how they share you: **take turns**, or **both (all) at once**: two squat on your face
+butt to butt, a third bends over beside it, and every press is all of them (whoever has gas). On the living room floor, or
+on the bed when you are in the bedroom. Also in Free play: "Two girls, both at once", "Three girls, all at once".
+
 Most open with a short cut scene (she walks up, says her line, and you see her sit down through his eyes). Then a cursor
 sweeps the bar: stop it in the middle for STRONG or DEADLY (her gas widens the middle; the cursor speeds up with every
 fart; STRONG and DEADLY open a quick second bar for a run of 2 or 3). Each fart is a beat: the cloud, a deep sound, his

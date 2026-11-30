@@ -14,6 +14,7 @@ import type { LeanCharacter } from './character.ts';
 import { fadeTo } from './fade.ts';
 import type { LeanRoam } from './roam.ts';
 import type { ScenePlayer } from './scenePlayer.ts';
+import { RIDER_KEYS, togetherGirls } from './together.ts';
 
 const DIP = 0.35;
 
@@ -36,6 +37,12 @@ export interface Bench {
   moved: (position: PositionId) => void;
   /** One frame: the watching girls' clips. */
   tick: (dt: number) => void;
+  /** All of them on him at once (engine/together.ts): the others in the session's dress, in the scene player's cast; who, in order. */
+  together: () => Promise<FartGirlId[]>;
+  /** No longer all at once: the cast is empty (`end`: the session is over, free roam's dress back; else `moved` follows). */
+  apart: (end: boolean) => void;
+  /** The others on him take their underwear off too. */
+  goBare: () => Promise<void>;
   /** The rider when she is not Sophie (the flow puts her outfit back after), else null. */
   riderOther: () => { id: GirlId; c: LeanCharacter } | null;
 }
@@ -77,6 +84,7 @@ export async function makeBench(o: {
     });
   }
   let rider = o.girls[0]!;
+  let on: FartGirlId[] = [];
   // The others watch from the couch from the start.
   await Promise.all(o.girls.slice(1).map((id) => seats.get(id)!.watch()));
   const bench: Bench = {
@@ -104,10 +112,37 @@ export async function makeBench(o: {
       }
     },
     moved(): void {
-      for (const s of seats.values()) if (s.id !== rider) void s.watch();
+      for (const s of seats.values()) if (s.id !== rider && !on.includes(s.id)) void s.watch();
     },
     tick(dt: number): void {
-      for (const s of seats.values()) if (s.id !== rider) s.c.update(dt);
+      for (const s of seats.values()) if (s.id !== rider && !on.includes(s.id)) s.c.update(dt);
+    },
+    async together(): Promise<FartGirlId[]> {
+      const all = togetherGirls(rider, o.girls);
+      o.player.cast.clear();
+      on = all.slice(1);
+      await Promise.all(on.map(async (id, i) => {
+        const s = seats.get(id)!;
+        await s.c.setParts(girlParts(o.pack, id, o.bare() ? 'bare' : o.dress, 'session'));
+        s.c.clearFaces();
+        s.c.setVisible(true);
+        o.player.cast.set(RIDER_KEYS[i + 1]!, s.c);
+      }));
+      return all;
+    },
+    apart(end: boolean): void {
+      const were = on;
+      on = [];
+      o.player.cast.clear();
+      for (const id of were) {
+        const s = seats.get(id)!;
+        s.c.shift.set(0, 0, 0);
+        // (Sophie's own outfit and place are the flow's at the session's end.)
+        if (end && id !== 'sophie') void s.c.setParts(girlParts(o.pack, id, o.dress, 'roam'));
+      }
+    },
+    async goBare(): Promise<void> {
+      await Promise.all(on.map((id) => seats.get(id)!.c.setParts(girlParts(o.pack, id, 'bare', 'session'))));
     },
     riderOther: () => (rider === 'sophie' ? null : { id: rider, c: seats.get(rider)!.c }),
   };

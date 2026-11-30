@@ -79,6 +79,9 @@ export class ScenePlayer {
   /** E3B: how her body is moved to fit the position (engine/girlFit.ts), by her name. */
   fit: ((girl: string) => GirlShift) | null = null;
   private fired = new Set<number>();
+  /** Several girls at once (engine/together.ts): each one's fart kind by her key, and who has none to give. */
+  private kinds: Readonly<Record<string, string>> = {};
+  private mute: ReadonlySet<string> = new Set();
   /** E2B: the extra people of the parts by key (the board game's Luca and second girl), posed and their events fired. */
   readonly cast = new Map<string, LeanCharacter>();
   private readonly cam = lens('__camera');
@@ -96,7 +99,7 @@ export class ScenePlayer {
     this.her = c;
   }
 
-  play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number; answer?: Answer | null; victim?: string } = {}): void {
+  play(part: ScenePart, o: { from?: number; silentFarts?: boolean; kind?: string; run?: number; answer?: Answer | null; victim?: string; kinds?: Record<string, string>; mute?: ReadonlySet<string> } = {}): void {
     // W1: every staged scene is on the ground floor (he may have been upstairs when it started).
     this.w.house?.setLevel(0);
     this.part = part;
@@ -105,6 +108,8 @@ export class ScenePlayer {
     this.silentFarts = o.silentFarts ?? false;
     this.kind = o.kind ?? (part.meta.kind as string | undefined) ?? 'puff';
     this.run = o.run ?? 1;
+    this.kinds = o.kinds ?? {};
+    this.mute = o.mute ?? new Set();
     this.paused = false;
     this.answer = o.answer ?? null;
     this.victim = o.victim ?? 'him';
@@ -146,7 +151,12 @@ export class ScenePlayer {
       this.fitHer(1);
       this.her.poseAt(p.her, this.t);
     }
-    for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
+    for (const [key, clip] of Object.entries(p.extras ?? {})) {
+      const c = this.cast.get(key);
+      if (!c) continue;
+      if (this.fit && key.startsWith('girl')) this.fitTo(c, 1);
+      c.poseAt(clip, this.t);
+    }
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
     const l = usePov ? this.eyes : this.cam;
@@ -174,10 +184,14 @@ export class ScenePlayer {
 
   /** Her fit to the position (E3B), `k` of it (a walk-in's sit-down brings it in with the blend). */
   fitHer(k: number): void {
-    const fit = this.fit?.(this.her.name) ?? null;
-    if (fit) back.set(0, 0, 1).applyQuaternion(this.her.group.quaternion).setY(0).normalize().multiplyScalar(fit.ahead * k).setY(fit.up * k);
+    this.fitTo(this.her, k);
+  }
+
+  private fitTo(c: LeanCharacter, k: number): void {
+    const fit = this.fit?.(c.name) ?? null;
+    if (fit) back.set(0, 0, 1).applyQuaternion(c.group.quaternion).setY(0).normalize().multiplyScalar(fit.ahead * k).setY(fit.up * k);
     else back.set(0, 0, 0);
-    this.her.shift.copy(back);
+    c.shift.copy(back);
   }
 
   /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */
@@ -214,18 +228,22 @@ export class ScenePlayer {
     events.forEach((e, i) => {
       if (this.fired.has(i) || e.t > this.t) return;
       this.fired.add(i);
+      // A girl of the part who is not in this session (two at once out of three).
+      if (String(e.who ?? '').startsWith('girl') && !this.cast.has(String(e.who))) return;
       const who = e.who === 'him' ? this.him : (this.cast.get(String(e.who ?? '')) ?? this.her);
       if (e.kind === 'face') who.addFaces([{ expr: String(e.expr), start: 0, length: Number(e.length ?? 1), weight: Number(e.weight ?? 0.8) }]);
       else if (e.kind === 'voice' && e.sound) {
         if (!this.plan || e.who !== this.victim || !REPLACED.has(String(e.sound))) playVoice(String(e.sound));
       }
       else if (e.kind === 'fart') {
-        // The girl who farts (E2B: the board game's second girl is one of the extras).
+        // The girl who farts (E2B: the board game's second girl is one of the extras); one with no gas left does not.
+        const key = e.who === 'sophie' ? 'her' : String(e.who ?? 'her');
+        if (this.mute.has(key)) return;
         who.hipsPosition(hips);
         back.set(0, 0, -1).applyQuaternion(who.group.quaternion);
         back.y = 0;
         back.normalize();
-        const kind = this.silentFarts ? 'silent' : this.kind;
+        const kind = this.silentFarts ? 'silent' : (this.kinds[key] ?? this.kind);
         const big = kind === 'deadly' || kind === 'long';
         if (this.fartCloud) this.fartCloud(kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
         // W5: a fart into a box (the glass box, the closet) fills it.

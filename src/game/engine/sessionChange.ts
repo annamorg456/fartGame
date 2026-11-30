@@ -17,6 +17,7 @@ import type { LeanRoam } from './roam.ts';
 import type { ScenePlayer } from './scenePlayer.ts';
 import type { LeanSessionRun } from './session.ts';
 import { type Bench, makeBench } from './sessionTurns.ts';
+import { type TogetherPlace, togetherMoves, togetherPlaceOf, togetherPosition, togetherSet } from './together.ts';
 import type { LeanWorld } from './world.ts';
 
 const DIP = 0.4;
@@ -44,8 +45,41 @@ export function canChange(change: SessionChange): boolean {
   return to === null || !!LEAN_POSITIONS[to];
 }
 
+/**
+ * All of them on him at once (engine/together.ts): under a dip to black every girl of the session in her place on the
+ * baked set, on the living room floor or on the bed.
+ */
+async function together(c: ChangeCtx, where?: TogetherPlace): Promise<void> {
+  const bench = c.bench();
+  if (!bench) return;
+  const from = c.run.positionNow;
+  const place = where ?? togetherPlaceOf(from, c.req.room);
+  const set = await clipSet(togetherSet(c.look, place));
+  const was = c.run.girlIds.length;
+  if (togetherMoves(from)) game.toast(place === 'bed' ? 'On the bed, then. There is room for all of us.' : 'On the floor, then. There is room for all of us.', 2.4);
+  await fadeTo(1, DIP);
+  try {
+    c.stage()?.leave(false);
+    c.setStage(null);
+    await positionParts(c.w, set, c.req, c.look, null, false);
+    const riders = await bench.together();
+    c.setStage({ leave: (end) => bench.apart(end === true) });
+    c.setAfter(afterOf(leanPosition(togetherPosition(place)), set.meta['setup/him']));
+    c.run.switchTo(set, togetherPosition(place), riders);
+    // More than fit on him: they watch.
+    if (riders.length < was) bench.moved(togetherPosition(place));
+  } finally {
+    await fadeTo(0, DIP);
+  }
+}
+
 /** Another position (and room): under a dip to black the session goes on there. */
 async function changeStage(c: ChangeCtx, to: PositionId, room?: RoomId): Promise<void> {
+  // All at once, and the face-sit moves to the bed or the floor: still all at once there.
+  if (c.run.together && (to === 'floor_facesit' || to === 'bed_facesit')) {
+    await together(c, to === 'bed_facesit' ? 'bed' : 'rug');
+    return;
+  }
   const req: SessionRequest = { ...c.req, position: to, ...(room ? { room } : {}) };
   const floor = to === 'floor_facesit';
   const pos = leanPosition(to, req);
@@ -53,7 +87,7 @@ async function changeStage(c: ChangeCtx, to: PositionId, room?: RoomId): Promise
   const set = await clipSet(floor ? sessionSet(c.look, floorPlaceOfRoom(req.room)) : pos.set(c.look, req));
   await fadeTo(1, DIP);
   try {
-    c.stage()?.leave();
+    c.stage()?.leave(false);
     c.setStage(null);
     const parts = await positionParts(c.w, set, req, c.look, floor ? null : pos, false);
     c.setStage((await pos.enter?.({ world: c.w, set, player: c.player })) ?? null);
@@ -78,9 +112,16 @@ async function join(c: ChangeCtx, girl: FartGirlId): Promise<void> {
       player: c.player, bare: () => c.run.bare, position: () => c.run.positionNow,
     });
     if (!bench) return;
+    const all = c.run.together;
+    if (all) c.stage()?.leave(false);
     c.setBench(bench);
     c.run.join(girl);
     game.toast(`${GIRL_LOOKS[girl].name} joins in.`, 2.6);
+    // They were all on him: she gets on him with them.
+    if (all) {
+      c.setStage(null);
+      await together(c, c.run.positionNow === 'bed_facesit' ? 'bed' : 'rug');
+    }
   } finally {
     await fadeTo(0, DIP);
   }
@@ -92,6 +133,7 @@ export async function applyChange(c: ChangeCtx, change: SessionChange): Promise<
     if (change.kind === 'position') await changeStage(c, change.to);
     else if (change.kind === 'room') await changeStage(c, change.position, change.to);
     else if (change.kind === 'join') await join(c, change.girl);
+    else if (change.kind === 'together') await together(c);
   } catch (error) {
     console.error('session change', change, error);
     game.toast('She changes her mind.', 2);

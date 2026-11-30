@@ -22,6 +22,8 @@ export const EXPECT = {
   hide_seek: { position: 'all_fours' },
   hip_sniff: { position: 'hip_sniff' },
   two_girls: { position: 'floor_facesit', girls: 2 },
+  both_at_once: { position: 'floor_facesit', girls: 2 },
+  three_at_once: { position: 'bed_facesit', girls: 3 },
   board_game: { position: 'floor_facesit', girls: 2 },
   duel: { position: 'floor_facesit', girls: 2 },
   gas_mask: { position: 'gas_mask' },

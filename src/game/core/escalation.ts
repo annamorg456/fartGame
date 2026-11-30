@@ -102,7 +102,11 @@ export function questionsFor(v: SessionView, ctx: EscalationCtx): EscalationQues
   }
   // Turns between girls.
   if (v.girls.length >= 2 && !asked.has('turns')) {
-    out.push({ id: 'turns', speaker: v.girls[1]!.id, text: 'Take turns? One each, nice and slow.', choices: [choice('turns', 'Take turns.', { kind: 'turns' }), choice('both', 'Both at once.', null, 2)] });
+    const all = v.girls.length > 2;
+    out.push({
+      id: 'turns', speaker: v.girls[1]!.id, text: all ? 'Take turns? One each, nice and slow. Or all of us at once?' : 'Take turns? One each, nice and slow. Or both of us at once?',
+      choices: [choice('turns', 'Take turns.', { kind: 'turns' }), choice('both', all ? 'All at once.' : 'Both at once.', { kind: 'together' }, 2)],
+    });
   }
   // A break (yes: his meter drains a bit; no: a mood bonus).
   if (v.meter >= 55 && !asked.has('break')) {
@@ -119,6 +123,9 @@ export function askNow(v: SessionView, ctx: EscalationCtx, lastAt: number | null
   // Bedtime's own question comes first, and always.
   const bed = qs.find((q) => q.id === BED_OPTIONS[v.position]?.id);
   if (bed) return bed;
+  // With more girls: how they share him comes first, and always.
+  const share = qs.find((q) => q.id === 'turns');
+  if (share) return share;
   if (!qs.length || r() > chance) return null;
   // A break comes first when he is close to the edge; otherwise a random one.
   const brk = qs.find((q) => q.id === 'break');
