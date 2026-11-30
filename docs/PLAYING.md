@@ -66,6 +66,9 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    goes up: she never farts.
 7. **Waiting for gas.** Hold T, or press **Wait for gas** (bottom right): it skips ahead until Sophie has enough for a
    storm (up to 6 hours; with no food in her it says to feed her).
+   **The bedroom, at any hour:** E "Call Sophie" anywhere in it: she walks over (with 20 gas or more) and you pick: sit on my
+   face, full weight, under the duvet, all fours in the closet, the fart box. Beside the bed in the day E "Lie down": take a
+   nap and she wakes you by sitting on you, once she has gas (empty, she helps herself from the fridge first).
 8. **The end of the day.** At the bed from 20:00, E "Go to bed": with gas and a good mood Sophie offers a session, else
    (or with "Just sleep") the night passes: digestion, his meter empty, the fridge restocked, the friends home.
 

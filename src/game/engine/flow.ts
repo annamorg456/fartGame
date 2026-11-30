@@ -29,6 +29,7 @@ import { loadPack } from './assets.ts';
 import { preloadSounds } from './audio.ts';
 import { floorPlaceOfRoom } from '../scene/stages/floorPlaces.ts';
 import { preloadBare, setBareRider } from './bareQuestion.ts';
+import { bedroomSpot } from './bedroomCall.ts';
 import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
@@ -190,6 +191,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     await roam.girls.household.settleAll(save.time).catch((e: unknown) => console.warn('household', e));
     // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
     roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
+    // The bedroom at any hour: calling her, or a nap until she comes.
+    roam.spots.push(bedroomSpot({ roam: () => roam, start: (req) => startSession(req) }));
     roam.frame(0);
     if (!warmed) {
       // Every program the game draws, compiled behind the loading screen (the cut scene's and session's sets load too).

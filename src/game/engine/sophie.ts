@@ -23,6 +23,10 @@ const WALK_RATE = 0.85;
 
 export type SophieMode = 'walking' | 'turning' | 'doing' | 'eating' | 'standing';
 
+/** Called, she walks at most this far (m) and stops this near him. */
+const COME_FROM = 6.5;
+const COME_NEAR = 1.05;
+
 /** Seconds she stays standing after a fart before going back to her activity (the cloud and the Sniff prompt). */
 const STAND_HOLD = 2.6;
 /** The activities she does seated (the couch): she gets up before a fart (docs/GAME_FEEDBACK.md 3). */
@@ -52,6 +56,8 @@ export class LeanSophie {
   private eatLeft = 0;
   private readonly r: Rand;
   private wanted: ActivityId | null = null;
+  /** He called her (engine/bedroomCall.ts): she walks to where he is, then `ready`. */
+  private coming: { him: () => { x: number; z: number }; ready: () => void } | null = null;
   /** Seconds she has waited for him to clear her way. */
   private blocked = 0;
   /** Seconds left of walking on past him (held up too long). */
@@ -65,7 +71,7 @@ export class LeanSophie {
   /** A baked way of farting where she is (engine/roamFart.ts): its clip's time, the fart's, and what it starts. */
   private gesturing: { t: number; at: number; end: number; ready: (() => void) | null } | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
-  private stand: { phase: 'rise' | 'turn' | 'hold' | 'back' | 'sit'; t: number; face: number; ready: (() => void) | null; baked: boolean } | null = null;
+  private stand: { phase: 'rise' | 'turn' | 'hold' | 'back' | 'sit'; t: number; face: number; ready: (() => void) | null; baked: boolean; stay?: boolean } | null = null;
 
   constructor(private readonly c: LeanCharacter, private readonly set: ClipSet, seed: number) {
     this.r = rand(seed ^ 0x3c6ef372);
@@ -125,6 +131,7 @@ export class LeanSophie {
     this.yaw = (s.yaw * Math.PI) / 180;
     this.mode = 'doing';
     this.gesturing = null;
+    this.coming = null;
     this.path = [];
     const [lo, hi] = ACTIVITY_RULES[act].minutes;
     this.until = time + (minutes ?? Math.round(lo + this.r() * (hi - lo)));
@@ -137,12 +144,75 @@ export class LeanSophie {
     const s = this.standOf(act);
     this.wanted = act;
     this.gesturing = null;
+    this.coming = null;
     const from = { x: this.x, z: this.z };
     const to = { x: s.at[0], z: s.at[2] };
     const found = nav?.findPath(nav.nearestWalkable(from.x, from.z) ?? from, nav.nearestWalkable(to.x, to.z) ?? to) ?? null;
     this.path = found && found.length ? [...found, to] : [to];
     this.mode = 'walking';
     this.c.play(this.clip('walk'), { fade: 0.3, speed: WALK_RATE });
+  }
+
+  /**
+   * He calls her: she walks to where he is (from no further than COME_FROM m of the way: the rest she is out of sight),
+   * stops beside him, turns to him, then `ready`. False when she is busy (farting, getting up).
+   */
+  comeTo(nav: NavGrid | null, him: () => { x: number; z: number }, ready: () => void): boolean {
+    if (this.mode !== 'doing' && this.mode !== 'walking' && this.mode !== 'turning' && this.mode !== 'eating') return false;
+    if (this.mode === 'doing') {
+      const s = this.standOf(this.activity);
+      this.x = s.at[0];
+      this.z = s.at[2];
+      this.yaw = (s.yaw * Math.PI) / 180;
+    }
+    const to = him();
+    const start = nav?.nearestWalkable(this.x, this.z) ?? { x: this.x, z: this.z };
+    const goal = nav?.nearestWalkable(to.x, to.z) ?? to;
+    const found = nav?.findPath(start, goal) ?? null;
+    let way: Point[] = found && found.length ? [start, ...found] : [start, goal];
+    let left = way.slice(1).reduce((d, p, i) => d + Math.hypot(p.x - way[i]!.x, p.z - way[i]!.z), 0);
+    // The far part of the way passes at once (two rooms off).
+    while (left > COME_FROM && way.length > 1) {
+      const step = Math.hypot(way[1]!.x - way[0]!.x, way[1]!.z - way[0]!.z);
+      const skip = Math.min(step, left - COME_FROM);
+      const k = step > 0 ? skip / step : 1;
+      const from = { x: way[0]!.x + (way[1]!.x - way[0]!.x) * k, z: way[0]!.z + (way[1]!.z - way[0]!.z) * k };
+      way = skip >= step - 1e-6 ? way.slice(1) : [from, ...way.slice(1)];
+      left -= skip;
+    }
+    this.x = way[0]!.x;
+    this.z = way[0]!.z;
+    this.path = way.slice(1);
+    this.gesturing = null;
+    this.stand = null;
+    this.wanted = null;
+    this.blocked = 0;
+    this.coming = { him, ready };
+    this.mode = 'walking';
+    if (this.path[0]) this.yaw = Math.atan2(this.path[0].x - this.x, this.path[0].z - this.z);
+    this.c.play(this.clip('walk'), { fade: 0.15, speed: WALK_RATE });
+    return true;
+  }
+
+  /** She is on her way to him, or there and waiting for his answer. */
+  get called(): boolean {
+    return !!this.coming || (this.mode === 'standing' && !!this.stand?.stay);
+  }
+
+  /** He wants nothing after all: on to her next activity. */
+  leaveCall(nav: NavGrid | null, time: number): void {
+    this.stand = null;
+    this.goTo(this.pick(time), nav, time);
+  }
+
+  /** Beside him: she turns to him and asks. */
+  private arriveAt(him: { x: number; z: number }): void {
+    const ready = this.coming?.ready ?? null;
+    this.coming = null;
+    this.path = [];
+    this.mode = 'standing';
+    this.stand = { phase: 'turn', t: 0, face: Math.atan2(him.x - this.x, him.z - this.z), ready, baked: false, stay: true };
+    this.c.play(this.clip('idle'), { fade: 0.25 });
   }
 
   /** She eats where she is (a standing loop) for `seconds`, then carries on. */
@@ -223,6 +293,8 @@ export class LeanSophie {
             ready?.();
           }
         } else {
+          // He called her: she stays until he has answered (leaveCall, or the session).
+          if (st.stay) break;
           st.t -= dt;
           // Held (his Sniff prompt is up, or a talk): she waits standing for him, then goes back.
           if (st.t <= 0 && !this.held && st.baked) {
@@ -248,6 +320,13 @@ export class LeanSophie {
         }
         break;
       case 'walking': {
+        if (this.coming) {
+          const at = this.coming.him();
+          if (Math.hypot(at.x - this.x, at.z - this.z) < COME_NEAR || !this.path.length) {
+            this.arriveAt(at);
+            break;
+          }
+        }
         const next = this.path[0];
         if (!next) {
           this.mode = 'turning';
