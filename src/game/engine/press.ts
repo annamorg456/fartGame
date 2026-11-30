@@ -139,13 +139,15 @@ export function pressBodies(him: Body | null, girls: readonly Body[], on: boolea
   }
 }
 
-/** The dents of everybody who is low (sitting, lying, kneeling) into the soft furniture. */
-export function dentFurniture(bodies: readonly Body[]): void {
+/** The dents of everybody who is low (sitting, lying, kneeling) into the soft furniture; where their middles are. */
+export function dentFurniture(bodies: readonly Body[]): Vector3[] {
+  const low: Vector3[] = [];
   let n = 0;
   for (const b of bodies) {
     if (!b.contact) continue;
     b.contact.update();
     if (middleOf(b.contact).y > 1.02) continue;
+    low.push(middleOf(b.contact).clone());
     for (const c of b.contact.capsules) {
       if (n >= DENT_CAPS) break;
       if (c.part === 'fingers') continue;
@@ -155,6 +157,7 @@ export function dentFurniture(bodies: readonly Body[]): void {
     }
   }
   DENTS.dentN.value = n;
+  return low;
 }
 
 // ---- The same rule on the CPU (the checker, tests) ---------------------------------------------------------------

@@ -105,6 +105,7 @@ export class LeanWorld {
       this.followClock();
       this.updateLight();
       this.renderer.render(this.scene, now, this.smoke);
+      this.house?.soft.drawn();
       // The frame's work: the world's logic, the draw and (with ?benchSync) the GPU's finish (the perf gate's frame time).
       this.work[this.workAt++ % this.work.length] = performance.now() - t0;
       this.onFrame?.(this.renderer.canvas);
@@ -130,7 +131,7 @@ export class LeanWorld {
     if (phase === 'roam') for (const c of here) this.still(c, c === him);
     if (him && !him.group.visible) him.group.updateMatrixWorld();
     pressBodies(him, here.filter((c) => c !== him), phase === 'session' || phase === 'cutscene' || phase === 'result');
-    dentFurniture(him && !him.group.visible && phase !== 'roam' ? [him, ...here] : here);
+    this.house?.soft.draw(dentFurniture(him && !him.group.visible && phase !== 'roam' ? [him, ...here] : here));
   }
 
   /** The house, Sophie, her clips and the core sounds (started behind the title; awaited by New game / Continue). */

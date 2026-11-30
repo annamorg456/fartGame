@@ -19,7 +19,7 @@ import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, THROUGH_STAIRWEL
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { type BackdropSide, closeBackdropRing, mirrorWrap } from './backdropRing.ts';
 import { LIGHT, roomMaterial, type RoomUniforms, WHITE } from './materials.ts';
-import { refine } from './refine.ts';
+import { SoftPieces } from './softPieces.ts';
 import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
@@ -84,6 +84,8 @@ const SOFT = /:(fabric|throw_pillows_01|sheet|duvet|pillows|dining_chair_02|upho
 export class LeanHouse {
   readonly group = new Group();
   readonly rooms = new Map<string, RoomState>();
+  /** What gives way under people (engine/softPieces.ts). */
+  readonly soft = new SoftPieces();
   /** Every room surface (the camera raycasts `shownMeshes`). */
   readonly collide: Mesh[] = [];
   readonly movable = new Map<string, { object: Object3D; home: Vector3 }>();
@@ -213,10 +215,7 @@ export class LeanHouse {
         const soft = SOFT.test(src.name);
         // Rugs lie flat: at their modelled 2 cm everybody's toes are in them.
         if (RUG.test(src.name)) flatten(mesh.geometry, 0.3);
-        if (soft) {
-          mesh.updateWorldMatrix(true, false);
-          mesh.geometry = refine(mesh.geometry, mesh.matrixWorld);
-        }
+        if (soft) this.soft.add(mesh);
         mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, lit[0]?.scale ?? 1, alpha, soft);
         if (upload && src.map) upload(src.map);
         mesh.matrixAutoUpdate = false;

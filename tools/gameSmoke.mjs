@@ -553,7 +553,18 @@ try {
     await waitFor('her offer', () => !!window.passOut.state().dialog?.text, undefined, 30_000);
     await waitFor('her offer\'s choices', () => !document.querySelector('[data-testid="choice-bed_facesit"]')?.hasAttribute('disabled'), undefined, 30_000);
     await snap('w4-02-bed-offer');
-    await page.click('[data-testid="choice-bed_facesit"]');
+    const own = await page.$('[data-testid="choice-bed_facesit"]');
+    if (own) await own.click();
+    else {
+      // The bedtime scenes ask first (go to bed, stay up): up, and the session straight away.
+      await page.evaluate(() => {
+        const d = window.passOut.game.get().dialog;
+        window.passOut.game.set({ dialog: null });
+        d.onPick(d.choices.at(-1).id);
+      });
+      await waitFor('up again', () => window.passOut.state().phase === 'roam' && !window.passOut.state().dialog, undefined, 60_000);
+      await page.evaluate(() => window.passOut.sessionNow({ situation: 'bedtime', position: 'bed_facesit', girls: ['sophie'] }));
+    }
     await waitFor('the bed session', () => window.passOut.state().phase === 'session' && window.passOut.session().position === 'bed_facesit', undefined, 120_000);
     await sleep(1500);
     await snap('w4-03-bed-session');

@@ -339,6 +339,8 @@ function armsOver(c: LeanCharacter, floor: number | null): void {
 
 /** Free roam: one who is still (a seat, a stove, a table): feet on her floor, arms over and out of the furniture. */
 export function catchStill(c: LeanCharacter, floor: number): void {
+  // (Frozen, nothing has undone the last frame's.)
+  c.limbs.undo();
   c.group.updateMatrixWorld(true);
   c.contact?.update();
   feetUp(c, floor);
