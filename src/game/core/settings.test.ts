@@ -48,6 +48,7 @@ describe('the phone app', () => {
     expect(DEFAULT_SETTINGS.lighting).toBe('night');
     expect(parseSettings({}).lighting).toBe('night');
     expect(parseSettings({ lighting: 'day' }).lighting).toBe('day');
+    expect(parseSettings({ lighting: 'evening' }).lighting).toBe('evening');
     expect(parseSettings({ lighting: 'dusk' }).lighting).toBe('night');
   });
 });

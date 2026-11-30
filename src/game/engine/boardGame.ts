@@ -4,6 +4,7 @@
 // parts with his lean look (data/guyLean.ts: no bake of his own), and the second girl (the request's second girl: her
 // baked parts when she has them, else Sophie's, until every girl is baked). Both join the scene player as its extras
 // and leave with the session. No React.
+import { GIRL_LOOKS } from '../data/girlLooks.ts';
 import type { FartGirlId, SessionRequest } from '../core/contracts.ts';
 import { effectiveDress, type Stage } from '../core/dress.ts';
 import type { DressLevel } from '../core/types.ts';
@@ -31,7 +32,7 @@ export function girlPartsOf(pack: GamePack, id: FartGirlId, dress: DressLevel, s
   if (!g || id === 'sophie') return sophieParts(pack, dress, stage);
   const worn = effectiveDress(dress, stage);
   const clothes = g.clothes[worn] ?? (worn === 'bare' ? g.clothes.underwear : undefined) ?? g.clothes.dressed!;
-  return { skin: g.skin, eyes: g.eyes, cards: g.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: g.scale, lift: g.lift };
+  return { skin: g.skin, eyes: g.eyes, cards: g.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: g.scale, lift: g.lift, hairTint: GIRL_LOOKS[id].hairColor, layered: true };
 }
 
 interface PropsMeta { glb: string; hide?: string[] }

@@ -9,5 +9,5 @@ export const realSit: LeanPosition = {
   id: 'real_sit',
   set: (look) => `session-real_sit-${look.body}`,
   after: { at: { x: 1.1, z: 1.5, yaw: -90 }, activity: 'phone' },
-  enter: bakedPieces(['bedroom:duvet']),
+  enter: bakedPieces(['bedroom:duvet'], ['bedroom:sheet', 'bedroom:frame']),
 };

@@ -1,6 +1,6 @@
 // The lean runtime's fixed material set (docs/EFFICIENCY_PLAN.md §4.2): a handful of programs, all compiled behind the
 // loading screen, none created during play.
-//   room    lightmapped surfaces: albedo map x baked light (sqrt-encoded BC1) x exposure; alpha cut-out by uniform; a
+//   room    lightmapped surfaces: albedo map x baked light (hue and level, BC3) x exposure; alpha cut-out by uniform; a
 //           floor under the baked light (0; W3: a session lifts the baked shadow of a piece it hides)
 //   basic   unlit maps (window views, blob shadows): three's MeshBasicMaterial
 //   skin    skinned + expression morphs + the outfit's mask cells; light from the room's probe (L2 SH) and one key light
@@ -20,6 +20,8 @@ export const LIGHT = {
   keyDir: { value: new Vector3(0.3, 0.8, 0.5).normalize() },
   keyColor: { value: new Color(0.6, 0.58, 0.55) },
   exposure: { value: 1 },
+  /** A scene's own share of the exposure (the closet's inside: engine/sessionProps.ts); the world multiplies it in. */
+  dim: { value: 1 },
   /** The camera-side fill (a share of the key). */
   fill: { value: 0.3 },
 };
@@ -32,6 +34,16 @@ export const LIGHT = {
  */
 export const SKIN_SATURATION = 1.45;
 export const SKIN_WARM = new Color(1.04, 0.95, 0.88);
+
+/**
+ * The hair strands' contrast (E3B): the studio's card texture over its mean runs from 0 to 3.7, which under the films'
+ * strand shading reads as depth; under the lean flat light it read as white and black patches (platinum most). The ratio
+ * is drawn in by this power: dark hair first, then light hair (the lighter the colour, the more its gaps read as stains).
+ */
+export const HAIR_CONTRAST: readonly [number, number] = [0.55, 0.22];
+/** Where a card is cut out: the hair; the brows and lashes (fine hairs: the same cut left them in pieces). */
+const HAIR_CUT = 0.45;
+const FINE_CUT = 0.2;
 
 const ROOM_VERTEX = /* glsl */ `
 attribute vec2 uv1;
@@ -57,8 +69,9 @@ varying vec2 vUv1;
 void main() {
 	vec4 albedo = texture2D( map, vUv ) * vec4( color, 1.0 );
 	if ( albedo.a < alphaCut ) discard;
-	vec3 lm = texture2D( lightMap, vUv1 ).rgb;
-	vec3 light = max( lm * lm * lightScale, vec3( lightFloor ) );
+	// The hue in the colour, the level in the alpha, both as square roots (game-pack house encodeLightmap).
+	vec4 lm = texture2D( lightMap, vUv1 );
+	vec3 light = lm.rgb * lm.rgb * max( lm.a * lm.a * lightScale, lightFloor );
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -108,6 +121,8 @@ uniform sampler2D maskTex;
 attribute vec4 color;
 varying vec4 vColor;
 #endif
+uniform float pull;
+uniform float layer;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
@@ -122,7 +137,12 @@ void main() {
 	vec4 world = modelMatrix * vec4( transformed, 1.0 );
 	vPosW = world.xyz;
 	vNormalW = normalize( mat3( modelMatrix ) * objectNormal );
-	gl_Position = projectionMatrix * viewMatrix * world;
+	// layer: the same for the top over the shorts (the right half of the clothes atlas: game-pack chars puts it there).
+	// The clothes' depth a little toward the lens (the same spot on screen): a bend brought the skin under them through
+	// the weave in specks.
+	vec4 eye = viewMatrix * world;
+	float away = length( eye.xyz );
+	gl_Position = projectionMatrix * vec4( eye.xyz * ( 1.0 - min( ( pull + layer * step( 0.5, uv.x ) ) / max( away, 0.01 ), 0.2 ) ), 1.0 );
 	#ifdef USE_CARDS
 	vColor = color;
 	#endif
@@ -167,9 +187,12 @@ vec3 shIrradiance( vec3 n ) {
 void main() {
 	vec4 albedo = texture2D( map, vUv );
 	#ifdef USE_CARDS
-	if ( albedo.a < 0.5 ) discard;
-	// The hair baked white (his colour at run time): the texture over its mean (the studio's card tint, 0.214) x the tint.
-	albedo.rgb *= vColor.rgb * mix( vec3( 1.0 ), tint * ( 1.0 / 0.214 ), vColor.a );
+	// vColor.a (game-pack chars): 1 hair and 0.66 brows, baked grey and tinted here (the texture over its mean, the
+	// studio's card tint 0.214, x the colour); 0.33 brows and 0 lashes with their colour baked in.
+	if ( albedo.a < ( vColor.a > 0.9 ? HAIR_CUT : FINE_CUT ) ) discard;
+	float pale = smoothstep( 0.15, 0.75, dot( tint, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+	vec3 strand = tint * pow( max( albedo.r, 0.002 ) / 0.214, mix( HAIR_CONTRAST.x, HAIR_CONTRAST.y, pale ) );
+	albedo.rgb = vColor.rgb * ( vColor.a > 0.5 ? strand : albedo.rgb );
 	#else
 	albedo.rgb *= tint;
 	#endif
@@ -194,18 +217,24 @@ void main() {
 export type CharKind = 'skin' | 'cards' | 'cloth';
 
 /** A character part's material (skin, cards or cloth); every character shares the three programs. */
-export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color } = {}): ShaderMaterial {
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; layer?: number; skinSat?: number } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
-  if (kind === 'cards') defines.USE_CARDS = '';
+  if (kind === 'cards') {
+    defines.USE_CARDS = '';
+    defines.HAIR_CONTRAST = `vec2( ${HAIR_CONTRAST.map((v) => v.toFixed(3)).join(', ')} )`;
+    defines.HAIR_CUT = HAIR_CUT.toFixed(3);
+    defines.FINE_CUT = FINE_CUT.toFixed(3);
+  }
   const m = new ShaderMaterial({
     name: kind,
     defines,
     uniforms: {
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
+      pull: { value: opts.pull ?? 0 }, layer: { value: opts.layer ?? 0 },
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
-      skinSat: { value: SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
+      skinSat: { value: opts.skinSat ?? SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,
@@ -215,8 +244,12 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
   return m;
 }
 
+/** The bodies' mask cells (the women's go to 1283: E3B, the cells past 1024 were never hidden and their skin came
+ * through the shorts and the tops). */
+const MASK_CELLS = 2048;
+
 /** A mask texture with these cells hidden (1024 cells a row, as the studio's body mask). */
-export function maskTexture(hidden: readonly number[], cells = 1024): DataTexture {
+export function maskTexture(hidden: readonly number[], cells = MASK_CELLS): DataTexture {
   const width = 1024;
   const height = Math.max(1, Math.ceil(cells / width));
   const data = new Uint8Array(width * height);

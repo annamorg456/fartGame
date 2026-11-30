@@ -10,6 +10,7 @@ import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import type { FillBox } from './clouds.ts';
+import type { GirlShift } from './girlFit.ts';
 import type { LeanWorld } from './world.ts';
 
 export interface ScenePart {
@@ -75,6 +76,8 @@ export class ScenePlayer {
   private plan: ReactionPlan | null = null;
   private victim = 'him';
   private spoken = new Set<number>();
+  /** E3B: how her body is moved to fit the position (engine/girlFit.ts), by her name. */
+  fit: ((girl: string) => GirlShift) | null = null;
   private fired = new Set<number>();
   /** E2B: the extra people of the parts by key (the board game's Luca and second girl), posed and their events fired. */
   readonly cast = new Map<string, LeanCharacter>();
@@ -138,7 +141,10 @@ export class ScenePlayer {
   private apply(): void {
     const p = this.part!;
     this.him.poseAt(p.him, this.t);
-    if (!this.herFree) this.her.poseAt(p.her, this.t);
+    if (!this.herFree) {
+      this.fitHer(1);
+      this.her.poseAt(p.her, this.t);
+    }
     for (const [key, clip] of Object.entries(p.extras ?? {})) this.cast.get(key)?.poseAt(clip, this.t);
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
@@ -163,6 +169,14 @@ export class ScenePlayer {
     this.w.house?.cullScene(cam, hips);
     // His body hides behind his own eyes.
     this.him.setVisible(!usePov);
+  }
+
+  /** Her fit to the position (E3B), `k` of it (a walk-in's sit-down brings it in with the blend). */
+  fitHer(k: number): void {
+    const fit = this.fit?.(this.her.name) ?? null;
+    if (fit) back.set(0, 0, 1).applyQuaternion(this.her.group.quaternion).setY(0).normalize().multiplyScalar(fit.ahead * k).setY(fit.up * k);
+    else back.set(0, 0, 0);
+    this.her.shift.copy(back);
   }
 
   /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */

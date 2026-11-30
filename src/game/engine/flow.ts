@@ -17,6 +17,7 @@ import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
+import { playSettings } from '../world/playSettings.ts';
 import { writeSlot } from '../world/saveSlot.ts';
 import { emitWorld } from '../world/events.ts';
 import { spokeRecently } from '../world/spoke.ts';
@@ -32,6 +33,7 @@ import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
+import { girlShift } from './girlFit.ts';
 import { type Judge, judging, placeJudge } from './judge.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { installRoamOffers, offerBoxAfterSniff } from './offers.ts';
@@ -169,6 +171,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
   game.set({ phase: 'loading', save, prompt: null, dialog: null, carrying: null, fridgeOpen: false });
   try {
     await w.loadHouse();
+    // The light picked in the settings (the house loads behind the title, before a change there).
+    await w.house!.setPeriod(playSettings().lighting);
     const [him, himSet] = await Promise.all([ensureHim(save.him, save.dress, 'roam'), clipSet(himSets(save.him).roam)]);
     // Sophie in the roam dress (E1: Dressed is baked; another level falls back to it).
     const pack = await loadPack();
@@ -427,6 +431,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         player = new ScenePlayer(w, w.him!, herChar);
         // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
         const p0 = player;
+        // E3B: every girl's own fit to the position of the moment (the parts are baked on Sophie).
+        if (!board) player.fit = (girl) => girlShift(girl, run instanceof LeanSessionRun ? run.positionNow : pos.id, run?.bare ? 'bare' : save.dress);
         let bench: Bench | null = board ? null : await makeBench({
           girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false, position: () => (run instanceof LeanSessionRun ? run.positionNow : pos.id),
         });

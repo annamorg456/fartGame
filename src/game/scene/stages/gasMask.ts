@@ -68,8 +68,9 @@ export function gasMaskStage(o: StageInput): Stage {
     top: cam('From above, behind her', [0.3, 2.2, 3.7], [-0.05, 1.0, 4.15], 24),
   };
   let current: CharacterEntity = girls[0]!;
-  // His view over the mask (a lens at his eyes is inside it): just over his head, down at her bent back and the hose.
-  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0, 0.17, 0.04], bone: 'spine_02', mm: 22 });
+  // His eyes' height, just out of the mask's windows (a lens at his eyes sees the mask's dark inside): down at her
+  // bottom, the hose on it and her back.
+  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0, 0.02, 0.1], bone: 'spine_01', mm: 17 });
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'sitting', rider: null, riderY: 0,
     focus: FACE, after: { x: 0.9, z: 4.0, yaw: -90 }, afterActivity: 'bed_phone',

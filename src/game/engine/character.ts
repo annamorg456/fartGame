@@ -17,8 +17,12 @@ export interface CharacterParts {
   hiddenCells: readonly number[];
   scale: number;
   lift: number;
-  /** His hair colour (the cards baked white). */
+  /** The hair's colour (the hair cards are baked as plain grey strands: E3B, the girls' too). */
   hairTint?: string;
+  /** The skin's saturation (the men's baked skin is warmer than the women's: materials.ts SKIN_SATURATION read tanned). */
+  skinSat?: number;
+  /** The clothes atlas holds the top in its right half (game-pack chars, the girls). */
+  layered?: boolean;
   /** His underwear colour (the clothes baked white). */
   clothesTint?: string;
 }
@@ -47,6 +51,11 @@ function blob(): CanvasTexture {
   blobTexture.colorSpace = SRGBColorSpace;
   return blobTexture;
 }
+
+/** How far a part's depth comes toward the lens (m): the clothes over the skin under them, the hair over the clothes. */
+/** How much more the top comes toward the lens than the shorts under it (m). */
+const LAYER = 0.012;
+const PULL: Record<string, number> = { clothes: 0.006, cards: 0.02 };
 
 const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
 const tmp = new Vector3();
@@ -124,7 +133,7 @@ export class LeanCharacter {
       scene.traverse((o) => {
         const src = o as SkinnedMesh;
         if (!src.isSkinnedMesh) return;
-        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined }));
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, layer: kind === 'clothes' && parts.layered ? LAYER : 0, skinSat: parts.skinSat }));
         mesh.name = kind;
         mesh.frustumCulled = false;
         if (src.morphTargetDictionary) {
@@ -176,6 +185,9 @@ export class LeanCharacter {
       this.action.timeScale = o.speed ?? 1;
       return this.action;
     }
+    // Free roam and the cut scenes place her themselves.
+    this.shift.set(0, 0, 0);
+    this.shifted.set(0, 0, 0);
     const next = this.mixer.clipAction(clip);
     next.reset();
     next.setLoop(o.loop === false ? LoopOnce : LoopRepeat, Infinity);
@@ -192,9 +204,21 @@ export class LeanCharacter {
     return next;
   }
 
+  /** E3B: where a scene's clip is moved to fit this body (world metres; engine/girlFit.ts), and what is applied of it. */
+  readonly shift = new Vector3();
+  private readonly shifted = new Vector3();
+
   /** The clip at a given time (scene player: the scene's clock drives every character). */
   poseAt(clip: AnimationClip, time: number): void {
     this.unjolt();
+    // Off before the mixer (it writes a track only when its value changed), on again after it.
+    this.group.position.sub(this.shifted);
+    this.poseClip(clip, time);
+    this.shifted.copy(this.shift);
+    this.group.position.add(this.shifted);
+  }
+
+  private poseClip(clip: AnimationClip, time: number): void {
     if (this.clip !== clip || !this.action) {
       this.mixer.stopAllAction();
       this.action = this.mixer.clipAction(clip);
@@ -242,7 +266,13 @@ export class LeanCharacter {
 
   /** One frame: the mixer (free-running clips), expressions and blinks, the shadow under the hips. */
   update(dt: number, mixer = true): void {
-    if (mixer) this.mixer.update(dt);
+    if (mixer) {
+      // (A walk-in's sit-down: the fit comes in while the mixer still places her.)
+      this.group.position.sub(this.shifted);
+      this.mixer.update(dt);
+      this.shifted.copy(this.shift);
+      this.group.position.add(this.shifted);
+    }
     this.faceClock += dt;
     const w: Record<string, number> = { ...this.held };
     const now = this.faceClock;

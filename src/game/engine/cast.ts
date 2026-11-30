@@ -14,7 +14,7 @@ export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'r
   const worn = effectiveDress(dress, stage);
   // A level without its parts: Bare falls back to Underwear (never less covered), then Dressed.
   const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
-  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS.sophie.hairColor, layered: true };
 }
 
 /**
@@ -26,7 +26,7 @@ export function girlParts(pack: GamePack, id: GirlId, dress: DressLevel, stage: 
   if (!s) throw new Error(`${id} is not baked (npm run pipeline -- game-pack chars --only ${id})`);
   const worn = GIRL_LOOKS[id].alwaysDressed ? 'dressed' : effectiveDress(dress, stage);
   const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
-  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift };
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS[id].hairColor, layered: true };
 }
 
 /** Whether a girl is baked (her character parts in the pack). */
@@ -36,6 +36,8 @@ export const girlBaked = (pack: GamePack, id: GirlId): boolean => !!pack.chars?.
 export const roamSetOf = (id: GirlId): string => `roam-${id}`;
 
 const FACES = 4;
+/** Light skin: his reads tanned at the women's saturation. */
+const HIS_SKIN_SATURATION = 1.12;
 
 export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage: Stage = 'roam'): CharacterParts {
   const h = pack.chars?.him as HimPack | undefined;
@@ -49,7 +51,7 @@ export function himParts(pack: GamePack, look: HisLook, dress: DressLevel, stage
   const clothes = h.clothes[`${look.body}_${outfit}`] ?? h.clothes[`normal_${outfit}`] ?? h.clothes.normal_dressed!;
   return {
     skin: v.skin, eyes: v.eyes, cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: v.scale, lift: v.lift,
-    hairTint: look.hairColor, clothesTint: clothes.tinted ? look.underwearColor : undefined,
+    hairTint: look.hairColor, skinSat: HIS_SKIN_SATURATION, clothesTint: clothes.tinted ? look.underwearColor : undefined,
   };
 }
 

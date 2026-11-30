@@ -5,9 +5,10 @@
 // transparent basic material (no program is added). Shown per where the lens is: the closet's two closets (the film's
 // set trick: from inside the big one, its front wall gone while the lens stands at its front; from the room the small
 // one), and a little darker while the lens is inside the closet (the films expose its inside under the room). No React.
-import { Color, DataTexture, Group, type Material, type Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, SRGBColorSpace } from 'three';
+import { Bone, Color, DataTexture, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Skeleton, SkinnedMesh, SRGBColorSpace } from 'three';
 import { loadGlb, loadPack } from './assets.ts';
-import { LIGHT, roomMaterial, WHITE } from './materials.ts';
+import { charMaterial, LIGHT } from './materials.ts';
+import { boneGeometry } from './positions/props.ts';
 
 type Vec3 = [number, number, number];
 export type PropShow = 'always' | 'inside' | 'insideBack' | 'outside';
@@ -80,23 +81,33 @@ export class SessionProps {
     this.group.name = 'session-props';
   }
 
-  /** The placements' props, lit at `lightMean` (the room's baked mean light). */
-  static async load(placements: readonly PropPlacement[], inside: InsideBox | null, lightMean: number): Promise<SessionProps> {
+  /** The placements' props. */
+  static async load(placements: readonly PropPlacement[], inside: InsideBox | null): Promise<SessionProps> {
     const props = new SessionProps(inside);
     const pack = (await loadPack()) as { props?: Record<string, { glb: string }> };
     for (const p of placements) {
       const entry = pack.props?.[p.asset];
       if (!entry) throw new Error(`The session prop ${p.asset} is not baked (npm run pipeline -- game-pack props)`);
       const gltf = await loadGlb(entry.glb);
-      const object = gltf.scene.clone(true);
-      object.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        const src = mesh.material as MeshStandardMaterial;
-        mesh.material = isGlass(src)
-          ? new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.86, 0.95, 0.94), transparent: true, opacity: 0.07, depthWrite: false })
-          : roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), WHITE, lightMean * 1.4, src.alphaTest > 0 ? src.alphaTest : 0);
-        if (isGlass(src)) mesh.renderOrder = 2;
+      const object = new Group();
+      gltf.scene.updateMatrixWorld(true);
+      const bone = new Bone();
+      object.add(bone);
+      gltf.scene.traverse((o) => {
+        const src = o as Mesh;
+        if (!src.isMesh) return;
+        const mat = src.material as MeshStandardMaterial;
+        const geometry = boneGeometry(src.geometry, src.matrixWorld);
+        if (isGlass(mat)) {
+          const pane = new Mesh(geometry, new MeshBasicMaterial({ map: glassTexture(), color: new Color(0.5, 0.56, 0.56), transparent: true, opacity: 0.035, depthWrite: false }));
+          pane.renderOrder = 2;
+          object.add(pane);
+          return;
+        }
+        const solid = new SkinnedMesh(geometry, charMaterial('cloth', mat.map ?? null, { tint: mat.color?.clone() ?? new Color(1, 1, 1) }));
+        solid.frustumCulled = false;
+        solid.bind(new Skeleton([bone], [new Matrix4()]), new Matrix4());
+        object.add(solid);
       });
       object.position.set(p.at[0], p.at[1], p.at[2]);
       object.rotation.set(0, (p.yaw * Math.PI) / 180, 0);
@@ -114,14 +125,14 @@ export class SessionProps {
     for (const it of this.items) it.object.visible = propVisible(it.show, lens);
     if (lens.inside !== this.dimmed) {
       this.dimmed = lens.inside;
-      LIGHT.exposure.value = lens.inside ? INSIDE_EXPOSURE : 1;
+      LIGHT.dim.value = lens.inside ? INSIDE_EXPOSURE : 1;
     }
   }
 
   /** Off the scene; the exposure back. */
   dispose(): void {
     this.group.removeFromParent();
-    if (this.dimmed) LIGHT.exposure.value = 1;
+    LIGHT.dim.value = 1;
     this.dimmed = false;
     this.group.traverse((o) => {
       const mesh = o as Mesh;

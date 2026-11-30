@@ -76,6 +76,13 @@ export function closetStage(o: StageInput): Stage {
     g.pose.clipId = 'clip.idle_breathing';
   });
   const cams = closetCameras(t);
+  // Her face from the side: the film's aim is on its own girl's (the game's fit left hers at the frame's corner).
+  const hers = t.shotCamera('Her face, from the side', toWorld([0.16, 0.95, 0.74]), toWorld([0.24, 0.78, 0.03]), 32);
+  t.exposure(hers, [[0, CLOSET_EV]]);
+  cams.all.push(hers);
+  cams.inside.push(hers);
+  cams.atFront.push(hers);
+  cams.shots.herFace = hers;
   for (const c of cams.all) {
     c.aspect = '16:9';
     const list = t.doc.timeline.tracks[c.id]?.params?.['camera.exposure'];
@@ -84,7 +91,7 @@ export function closetStage(o: StageInput): Stage {
   pair.recline();
   t.expression(her, 'expr_smirk', 0.4, 2.4, 0.85);
   // His eyes: just above them and back toward the wall, along her back (as dark as the closet's cameras; the big closet).
-  const pov = povCamera(t, man, her, { eyes: FACE, offset: [0, 0.07, -0.03], bone: 'spine_02', mm: 22 });
+  const pov = povCamera(t, man, her, { eyes: FACE, offset: [0, 0.03, -0.03], bone: 'spine_02', mm: 14 });
   t.exposure(pov, [[0, CLOSET_EV]]);
   const inIds = new Set([...cams.inside.map((c) => c.id), pov.id]);
   const frontIds = new Set(cams.atFront.map((c) => c.id));

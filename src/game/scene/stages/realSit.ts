@@ -27,7 +27,7 @@ interface Place {
   aside: Vec3;
   wait: Vec3;
   cameras: (t: StageInput['t']) => ShotSet;
-  /** His eyes: where the lens rides from them (behind her: she faces away from the piece). */
+  /** His eyes: where the lens rides from them: 17 cm behind her (her seat covers them), at their height. */
   pov: Vec3;
   after: { x: number; z: number; yaw: number };
 }
@@ -36,12 +36,12 @@ const cam = (t: StageInput['t'], n: string, eye: Vec3, target: Vec3, mm: number)
 
 const COUCH: Place = {
   piece: 'Couch', lie: { at: [0.05, 0.45, 0.2], forward: [1, 0, 0] }, face: [-5.8, 0.6, 1.8], lift: -0.02,
-  aside: [-6.3, 0, 2.7], wait: [-6.95, 0, 2.45], after: { x: -3.6, z: 2.6, yaw: -90 }, pov: [0, 0.12, -0.12],
+  aside: [-6.3, 0, 2.7], wait: [-6.95, 0, 2.45], after: { x: -3.6, z: 2.6, yaw: -90 }, pov: [0, 0.06, -0.17],
   // She faces +Z (the TV): the lenses east and west of her, behind the couch, above.
   cameras: (t) => ({
     wide: cam(t, 'Movie night · wide, from the east', [-3.2, 1.6, 2.1], [-5.4, 0.7, 1.75], 22),
     // Behind and beside him over the couch's back (a side profile from the front would look between her knees).
-    profileL: cam(t, 'His face, over the couch back', [-6.25, 1.15, 1.02], [-5.8, 0.62, 1.8], 40),
+    profileL: cam(t, 'His face, over the couch back', [-6.2, 1.36, 1.08], [-5.8, 0.68, 1.8], 40),
     face: cam(t, 'His face, from behind the couch', [-5.75, 1.45, 0.95], [-5.8, 0.62, 1.8], 32),
     front: cam(t, 'Her, from the side', [-7.05, 1.15, 2.0], [-5.8, 0.95, 1.85], 30),
     herFace: cam(t, 'Her face', [-5.75, 1.45, 2.9], [-5.8, 1.42, 1.85], 50),
@@ -58,7 +58,7 @@ const COUCH: Place = {
  * lean runtime plays it: his nose 0.9 to 2.5 cm from her for every body; at 0.06 it stayed 5 cm away). */
 export const BED: Place = {
   piece: 'Bed', lie: { at: [0.5, 0.58, -0.1], forward: [-0.574, 0, 0.819] }, face: [-0.73, 0.72, 2.27], lift: 0,
-  aside: [-0.2, 0, 1.45], wait: [1.3, 0, 1.6], after: { x: 1.1, z: 1.5, yaw: -90 }, pov: [-0.08, 0.12, 0.115],
+  aside: [-0.2, 0, 1.45], wait: [1.3, 0, 1.6], after: { x: 1.1, z: 1.5, yaw: -90 }, pov: [0, 0.06, 0.17],
   // She faces −Z (north, the floor beside the bed): the lenses east and west of her, behind her over the bed, above.
   cameras: (t) => ({
     wide: cam(t, 'The bed · wide, from the east', [1.6, 1.6, 2.0], [-0.6, 0.75, 2.4], 22),
@@ -132,7 +132,7 @@ function realSitStage(o: StageInput, p: Place): Stage {
   const settled = new Set<string>();
   let rider: CharacterEntity = girls[0]!;
   const stage: Stage = {
-    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: p.face, offset: p.pov, bone: 'head' }),
+    man, girls, guys: [], shots, opening: shots.wide, pov: povCamera(t, man, girls[0]!, { eyes: p.face, offset: p.pov, bone: 'spine_02', frame: [0, 0.2], mm: 13 }),
     posture: 'lying', rider, riderY: p.lift - 0.04,
     focus: p.face, after: p.after, afterActivity: p.piece === 'Couch' ? 'tv' : 'bed_phone',
     bare: [p.piece === 'Couch' ? { at: [-5.8, 0.62, 1.85], facing: [0, 0, 1], shoulderY: 1.28 } : { at: [-0.73, 0.75, 2.2], facing: [0, 0, -1], shoulderY: 1.3 }],

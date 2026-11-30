@@ -137,6 +137,7 @@ export class WalkIn {
         break;
       }
       case 'sit':
+        this.player.fitHer(Math.min(1, this.t / SIT));
         this.finished = this.t >= SIT + HOLD;
         break;
       case 'dip':
@@ -205,6 +206,7 @@ export class WalkIn {
         return;
       }
       this.her.play(clipOf(this.lib, 'setup/her'), { fade: 0 });
+      this.player.fitHer(1);
       this.player.lens = null;
       this.player.pov = this.povOk && !!this.setup.pov;
       this.t = 0;

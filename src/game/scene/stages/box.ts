@@ -60,10 +60,8 @@ export function boxStage(o: StageInput): Stage {
   t.expression(man, 'expr_hold_breath', 0.6, 2.4, 0.9);
   const shots = cameras(t);
   let current: CharacterEntity = girls[0]!;
-  // His eyes in the box: from his brow up at her seat on the hole, the glass walls and the room round it. W5: her seat in
-  // the frame's top part and the frame's top to the north, so the lens leans south: through the front glass at her legs
-  // and the room (aimed at her seat it saw her alone).
-  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0.1, 0.05, 0], bone: 'pelvis', frame: [0, 0.55], up: [0, 0, -1], mm: 18 });
+  // His eyes in the box: up at her seat in the lid's hole, the lid and the glass round it, the frame's top toward his crown.
+  const pov = povCamera(t, man, girls[0]!, { eyes: FACE, offset: [0, -0.06, 0], bone: 'pelvis', up: [1, 0, 0], mm: 11 });
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'headbox', rider: null, riderY: 0, box,
     focus: FACE, after: { x: 2.4, z: 4.3, yaw: 90 }, afterActivity: 'phone',

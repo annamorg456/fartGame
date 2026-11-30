@@ -81,10 +81,10 @@ export function seatBoxStage(o: StageInput): Stage {
   const shots = cameras(t);
   let current = girls[0]!;
   const stage: Stage = {
-    // His eyes under her: the chair's back is behind her, so from under her thighs (toward his chest) up at her face; rolled
-    // so his crown is the top of the frame (the look-at's world up put her face at the bottom).
+    // His eyes under her, 10 cm toward his chest (her seat is on them): up between her thighs along her, her head
+    // toward the frame's top.
     man, girls, guys: [], shots, opening: shots.wide,
-    pov: povCamera(t, man, girls[0]!, { eyes: g([3.0, 0.42, 2.38]), offset: [0, 0, 0.16], bone: 'head', roll: 180 }),
+    pov: povCamera(t, man, girls[0]!, { eyes: g([3.0, 0.42, 2.38]), offset: [0, -0.03, 0.1], bone: 'spine_03', up: [0, 0, 1], mm: 13 }),
     posture: 'headbox', rider: null, riderY: 0,
     focus: g([3.0, 0.42, 2.38]), after: { x: 5.2, z: -2.2, yaw: 180 }, afterActivity: 'game_desk',
     bare: [{ at: [CHAIR[0], 0.45, CHAIR[2]], facing: [0, 0, 1], shoulderY: 1.0 }],
@@ -113,9 +113,9 @@ function cameras(t: StageInput['t']): ShotSet {
   const behind = cam('Behind the chair', [3.0, 1.3, 1.45], [3.0, 0.5, 2.6], 26);
   return {
     wide,
-    profileR: cam('His face under her', [3.45, 1.15, 2.05], [3.0, 0.45, 2.38], 30),
+    profileR: cam('His face under her', [3.85, 0.72, 2.25], [3.0, 0.52, 2.42], 42),
     face: cam('Her on the chair', [3.95, 0.95, 2.25], [3.0, 0.75, 2.33], 30),
-    herFace: cam('Her face', [3.05, 1.18, 3.3], [3.0, 1.02, 2.4], 45),
+    herFace: cam('Her face', [3.12, 1.38, 3.4], [3.0, 1.28, 2.5], 52),
     twoShot: cam('Side on', [4.3, 0.85, 2.3], [3.0, 0.4, 2.6], 22),
     low: behind,
     top: cam('From above, behind her', [3.0, 1.75, 1.75], [3.0, 0.35, 2.7], 26),

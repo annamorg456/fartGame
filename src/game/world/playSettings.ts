@@ -12,7 +12,7 @@ export interface PlaySettings {
   /** The smell clinic's training points (0–40): a fart's meter gain is divided by (100 + training) / 100. */
   training: number;
   /** The house's light (the lean runtime reads it when the house loads). */
-  lighting: 'night' | 'day';
+  lighting: 'night' | 'evening' | 'day';
   /** In a session she asks whether her underwear comes off (the setting "Ask about going bare"; on by default). */
   askBare: boolean;
 }
