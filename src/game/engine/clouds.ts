@@ -106,7 +106,8 @@ export class Clouds {
   private next = 0;
   private time = 0;
 
-  constructor() {
+  /** `tone`: a filled box's tint times this (the dutch oven's thin puffs read grey close up). */
+  constructor(private readonly tone: readonly [number, number, number] = [1, 1, 1]) {
     const geo = new PlaneGeometry(1, 1);
     this.birth = new InstancedBufferAttribute(new Float32Array(MAX * 4).fill(-1000), 4).setUsage(DynamicDrawUsage);
     this.vel = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(DynamicDrawUsage);
@@ -182,7 +183,7 @@ export class Clouds {
       // The drift's end is birth + velocity / 0.9 (the shader's easing): it reaches the point and stays.
       this.birth.setXYZW(k, at.x, at.y, at.z, this.time + delay + Math.random() * 0.8);
       this.vel.setXYZW(k, (tx - at.x) * 0.9, (ty - at.y) * 0.9, (tz - at.z) * 0.9, -(9 + Math.random() * 4));
-      const c = new Color(tint[0] * (0.92 + Math.random() * 0.16), tint[1] * (0.92 + Math.random() * 0.16), tint[2]);
+      const c = new Color(tint[0] * this.tone[0] * (0.92 + Math.random() * 0.16), tint[1] * this.tone[1] * (0.92 + Math.random() * 0.16), tint[2] * this.tone[2]);
       this.color.setXYZW(k, c.r, c.g, c.b, puff * size * (0.7 + Math.random() * 0.6));
     }
     this.birth.needsUpdate = true;

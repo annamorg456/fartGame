@@ -14,7 +14,7 @@ import type { ClipSet } from '../clips.ts';
 import type { ScenePart, ScenePlayer } from '../scenePlayer.ts';
 import { LeanSessionRun } from '../session.ts';
 import type { LeanWorld } from '../world.ts';
-import { bumpLift, bumpWeights } from './duvet.ts';
+import { bumpLift, bumpWeights, clothTop, gasFills, underCloth } from './duvet.ts';
 import { foursSet } from './floorFours.ts';
 import { afterOf, leanPosition, LEAN_POSITIONS } from './index.ts';
 
@@ -75,6 +75,30 @@ describe('the dutch oven\'s duvet (W4)', () => {
     expect(bumpLift([{ age: 1.4, size: 1 }], 0.14)).toBeLessThan(0.14);
     expect(bumpLift([{ age: 3, size: 1 }], 0.14)).toBe(0);
     expect(bumpLift([{ age: 0.4, size: 4 }, { age: 0.5, size: 4 }, { age: 0.6, size: 4 }], 0.14)).toBeCloseTo(0.14 * 2.2, 5);
+  });
+});
+
+describe('the lens under the duvet (the inside camera of the dutch oven)', () => {
+  // A dome over x 0 (1.2 m high) falling to the mattress at 0.5 m, its side hanging down to 0.3 at x 0.5.
+  const cloth = [-0.5, 0.56, 0, -0.25, 1.0, 0, 0, 1.2, 0, 0.25, 1.0, 0, 0.5, 0.56, 0, 0.5, 0.3, 0];
+
+  it('finds the cloth over a floor point, the highest of it, and none off the bed', () => {
+    expect(clothTop(cloth, 0.02, 0.01)).toBe(1.2);
+    expect(clothTop(cloth, 0.5, 0)).toBe(0.56);
+    expect(clothTop(cloth, 2, 0)).toBeNull();
+  });
+
+  it('thickens fart by fart up to a full haze, then no more', () => {
+    expect(gasFills(0, true)).toBe(2);
+    expect(gasFills(0, false)).toBe(1);
+    expect(gasFills(2, true)).toBe(1);
+    expect(gasFills(3, true)).toBe(0);
+  });
+
+  it('is under it only below the cloth', () => {
+    expect(underCloth(cloth, { x: 0, y: 0.95, z: 0 })).toBe(true);
+    expect(underCloth(cloth, { x: 0, y: 1.3, z: 0 })).toBe(false);
+    expect(underCloth(cloth, { x: 1.9, y: 0.9, z: 1.75 })).toBe(false);
   });
 });
 
