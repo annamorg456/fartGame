@@ -136,6 +136,8 @@ void main() {
 	mv.xyz *= mix( 1.0, reach / max( near, 0.02 ), lens );
 	mv.xy += position.xy * size;
 	gl_Position = projectionMatrix * mv;
+	// At his own lens it is in front of everything, whatever touches him (the Low tier draws it against the scene's depth).
+	gl_Position.z = mix( gl_Position.z, -0.99 * gl_Position.w, lens );
 	vAt = mv.xyz;
 	vHeld = held;
 	vWisp = wisp;
