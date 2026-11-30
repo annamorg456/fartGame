@@ -60,6 +60,9 @@ export function propVisible(show: PropShow, lens: { inside: boolean; atFront: bo
   }
 }
 
+/** Pieces drawn taller than they were made (E3Z: the small closet is 0.95 m, her head on all fours came out of its top). */
+const TALLER: Record<string, number> = { 'prop.hide_closet_outside': 1.2 };
+
 let glassMap: DataTexture | null = null;
 /** A white map for the glass (with the blob shadow's colour space: the same program as every unlit map). */
 function glassTexture(): DataTexture {
@@ -111,7 +114,7 @@ export class SessionProps {
       });
       object.position.set(p.at[0], p.at[1], p.at[2]);
       object.rotation.set(0, (p.yaw * Math.PI) / 180, 0);
-      object.scale.set(p.scale[0], p.scale[1], p.scale[2]);
+      object.scale.set(p.scale[0], p.scale[1] * (TALLER[p.asset] ?? 1), p.scale[2]);
       object.name = `prop-${p.asset}`;
       props.group.add(object);
       props.items.push({ object, show: p.show });

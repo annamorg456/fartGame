@@ -9,7 +9,7 @@
 .la-hint {
   position: absolute;
   left: 50%;
-  top: 64px;
+  top: 92px;
   transform: translateX(-50%);
   max-width: min(620px, 56vw);
   z-index: 22;

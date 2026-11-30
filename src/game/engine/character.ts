@@ -4,7 +4,7 @@
 // with envelopes, idle blinks, the outfit's mask cells hidden on the skin, a blob shadow. No React.
 import {
   AnimationMixer, type AnimationAction, type AnimationClip, CanvasTexture, Color, Group, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial,
-  Matrix4, type Object3D, PlaneGeometry, Quaternion, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture,
+  Matrix4, type Object3D, PlaneGeometry, Quaternion, Skeleton, SkinnedMesh, SRGBColorSpace, Vector3, type Bone, type ShaderMaterial, type Texture, type Vector4,
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
@@ -59,6 +59,7 @@ const PULL: Record<string, number> = { clothes: 0.006, cards: 0.02 };
 
 const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
 const tmp = new Vector3();
+const ball = new Vector3();
 
 export class LeanCharacter {
   /** The mixer root and the world placement (scene clips animate it). */
@@ -82,6 +83,7 @@ export class LeanCharacter {
   private head: Bone | null = null;
   private eyes: Bone[] = [];
   private hips: Bone | null = null;
+  private chest: Bone | null = null;
   /** Hand-set expression weights (0–1) on top of the envelopes. */
   readonly held: Record<string, number> = {};
   /** E2B: the group's world matrix when the parts were bound (the bind space of the skeleton's inverses). */
@@ -172,6 +174,7 @@ export class LeanCharacter {
     this.action = null;
     this.head = bones.find((b) => b.name === 'head') ?? null;
     this.eyes = bones.filter((b) => /^eye/.test(b.name));
+    this.chest = bones.find((b) => b.name === 'spine_03') ?? null;
     this.hips = bones.find((b) => b.name === 'pelvis') ?? bones[0] ?? null;
     const clip = this.clip;
     this.clip = null;
@@ -307,6 +310,22 @@ export class LeanCharacter {
   }
 
   /** His eyes in the world (POV), or null. */
+  /** The body as the clouds see it (clouds.ts): 0 the head, 1 the chest, 2 the hips. */
+  cloudBall(i: number, out: Vector4): boolean {
+    if (i === 0) {
+      if (!this.eyePosition(ball) || !this.head) return false;
+      // The middle of the skull: between its bone and the eyes.
+      ball.lerp(this.head.getWorldPosition(tmp), 0.45);
+      out.set(ball.x, ball.y + 0.02, ball.z, 0.15);
+      return true;
+    }
+    const bone = i === 1 ? this.chest : this.hips;
+    if (!bone) return false;
+    bone.getWorldPosition(ball);
+    out.set(ball.x, ball.y, ball.z, 0.17);
+    return true;
+  }
+
   eyePosition(out: Vector3): Vector3 | null {
     if (this.eyes.length >= 2) {
       this.eyes[0]!.getWorldPosition(out);

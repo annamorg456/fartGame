@@ -188,10 +188,10 @@ void main() {
 	vec4 albedo = texture2D( map, vUv );
 	#ifdef USE_CARDS
 	// vColor.a (game-pack chars): 1 hair and 0.66 brows, baked grey and tinted here (the texture over its mean, the
-	// studio's card tint 0.214, x the colour); 0.33 brows and 0 lashes with their colour baked in.
+	// studio's card tint 0.214, x the colour); 0.33 brows and 0 lashes with their colour baked in. The brows no darker than 0.04 (a dark blotch at their inner ends).
 	if ( albedo.a < ( vColor.a > 0.9 ? HAIR_CUT : FINE_CUT ) ) discard;
 	float pale = smoothstep( 0.15, 0.75, dot( tint, vec3( 0.2126, 0.7152, 0.0722 ) ) );
-	vec3 strand = tint * pow( max( albedo.r, 0.002 ) / 0.214, mix( HAIR_CONTRAST.x, HAIR_CONTRAST.y, pale ) );
+	vec3 strand = tint * pow( max( albedo.r, vColor.a > 0.9 ? 0.002 : 0.04 ) / 0.214, mix( HAIR_CONTRAST.x, HAIR_CONTRAST.y, pale ) );
 	albedo.rgb = vColor.rgb * ( vColor.a > 0.5 ? strand : albedo.rgb );
 	#else
 	albedo.rgb *= tint;

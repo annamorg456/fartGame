@@ -223,6 +223,7 @@ function resumeRoam(at: { x: number; z: number; yaw: number }, activity?: 'tv' |
   const save = game.get().save;
   if (!w || !roam || !save) return;
   player = null;
+  w.rider = null;
   w.house!.setMovable(true);
   w.him!.setVisible(true);
   w.sophie!.clearFaces();

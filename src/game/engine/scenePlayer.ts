@@ -140,6 +140,7 @@ export class ScenePlayer {
 
   private apply(): void {
     const p = this.part!;
+    this.w.rider = this.her;
     this.him.poseAt(p.him, this.t);
     if (!this.herFree) {
       this.fitHer(1);

@@ -142,13 +142,16 @@ export function talkTo(id: GirlId): void {
     const now = game.get().save;
     const gas = now?.girls[id].gas ?? 0;
     // A storm by chance only (a fuller tank makes it likelier), never right after the last one.
-    if (endsInStorm(id, gas, (now?.time ?? 0) - (lastStorm.get(id) ?? -9999), talkRand(id)())) storm(id, answer);
+    // (The tutorial's coach promises it: there it is no chance; the Sniff comes next.)
+    const promised = game.get().tutorial && id !== 'chiara' && gas >= STORM_GAS;
+    if (promised || endsInStorm(id, gas, (now?.time ?? 0) - (lastStorm.get(id) ?? -9999), talkRand(id)())) storm(id, answer);
     else close(id, answer);
   });
 }
 
-/** A new world (the tutorial's end, engine/tutorial.ts): no mood-lift cooldown and no line memory carried over. */
+/** A new world (the tutorial's end, engine/tutorial.ts): no mood-lift or storm cooldown and no line memory carried over. */
 export function forgetTalks(): void {
   lastLift.clear();
+  lastStorm.clear();
   for (const key of Object.keys(lineMemory)) delete lineMemory[key];
 }

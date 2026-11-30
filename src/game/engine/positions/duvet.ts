@@ -31,6 +31,9 @@ export interface DuvetMeta {
 /** The bedroom duvet's colour (its baked material) when the room's own cannot be read. */
 const DUVET_COLOR = new Color(0.738, 0.776, 0.807);
 
+/** How far its depth comes toward the lens (m): over his clothes (E3Z: a knee of his jeans showed through it). */
+const OVER = 0.02;
+
 /** Her farts' bump sizes (the studio's event size: big ones swell more) and the leaks after them. */
 const BIG = new Set(['deadly', 'long']);
 
@@ -156,12 +159,12 @@ export class Duvet {
     tex.minFilter = LinearFilter;
     tex.needsUpdate = true;
     d.textures.push(tex);
-    const main = skinned(clothMesh, bumpWeights(pos.array, meta.bump, meta.sigma), charMaterial('cloth', tex, { tint: color }), skeleton, uv);
+    const main = skinned(clothMesh, bumpWeights(pos.array, meta.bump, meta.sigma), charMaterial('cloth', tex, { tint: color, pull: OVER }), skeleton, uv);
     main.name = 'duvet-cloth';
     d.group.add(main);
     if (hem) {
       const h = hem;
-      const hm = skinned(h, bumpWeights(h.geometry.getAttribute('position').array, meta.bump, meta.sigma), charMaterial('cloth', null, { tint: color.clone().multiplyScalar(meta.hemShade) }), skeleton, null);
+      const hm = skinned(h, bumpWeights(h.geometry.getAttribute('position').array, meta.bump, meta.sigma), charMaterial('cloth', null, { tint: color.clone().multiplyScalar(meta.hemShade), pull: OVER }), skeleton, null);
       hm.name = 'duvet-hem';
       d.group.add(hm);
     }

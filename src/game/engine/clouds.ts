@@ -7,7 +7,7 @@
 // box, the closet) fills it: its puffs spread from her hips to points inside the box and hang there (no rise, no fading
 // at the faces in it: a negative life marks them), longer, so the box hazes over as the gas builds up.
 import {
-  AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3,
+  AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, NormalBlending, PlaneGeometry, type PerspectiveCamera, ShaderMaterial, Vector3, Vector4,
 } from 'three';
 
 const MAX = 512;
@@ -23,13 +23,20 @@ export interface FillBox {
   yaw: number;
 }
 
+/** A body the clouds keep off: its head, chest and hips as balls in the world (xyz, w the radius). */
+export interface CloudBody {
+  cloudBall(i: number, out: Vector4): boolean;
+}
+
+const BALL = new Vector3();
+
 const VERTEX = /* glsl */ `
 attribute vec4 iBirth;   // xyz start, w birth time
 attribute vec4 iVel;     // xyz velocity, w life (s)
 attribute vec4 iColor;   // rgb, a: size
 uniform float time;
-/** The faces nearby (his and hers): a puff fades out where it reaches one (no flat sprite cutting through a head). */
-uniform vec3 heads[ 2 ];
+varying vec3 vAt;
+varying float vHeld;
 varying vec2 vUv;
 varying vec4 vColor;
 varying float vAlpha;
@@ -50,21 +57,32 @@ void main() {
 	vec4 mv = modelViewMatrix * vec4( p, 1.0 );
 	mv.xy += position.xy * size;
 	gl_Position = projectionMatrix * mv;
+	vAt = mv.xyz;
+	vHeld = held;
 	vColor = iColor;
 	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
-	float dHead = min( distance( p, heads[ 0 ] ), distance( p, heads[ 1 ] ) );
 	// A held puff (a box's haze, filmed from close by) fades only right at the lens.
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.55, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near ) * mix( smoothstep( 0.1, 0.38, dHead ), 1.0, held );
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.55, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near );
 }`;
 
 const FRAGMENT = /* glsl */ `
 uniform float opacity;
+/** The bodies near the cloud as balls in view space (his and hers: head, chest, hips): xyz, w the radius. */
+uniform vec4 balls[ 6 ];
 varying vec2 vUv;
 varying vec4 vColor;
 varying float vAlpha;
+varying vec3 vAt;
+varying float vHeld;
 void main() {
 	float d = length( vUv - 0.5 ) * 2.0;
 	float a = ( 1.0 - smoothstep( 0.2, 1.0, d ) ) * vAlpha * opacity;
+	// The flat sprite fades out before it reaches a body (E3Z: the puffs are wider than a head now; fading a puff by its
+	// middle left the sprite's plane drawing hard-edged patches on hair and clothes). A box's held haze is filmed at the
+	// face: not there.
+	float clear = 1.0;
+	for ( int i = 0; i < 6; i ++ ) clear = min( clear, smoothstep( balls[ i ].w, balls[ i ].w + 0.15, distance( vAt, balls[ i ].xyz ) ) );
+	a *= mix( clear, 1.0, vHeld );
 	if ( a < 0.003 ) discard;
 	gl_FragColor = vec4( vColor.rgb, a );
 	#include <tonemapping_fragment>
@@ -95,7 +113,7 @@ export class Clouds {
     geo.setAttribute('iVel', this.vel);
     geo.setAttribute('iColor', this.color);
     this.material = new ShaderMaterial({
-      name: 'cloud', uniforms: { time: { value: 0 }, opacity: { value: 0.32 }, heads: { value: [new Vector3(0, -50, 0), new Vector3(0, -50, 0)] } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      name: 'cloud', uniforms: { time: { value: 0 }, opacity: { value: 0.32 }, balls: { value: Array.from({ length: 6 }, () => new Vector4(0, -50, 0, 0.1)) } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
       transparent: true, depthWrite: false, blending: NormalBlending,
     });
     this.mesh = new InstancedMesh(geo, this.material, MAX);
@@ -170,13 +188,17 @@ export class Clouds {
     this.color.needsUpdate = true;
   }
 
-  /** The faces puffs fade near (call every frame; null: none). */
-  setHeads(a: Vector3 | null, b: Vector3 | null): void {
-    const h = this.material.uniforms.heads!.value as Vector3[];
-    if (a) h[0]!.copy(a);
-    else h[0]!.set(0, -50, 0);
-    if (b) h[1]!.copy(b);
-    else h[1]!.set(0, -50, 0);
+  /** The bodies puffs fade at (call every frame, the camera posed): his and hers, or null. */
+  setBodies(camera: PerspectiveCamera, a: CloudBody | null, b: CloudBody | null): void {
+    const balls = this.material.uniforms.balls!.value as Vector4[];
+    [a, b].forEach((body, k) => {
+      for (let i = 0; i < 3; i++) {
+        const ball = balls[k * 3 + i]!;
+        if (!body?.cloudBall(i, ball)) ball.set(0, -50, 0, 0.1);
+        BALL.set(ball.x, ball.y, ball.z).applyMatrix4(camera.matrixWorldInverse);
+        ball.set(BALL.x, BALL.y, BALL.z, ball.w);
+      }
+    });
   }
 
   update(dt: number): void {

@@ -29,8 +29,6 @@ const KEY = 0.75;
 const NIGHT_EXPOSURE = 0.6;
 /** Each period's exposure. */
 const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 0.8, day: 1.2 };
-const HEAD_A = new Vector3();
-const HEAD_B = new Vector3();
 
 /** A neutral studio light for the creator (no room): soft from above, a little from the front. */
 const STUDIO_SH: number[] = [2.4, 2.35, 2.3, 0.9, 0.88, 0.86, 0.35, 0.34, 0.33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.1, -0.1, -0.1];
@@ -68,6 +66,9 @@ export class LeanWorld {
     this.renderer.setTier(tier);
   }
 
+  /** The girl of the scene on air (the clouds fade at her and at him); none: Sophie. */
+  rider: LeanCharacter | null = null;
+
   get camera(): PerspectiveCamera {
     return this.renderer.camera;
   }
@@ -82,7 +83,7 @@ export class LeanWorld {
       this.last = now;
       const t0 = performance.now();
       for (const h of this.hooks) h(dt);
-      this.clouds.setHeads(this.him?.eyePosition(HEAD_A) ?? null, this.sophie?.eyePosition(HEAD_B) ?? null);
+      this.clouds.setBodies(this.camera, this.him, this.rider ?? this.sophie);
       this.clouds.update(dt);
       this.updateLight();
       this.renderer.render(this.scene, now);
