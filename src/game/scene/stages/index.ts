@@ -2,6 +2,7 @@
 // stage is not built yet plays as the floor face-sit (noted in game-runner/notes/LB.md).
 import type { GuyId, PositionId } from '../../core/contracts.ts';
 import { bedStage, dutchOvenStage } from './bed.ts';
+import { bedPillowStage, dutchFlatStage } from './bedProne.ts';
 import { boardGameStage } from './boardGame.ts';
 import { boxStage } from './box.ts';
 import { chairStage } from './chair.ts';
@@ -20,6 +21,8 @@ const STAGES: Partial<Record<PositionId, StageBuilder>> = {
   seat_box: seatBoxStage,
   bed_facesit: bedStage,
   dutch_oven: dutchOvenStage,
+  bed_pillow: bedPillowStage,
+  dutch_flat: dutchFlatStage,
   fart_box: boxStage,
   hip_sniff: standingStage,
   passing: standingStage,
