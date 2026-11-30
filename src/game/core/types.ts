@@ -36,6 +36,8 @@ export interface GirlState {
   digesting: Digesting[];
   /** The food whose gas she carries (changes the stink and the kinds), or null. */
   flavour: FoodId | null;
+  /** What he gave her lately, and when (game minutes): bedtime blames it (core/bedScene.ts). */
+  eaten?: Array<{ food: FoodId; at: number }>;
 }
 
 export interface Stats {

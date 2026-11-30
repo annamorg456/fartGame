@@ -15,6 +15,7 @@ import type { FartGirlId, GirlId, RoomId, SessionHooks, SessionOutcome, SessionR
 import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
+import { asksNow, type BedNight } from '../core/bedScene.ts';
 import { lightAt } from '../core/daylight.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
@@ -31,6 +32,7 @@ import { preloadSounds } from './audio.ts';
 import { floorPlaceOfRoom } from '../scene/stages/floorPlaces.ts';
 import { preloadBare, setBareRider } from './bareQuestion.ts';
 import { bedroomSpot } from './bedroomCall.ts';
+import { askedThisNight, bedSceneOn, bedtimeScene, dropBedScene, type SceneStart } from './bedScene.ts';
 import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
@@ -108,6 +110,7 @@ export const roamNow = (): LeanRoam | null => roam;
 
 /** Stops free roam's frame logic (back to the title from free play; the world keeps drawing). */
 export function leaveRoam(): void {
+  dropBedScene();
   if (roam) roam.active = false;
   setHook(null);
 }
@@ -170,6 +173,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
   const w = leanWorld();
   if (!w) return;
   const save = restock(start);
+  dropBedScene();
   game.set({ phase: 'loading', save, prompt: null, dialog: null, carrying: null, fridgeOpen: false });
   try {
     await w.loadHouse();
@@ -191,7 +195,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
     // E2A: the sister and any friend whose visit is on, settled into their activities (loaded behind the loading screen).
     await roam.girls.household.settleAll(save.time).catch((e: unknown) => console.warn('household', e));
     // W4: bedtime at the bed (her face-sit on it, or under the duvet with her).
-    roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] })));
+    roam.spots.push(bedSpot((position) => void startSession({ situation: 'bedtime', position, girls: ['sophie'] }), () => void playBedtime()));
     // The bedroom at any hour: calling her, or a nap until she comes.
     roam.spots.push(bedroomSpot({ roam: () => roam, start: (req) => startSession(req) }));
     roam.frame(0);
@@ -209,6 +213,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
     if (!offersOn) {
       offersOn = true;
       w.hooks.add(() => offerFrame(roam, (req) => void startSession(req)));
+      w.hooks.add(bedtimeFrame);
     }
     installRoamOffers(w, { roam: () => roam, start: (req) => void startSession(req) });
     game.set({ phase: 'roam', camMode: 'third' });
@@ -397,7 +402,7 @@ async function sessionClips(save: { him: SaveState['him'] }, place: string): Pro
  * the couch real sit, dinner behind her chair; W4: the bed face-sit, the dutch oven), the floor face-sit where it happens
  * (W6: SessionRequest.room picks the rug or the kitchen floor), each opened by its intro cut scene when its set has one.
  */
-export function startSession(req: SessionRequest, given: SessionHooks = {}): Promise<SessionOutcome> {
+export function startSession(req: SessionRequest, given: SessionHooks = {}, from: SceneStart | null = null): Promise<SessionOutcome> {
   const hooks = sessionHooks(req, given, defaultHooks);
   return new Promise((resolve) => {
     void (async () => {
@@ -446,7 +451,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
           girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false, position: () => (run instanceof LeanSessionRun ? run.positionNow : pos.id),
         });
         // W4: what the house does for this position (the dutch oven's duvet, W3's couch pillows), where free roam picks up.
-        stage = (await pos.enter?.({ world: w, set, player })) ?? null;
+        if (from?.cloud) player.fartCloud = from.cloud;
+        stage = from?.stage ?? (await pos.enter?.({ world: w, set, player })) ?? null;
         sessionAfter = afterOf(pos, set.meta['setup/him']);
         // Going bare (W6): her Bare outfit and this set's Bare camera coverage baked.
         const setup = set.meta['setup/him'];
@@ -486,6 +492,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         live.onDone = () => (live.modes.screenAfter ? endSession() : game.set({ phase: 'result' }));
         const begin = (spoken = false): void => {
           if (run !== live) return;
+          from?.onBegin();
           game.set({ phase: 'session', prompt: null, dialog: null });
           live.start();
           if (!spoken) sayStartLine(parts, lead);
@@ -498,7 +505,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
           });
         };
         // E3A: a set with no intro of its own: she walks in (positions/walkIn.ts).
-        const walkIn = hasIntro(set) || board ? null : await WalkIn.load({ w, player, set, position: pos.id, girl: lead, povOk: povAllowed(save.dress, 'session') });
+        // Bedtime's scenes: it goes on from them.
+        const walkIn = from || hasIntro(set) || board ? null : await WalkIn.load({ w, player, set, position: pos.id, girl: lead, povOk: povAllowed(save.dress, 'session') });
         if (walkIn) {
           game.set({ phase: 'cutscene', prompt: null, dialog: null });
           walkIn.start();
@@ -510,7 +518,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
               followPositionParts(w);
             }
           });
-        } else if (!hasIntro(set)) begin();
+        } else if (from || !hasIntro(set)) begin(!!from);
         else {
           // The intro cut scene first: the floor's lie-down with her line (W6 §3), the others' own (W4: the bed); his eyes
           // from its mark (Bare too).
@@ -533,6 +541,36 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
       }
     })();
   });
+}
+
+/** Bedtime's scenes (engine/bedScene.ts): her question at night, then the night with her. */
+export async function playBedtime(o: { auto?: boolean; night?: BedNight } = {}): Promise<void> {
+  const w = leanWorld();
+  const r = roam;
+  if (!w || !r) return;
+  await bedtimeScene({
+    w, roam: r, setHook,
+    setPlayer: (p) => {
+      player = p;
+    },
+    dress: async (st) => {
+      const save = game.get().save!;
+      const [him] = await Promise.all([ensureHim(save.him, save.dress, st), w.sophie!.setParts(sophieParts(await loadPack(), save.dress, st))]);
+      return him;
+    },
+    resume: resumeRoam,
+    still: () => roam === r,
+    start: (req, from) => startSession(req, {}, from),
+  }, o);
+}
+
+/** She asks about bed by herself, once a night (every frame of free roam; not in the tutorial, not with events off). */
+function bedtimeFrame(): void {
+  const g = game.get();
+  const r = roam;
+  if (!r?.active || g.phase !== 'roam' || g.dialog || g.paused || g.tutorial || g.freePlay || g.carrying || g.fridgeOpen || !g.save || bedSceneOn()) return;
+  if (!playSettings().events || r.calm || r.level !== 0 || !r.sophie.free || r.sophie.called || !asksNow(g.save.time, askedThisNight())) return;
+  void playBedtime({ auto: true });
 }
 
 /** The sister in the room where it starts says so and is gone (the household's freeze hides her), unless she just did. */

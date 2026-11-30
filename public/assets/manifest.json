@@ -177,7 +177,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 146,
+        "order": 147,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -343,7 +343,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 147,
+        "order": 148,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -5242,7 +5242,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.4,
-        "order": 163,
+        "order": 164,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -6979,7 +6979,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.2,
-        "order": 158,
+        "order": 159,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -7724,7 +7724,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 6,
-        "order": 107,
+        "order": 108,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -7871,7 +7871,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 5,
-        "order": 105,
+        "order": 106,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -7952,7 +7952,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 4,
-        "order": 119,
+        "order": 120,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -8417,7 +8417,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 118,
+        "order": 119,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -8564,7 +8564,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 103,
+        "order": 104,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -8642,7 +8642,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.5,
-        "order": 113,
+        "order": 114,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -9434,7 +9434,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.5,
-        "order": 114,
+        "order": 115,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10226,7 +10226,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 111,
+        "order": 112,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10307,7 +10307,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 112,
+        "order": 113,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10388,7 +10388,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 109,
+        "order": 110,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10469,7 +10469,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 110,
+        "order": 111,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -10550,7 +10550,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 116,
+        "order": 117,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10697,7 +10697,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.4,
-        "order": 117,
+        "order": 118,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10844,7 +10844,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 115,
+        "order": 116,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -10991,7 +10991,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 102,
+        "order": 103,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -11195,7 +11195,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 106,
+        "order": 107,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13654,7 +13654,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 104,
+        "order": 105,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13732,7 +13732,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 4,
-        "order": 101,
+        "order": 102,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -13813,7 +13813,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3.5,
-        "order": 108,
+        "order": 109,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -15049,7 +15049,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3,
-        "order": 159,
+        "order": 160,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -16010,7 +16010,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 122,
+        "order": 123,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -16108,7 +16108,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 126,
+        "order": 127,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -16179,7 +16179,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 125,
+        "order": 126,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -16249,7 +16249,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 123,
+        "order": 124,
         "posture": "lie_side",
         "layerHint": "base",
         "compatibleBases": [
@@ -16375,7 +16375,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 124,
+        "order": 125,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -16500,7 +16500,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 121,
+        "order": 122,
         "posture": "lie_back",
         "layerHint": "base",
         "compatibleBases": [
@@ -21868,7 +21868,7 @@
       "clip": {
         "kind": "loop",
         "duration": 3.6,
-        "order": 161,
+        "order": 162,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -22826,7 +22826,7 @@
       "clip": {
         "kind": "overlay",
         "duration": 1,
-        "order": 120,
+        "order": 121,
         "posture": "stand",
         "layerHint": "additive",
         "compatibleBases": [
@@ -24219,7 +24219,7 @@
       "clip": {
         "kind": "loop",
         "duration": 7.5,
-        "order": 127,
+        "order": 128,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24360,7 +24360,7 @@
       "clip": {
         "kind": "loop",
         "duration": 10,
-        "order": 128,
+        "order": 129,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24502,7 +24502,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5,
-        "order": 142,
+        "order": 143,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -24656,7 +24656,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.133,
-        "order": 143,
+        "order": 144,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -32855,7 +32855,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 164,
+        "order": 165,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -33240,7 +33240,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 165,
+        "order": 166,
         "posture": "kneel",
         "layerHint": "base",
         "compatibleBases": [
@@ -33824,7 +33824,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.5,
-        "order": 134,
+        "order": 135,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -35107,7 +35107,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.5,
-        "order": 135,
+        "order": 136,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -36720,7 +36720,7 @@
       "clip": {
         "kind": "pose",
         "duration": 2,
-        "order": 155,
+        "order": 156,
         "posture": "lie_back",
         "layerHint": "head",
         "compatibleBases": [
@@ -37616,7 +37616,7 @@
       },
       "stats": {
         "triangles": 0,
-        "bytes": 62008
+        "bytes": 61780
       },
       "clip": {
         "kind": "oneshot",
@@ -37763,7 +37763,7 @@
       },
       "stats": {
         "triangles": 0,
-        "bytes": 69352
+        "bytes": 69004
       },
       "clip": {
         "kind": "loop",
@@ -37817,16 +37817,16 @@
               0.6655
             ],
             "neck_01": [
-              0.0909,
+              0.2286,
               0,
               0,
-              0.9959
+              0.9735
             ],
             "head": [
-              -0.3246,
+              -0.1727,
               -0.0001,
               0,
-              0.9458
+              0.985
             ]
           },
           "male": {
@@ -37861,16 +37861,16 @@
               0.6537
             ],
             "neck_01": [
-              0.1647,
+              0.3004,
               0,
               0,
-              0.9863
+              0.9538
             ],
             "head": [
-              -0.3111,
+              -0.1586,
               -0.0001,
               0,
-              0.9504
+              0.9873
             ]
           }
         },
@@ -37915,7 +37915,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 152,
+        "order": 153,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -38036,6 +38036,153 @@
       ]
     },
     {
+      "id": "clip.prone_pillow",
+      "type": "clip",
+      "name": "On her stomach, her cheek on the pillow",
+      "tags": [
+        "clip",
+        "loop",
+        "lie_front",
+        "lay-front"
+      ],
+      "files": {
+        "female": "clips/female/prone_pillow.glb",
+        "male": "clips/male/prone_pillow.glb"
+      },
+      "thumbnail": null,
+      "license": {
+        "spdx": "self",
+        "author": "Scene Studio",
+        "source": "Authored pose (config/poses/game/prone_pillow.json)"
+      },
+      "stats": {
+        "triangles": 0,
+        "bytes": 93896
+      },
+      "clip": {
+        "kind": "loop",
+        "duration": 6,
+        "order": 100,
+        "posture": "lie_front",
+        "layerHint": "base",
+        "compatibleBases": [
+          "lie_front"
+        ],
+        "markers": [],
+        "family": "lay-front",
+        "seatPoint": {
+          "bone": "spine_03",
+          "offset": [
+            0,
+            -0.0449,
+            0.1113
+          ]
+        },
+        "spineRef": {
+          "female": {
+            "spine_01": [
+              0.3833,
+              0,
+              0,
+              0.9236
+            ],
+            "spine_02": [
+              -0.1635,
+              0,
+              0,
+              0.9865
+            ],
+            "spine_03": [
+              -0.1361,
+              0,
+              0,
+              0.9907
+            ],
+            "clavicle_l": [
+              -0.0206,
+              -0.0064,
+              -0.7462,
+              0.6654
+            ],
+            "clavicle_r": [
+              -0.0205,
+              0.0065,
+              0.7462,
+              0.6653
+            ],
+            "neck_01": [
+              0.1058,
+              0.2011,
+              -0.0528,
+              0.9724
+            ],
+            "head": [
+              -0.2683,
+              0.3791,
+              -0.0944,
+              0.8805
+            ]
+          },
+          "male": {
+            "spine_01": [
+              0.1897,
+              0,
+              0,
+              0.9818
+            ],
+            "spine_02": [
+              -0.2053,
+              0,
+              0,
+              0.9787
+            ],
+            "spine_03": [
+              -0.0827,
+              0,
+              0,
+              0.9966
+            ],
+            "clavicle_l": [
+              0.0164,
+              0.052,
+              -0.7549,
+              0.6535
+            ],
+            "clavicle_r": [
+              0.0164,
+              -0.052,
+              0.755,
+              0.6535
+            ],
+            "neck_01": [
+              0.1779,
+              0.2051,
+              -0.0339,
+              0.9618
+            ],
+            "head": [
+              -0.2557,
+              0.3795,
+              -0.0928,
+              0.8843
+            ]
+          }
+        },
+        "activeArms": [
+          "l",
+          "r"
+        ]
+      },
+      "credits": [
+        {
+          "spdx": "CC0-1.0",
+          "author": "Quaternius",
+          "source": "Quaternius Universal Animation Library 1 (Standard): Idle_Loop",
+          "url": "https://opengameart.org/node/174563"
+        }
+      ]
+    },
+    {
       "id": "clip.prone_shake",
       "type": "clip",
       "name": "On her stomach, a light shake of the hips",
@@ -38057,12 +38204,12 @@
       },
       "stats": {
         "triangles": 0,
-        "bytes": 83000
+        "bytes": 83344
       },
       "clip": {
         "kind": "oneshot",
         "duration": 4.4,
-        "order": 100,
+        "order": 101,
         "posture": "lie_front",
         "layerHint": "base",
         "compatibleBases": [
@@ -38074,61 +38221,97 @@
           "bone": "spine_03",
           "offset": [
             0,
-            0.001,
-            0.12
+            -0.045,
+            0.1113
           ]
         },
         "spineRef": {
           "female": {
+            "spine_01": [
+              0.3833,
+              0,
+              0,
+              0.9236
+            ],
+            "spine_02": [
+              -0.1636,
+              0,
+              0,
+              0.9865
+            ],
+            "spine_03": [
+              -0.1361,
+              0,
+              0,
+              0.9907
+            ],
             "clavicle_l": [
-              -0.0216,
-              -0.0055,
-              -0.7466,
-              0.6649
+              -0.0211,
+              -0.006,
+              -0.746,
+              0.6656
             ],
             "clavicle_r": [
-              -0.0216,
-              0.0055,
-              0.7466,
-              0.6649
+              -0.0211,
+              0.006,
+              0.746,
+              0.6656
             ],
             "neck_01": [
-              0.2319,
-              0.2063,
-              -0.0261,
-              0.9503
+              0.1058,
+              0.2011,
+              -0.0528,
+              0.9724
             ],
             "head": [
-              -0.2356,
-              0.3979,
-              -0.0844,
-              0.8826
+              -0.2683,
+              0.3792,
+              -0.0944,
+              0.8805
             ]
           },
           "male": {
+            "spine_01": [
+              0.1897,
+              0,
+              0,
+              0.9818
+            ],
+            "spine_02": [
+              -0.2053,
+              0,
+              0,
+              0.9787
+            ],
+            "spine_03": [
+              -0.0827,
+              0,
+              0,
+              0.9966
+            ],
             "clavicle_l": [
-              0.0153,
-              0.0529,
-              -0.7552,
-              0.6531
+              0.0159,
+              0.0524,
+              -0.7547,
+              0.6538
             ],
             "clavicle_r": [
-              0.0153,
-              -0.0529,
-              0.7552,
-              0.6531
+              0.0159,
+              -0.0524,
+              0.7547,
+              0.6538
             ],
             "neck_01": [
-              0.261,
-              0.2073,
-              -0.0159,
-              0.9427
+              0.1779,
+              0.2051,
+              -0.0339,
+              0.9618
             ],
             "head": [
-              -0.2229,
-              0.3982,
-              -0.0827,
-              0.8859
+              -0.2557,
+              0.3796,
+              -0.0928,
+              0.8843
             ]
           }
         },
@@ -38173,7 +38356,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 1.8,
-        "order": 153,
+        "order": 154,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -40004,7 +40187,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 139,
+        "order": 140,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -41692,7 +41875,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 136,
+        "order": 137,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -44426,7 +44609,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 141,
+        "order": 142,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -47991,7 +48174,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 3,
-        "order": 140,
+        "order": 141,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -49445,7 +49628,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.6,
-        "order": 138,
+        "order": 139,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -51947,7 +52130,7 @@
       "clip": {
         "kind": "oneshot",
         "duration": 2.8,
-        "order": 137,
+        "order": 138,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -53704,7 +53887,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5,
-        "order": 160,
+        "order": 161,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -54925,7 +55108,7 @@
       "clip": {
         "kind": "pose",
         "duration": 5,
-        "order": 129,
+        "order": 130,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -55349,7 +55532,7 @@
       "clip": {
         "kind": "pose",
         "duration": 6.667,
-        "order": 130,
+        "order": 131,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -57108,7 +57291,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.867,
-        "order": 133,
+        "order": 134,
         "posture": "sit",
         "layerHint": "base",
         "compatibleBases": [
@@ -57240,7 +57423,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 154,
+        "order": 155,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -57749,7 +57932,7 @@
       "clip": {
         "kind": "loop",
         "duration": 4,
-        "order": 166,
+        "order": 167,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -58928,7 +59111,7 @@
       "clip": {
         "kind": "loop",
         "duration": 8.8,
-        "order": 131,
+        "order": 132,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59057,7 +59240,7 @@
       "clip": {
         "kind": "loop",
         "duration": 5.867,
-        "order": 132,
+        "order": 133,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59447,7 +59630,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 148,
+        "order": 149,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -59815,7 +59998,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 149,
+        "order": 150,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60082,7 +60265,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 151,
+        "order": 152,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60155,7 +60338,7 @@
       "clip": {
         "kind": "pose",
         "duration": 4,
-        "order": 150,
+        "order": 151,
         "posture": "lie_back",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60524,7 +60707,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2,
-        "order": 156,
+        "order": 157,
         "posture": "sit",
         "layerHint": "upper",
         "compatibleBases": [
@@ -60670,7 +60853,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2,
-        "order": 157,
+        "order": 158,
         "posture": "sit",
         "layerHint": "upper",
         "compatibleBases": [
@@ -61299,7 +61482,7 @@
       "clip": {
         "kind": "loop",
         "duration": 1.367,
-        "order": 144,
+        "order": 145,
         "posture": "stand",
         "layerHint": "base",
         "compatibleBases": [
@@ -62103,7 +62286,7 @@
       "clip": {
         "kind": "loop",
         "duration": 2.8,
-        "order": 162,
+        "order": 163,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [
@@ -63461,7 +63644,7 @@
       "clip": {
         "kind": "loop",
         "duration": 7.667,
-        "order": 145,
+        "order": 146,
         "posture": "stand",
         "layerHint": "upper",
         "compatibleBases": [

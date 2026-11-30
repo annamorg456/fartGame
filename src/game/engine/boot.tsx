@@ -42,7 +42,7 @@ const loaded = loadSettings();
 const scripted = typeof navigator !== 'undefined' && navigator.webdriver;
 logic.set({ settings: scripted ? { ...loaded, events: false, hints: false } : loaded });
 const apply = (s: Settings, prev: Settings | null): void => {
-  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar, lighting: s.lighting, askBare: s.askBare });
+  setPlaySettings({ mouse: s.mouse, invertY: s.invertY, autoBar: s.autoBar, lighting: s.lighting, events: s.events, askBare: s.askBare });
   setVolume(s.volume);
   const w = leanWorld();
   if (w && prev && prev.quality !== s.quality) {

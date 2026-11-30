@@ -146,7 +146,8 @@ export const BROWN_SHARE = 0.5;
 
 /** A fart's colour (sRGB 0-1): its kind's green, or brown for some of the deadly ones (`roll` 0-1). */
 export function fartTint(kind: string, roll: number): readonly [number, number, number] {
-  return kind === 'deadly' && roll < BROWN_SHARE ? BROWN : (TINTS[kind] ?? TINTS.puff!);
+  // 'brown': always (her parting shot under the duvet at bedtime).
+  return kind === 'brown' || (kind === 'deadly' && roll < BROWN_SHARE) ? BROWN : (TINTS[kind] ?? TINTS.puff!);
 }
 
 /** A smell that keeps coming from somebody's hips: where they are now (false: not to be seen), its kind, the time left. */

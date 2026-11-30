@@ -142,7 +142,7 @@ const SITUATIONS: Card[] = [
   sitCard({ id: 'sit_movie', situation: 'movie_night', position: 'couch_sit', weight: 3, cooldown: 480, doing: ['tv'], when: (c) => between(c, 19, 1) }),
   sitCard({ id: 'sit_seat_war', situation: 'movie_night', position: 'couch_sit', weight: 2, cooldown: 600, girls: 2, minChapter: 2, flag: 'sit:seat_war', doing: ['tv', 'phone'], when: (c) => between(c, 19, 1) }),
   sitCard({ id: 'sit_gaming', situation: 'gaming', position: 'seat_box', weight: 2.5, cooldown: 360, gas: 45, doing: ['game_desk'] }),
-  sitCard({ id: 'sit_bedtime', situation: 'bedtime', position: (c, r) => (unlocked(c, 'pos:dutch_oven') && r() < 0.45 ? 'dutch_oven' : 'bed_facesit'), weight: 3, cooldown: 600, perDay: 1, gas: 50, mood: 45, when: (c) => between(c, 22, 2) }),
+  // Bedtime (22:30 on) is no card: she asks by herself, with her own scenes (core/bedScene.ts, engine/bedScene.ts).
   sitCard({ id: 'sit_trio', situation: 'bedtime', position: 'bed_facesit', weight: 2.5, cooldown: 900, perDay: 1, girls: 3, minChapter: 2, flag: 'sit:trio', gas: 26, when: (c) => between(c, 22, 2) }),
   sitCard({ id: 'sit_hide_seek', situation: 'hide_seek', position: 'all_fours', weight: 1.6, cooldown: 600, perDay: 1, flag: 'pos:all_fours', gas: 60, when: (c) => between(c, 11, 21) }),
   sitCard({ id: 'sit_board_game', situation: 'board_game', position: 'floor_facesit', weight: 2, cooldown: 900, perDay: 1, girls: 2, guys: ['luca'], minChapter: 3, when: (c) => between(c, 15, 23) }),

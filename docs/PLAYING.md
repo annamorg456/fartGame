@@ -69,8 +69,11 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    **The bedroom, at any hour:** E "Call Sophie" anywhere in it: she walks over (with 20 gas or more) and you pick: sit on my
    face, full weight, under the duvet, all fours in the closet, the fart box. Beside the bed in the day E "Lie down": take a
    nap and she wakes you by sitting on you, once she has gas (empty, she helps herself from the fridge first).
-8. **The end of the day.** At the bed from 20:00, E "Go to bed": with gas and a good mood Sophie offers a session, else
-   (or with "Just sleep") the night passes: digestion, his meter empty, the fridge restocked, the friends home.
+8. **The end of the day.** At 22:30 Sophie asks whether you come to bed or stay up (or E "Go to bed" at the bed from 20:00).
+   In bed, one night she sends you under the blankets to look for her charger, the next one "your pillow is this one": both
+   end in a session in bed (she needs a little gas), where she later offers the blanket over or off, or to sit on your
+   face. Then the night passes: digestion, your meter empty, the fridge restocked, the friends home. Both nights are also in
+   Free play ("Bedtime: the charger", "Bedtime: your pillow").
 
 ## Sessions (as her)
 
