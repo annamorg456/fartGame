@@ -70,6 +70,9 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    **The bedroom, at any hour:** E "Call Sophie" anywhere in it: she walks over (with 20 gas or more) and you pick: sit on my
    face, full weight, under the duvet, all fours in the closet, the fart box. Beside the bed in the day E "Lie down": take a
    nap and she wakes you by sitting on you, once she has gas (empty, she helps herself from the fridge first).
+   **One thing at a time.** Nothing starts by itself while you are at something: in a talk, at the fridge, carrying food, or
+   fetching something a girl just asked for; and there is always a moment (10 s, 20 s after a scene or a session) before the
+   next. What no longer fits by then (she went home, fell asleep) is dropped; a story scene comes back another time.
 8. **The end of the day.** At 22:30 Sophie asks whether you come to bed or stay up (or E "Go to bed" at the bed from 20:00).
    In bed, one night she sends you under the blankets to look for her charger, the next one "your pillow is this one": both
    end in a session in bed (she needs a little gas), where she later offers the blanket over or off, or to sit on your

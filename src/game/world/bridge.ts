@@ -17,6 +17,8 @@ export interface StoryState {
 export interface GameSceneHost extends SceneHost {
   /** On: the director brings and sends the friends (the local visit plan stays off); off: the local plan runs. */
   driveVisits(on: boolean): void;
+  /** Resolves true once he is settled (world/attention.ts), false when the game was left or `seconds` passed first. */
+  settled?(seconds?: number): Promise<boolean>;
 }
 
 export interface RuntimeBridge {

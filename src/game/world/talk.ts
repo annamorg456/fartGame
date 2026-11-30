@@ -12,6 +12,7 @@ import { endsInStorm, openerKey, pickReplies, STORM_GAS, topicFor, type ReplyNex
 import { FOODS } from '../data/foods.ts';
 import { GIRLS } from '../data/girls.ts';
 import { REPLIES } from '../data/lines/replies.ts';
+import { startErrand } from './attention.ts';
 import { game } from './store.ts';
 
 const lastLift = new Map<GirlId, number>();
@@ -120,6 +121,7 @@ function close(id: GirlId, answer: string): void {
   // "Feed me" only when she really is low (with gas and no storm this time, the talk just ends).
   const gas = game.get().save?.girls[id].gas ?? 0;
   const low = id === 'chiara' || gas >= STORM_GAS ? '' : lineFor('talk_low', id, 'Feed me and come back later.');
+  if (low) startErrand(id);
   say(id, low ? `${answer}\n${low}` : answer, pickReplies(REPLIES.close!, talkRand(id), 2), () => {
     game.set({ dialog: null });
     if (id === 'chiara') game.toast(`Chiara: "${lineFor('talk_bye', id, 'Later.')}"`, 3);
@@ -139,6 +141,8 @@ export function talkTo(id: GirlId): void {
       return;
     }
     const answer = answerTo(id, reply.next);
+    // "I'll get you something": nothing else starts while he does.
+    if (reply.next === 'food') startErrand(id);
     const now = game.get().save;
     const gas = now?.girls[id].gas ?? 0;
     // A storm by chance only (a fuller tank makes it likelier), never right after the last one.

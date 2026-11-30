@@ -21,6 +21,7 @@ import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
 import { playSettings } from '../world/playSettings.ts';
 import { writeSlot } from '../world/saveSlot.ts';
+import { mayStart, resetAttention, tickAttention, watchAttention } from '../world/attention.ts';
 import { emitWorld } from '../world/events.ts';
 import { spokeRecently } from '../world/spoke.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
@@ -51,6 +52,7 @@ import { PositionIntro } from './positions/intro.ts';
 import { WalkIn } from './positions/walkIn.ts';
 import { SessionCancel } from './sessionCancel.ts';
 import { applyChange, canChange } from './sessionChange.ts';
+import { heldNow } from './host.ts';
 import { sessionHooks } from './sessionHooks.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 import { offerFrame, resetOffers } from './seatedOffers.ts';
@@ -67,6 +69,8 @@ let cut: { endAt: { x: number; z: number; yaw: number }; room: RoomId; girl: Far
 let rider: { id: GirlId; c: LeanCharacter } | null = null;
 let sessionDone: ((o: SessionOutcome) => void) | null = null;
 let sessionStarted = 0;
+/** A session is loading (free roam holds meanwhile). */
+let starting = false;
 /** W4: what the session's position set up in the house (undone at its end) and where free roam picks up. */
 let stage: PositionStage | null = null;
 /** E3A: the contest's judge, standing by. */
@@ -175,6 +179,7 @@ export async function enterRoam(start: SaveState): Promise<void> {
   if (!w) return;
   const save = restock(start);
   dropBedScene();
+  resetAttention();
   game.set({ phase: 'loading', save, prompt: null, dialog: null, carrying: null, fridgeOpen: false });
   try {
     await w.loadHouse();
@@ -215,6 +220,9 @@ export async function enterRoam(start: SaveState): Promise<void> {
       offersOn = true;
       w.hooks.add(() => offerFrame(roam, (req) => void startSession(req)));
       w.hooks.add(bedtimeFrame);
+      // Nothing overlaps: what is on now, every frame.
+      watchAttention({ held: heldNow, carrying: () => !!game.get().carrying });
+      w.hooks.add(tickAttention);
     }
     installRoamOffers(w, { roam: () => roam, start: (req) => void startSession(req) });
     game.set({ phase: 'roam', camMode: 'third' });
@@ -409,10 +417,14 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
     void (async () => {
       const w = leanWorld();
       const save = game.get().save;
-      if (!w || !save || !roam) {
+      // One at a time: none over a session that is on or loading.
+      const on = starting || (!!run && game.get().phase !== 'roam' && game.get().phase !== 'loading');
+      if (on) console.warn('a session is on already', req);
+      if (!w || !save || !roam || on) {
         resolve({ outcome: 'done', farts: 0, deadly: 0, longestRun: 0, seconds: 0, girls: req.girls, position: req.position });
         return;
       }
+      starting = true;
       try {
         roam.active = false;
         const pack = await loadPack();
@@ -486,6 +498,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
         if (judging(req) && focus) judge = await placeJudge(w, req.guys![0]!, save.him, focus).catch(() => null);
         sisterOut(roam, focus);
         run = live;
+        starting = false;
         sessionDone = resolve;
         sessionStarted = performance.now();
         useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false, phase: 'setup', canStop: !game.get().tutorial });
@@ -546,6 +559,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
           });
         }
       } catch (error) {
+        starting = false;
         stage?.leave();
         stage = null;
         endPositionParts();
@@ -581,8 +595,10 @@ export async function playBedtime(o: { auto?: boolean; night?: BedNight } = {}):
 function bedtimeFrame(): void {
   const g = game.get();
   const r = roam;
-  if (!r?.active || g.phase !== 'roam' || g.dialog || g.paused || g.tutorial || g.freePlay || g.carrying || g.fridgeOpen || !g.save || bedSceneOn()) return;
-  if (!playSettings().events || r.calm || r.level !== 0 || !r.sophie.free || r.sophie.called || !asksNow(g.save.time, askedThisNight())) return;
+  if (!r?.active || g.phase !== 'roam' || g.tutorial || g.freePlay || !g.save || bedSceneOn() || !mayStart()) return;
+  if (!playSettings().events || r.calm || r.level !== 0 || !r.sophie.free || !asksNow(g.save.time, askedThisNight())) return;
+  // Friends over (a sleepover): the night is theirs; he can still go to bed himself.
+  if (r.girls.present().some((x) => x.id !== 'chiara')) return;
   void playBedtime({ auto: true });
 }
 

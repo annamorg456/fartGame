@@ -6,7 +6,7 @@ import { type FartGirlId, isFartGirl, type SceneHost, type SessionHooks, type Se
 import { available } from '../../core/director/director.ts';
 import { escalationHooks } from '../../core/escalation.ts';
 import type { Progress } from '../../core/progress.ts';
-import { beatPlayed, chapterTitle, dueBeat, noteStory, type StoryEvent } from '../../core/story/story.ts';
+import { beatPlayed, beatReady, chapterTitle, dueBeat, noteStory, type StoryEvent } from '../../core/story/story.ts';
 import type { SaveState } from '../../core/types.ts';
 import { chapterById } from '../../data/story/chapters.ts';
 import { beatById } from '../../data/story/index.ts';
@@ -63,18 +63,24 @@ async function runSession(h: SceneHost, req: SessionRequest, view: WorldView): P
   return h.startSession(req, hooksFor(req, view));
 }
 
+/** Friends who come for a story scene come in this far apart (ms): each one's note is read. */
+const ARRIVE_EVERY = 2200;
+
 async function playStory(id: string): Promise<void> {
   const b = beatById(id);
-  const h = host;
+  const h = gameHost;
   if (!b || !h) return;
   const view = h.view();
-  if (b.then?.session) noteOffer(offerKind(b.then.session.situation), view.time);
-  for (const g of b.then?.visit ?? []) {
-    if (!view.girls.find((x) => x.id === g)?.home) {
-      await h.visit(g, true);
-      director?.addGuest(g, view.time + 240);
-    }
-  }
+  // Everyone it needs comes in together (one after the other took minutes, and the scene came over whatever he did next).
+  const coming = (b.then?.visit ?? []).filter((g) => !view.girls.find((x) => x.id === g)?.home);
+  for (const g of coming) director?.addGuest(g, view.time + 240);
+  await Promise.all(coming.map((g, i) => new Promise<void>((r) => setTimeout(r, i * ARRIVE_EVERY)).then(() => h.visit(g, true))));
+  // Its moment: he is at nothing else. If it has passed by then (the hour, someone gone home), it comes back another time.
+  if (h.settled && !(await h.settled())) return;
+  const there = h.view();
+  const pr = logic.get().progress;
+  if (!pr || !beatReady(pr, b, there) || !(b.then?.visit ?? []).every((g) => there.girls.some((x) => x.id === g && x.home))) return;
+  if (b.then?.session) noteOffer(offerKind(b.then.session.situation), there.time);
   const cast = [...new Set(b.lines.map((l) => l.who))];
   const pick = await h.playTalk({ room: b.room, cast, lines: b.lines.map((l) => ({ ...l })), choices: b.choices ? [...b.choices] : undefined });
   const accepted = !b.then?.ask || pick === 'yes';
@@ -106,6 +112,7 @@ function makeDirector(save: SaveState, p: Progress): void {
       return pr ? (dueBeat(pr, view)?.id ?? null) : null;
     },
     playStory,
+    settled: (seconds) => h.settled?.(seconds) ?? Promise.resolve(true),
     hooksFor: (req, view) => hooksFor(req, view),
     runSession: (req, view) => runSession(h, req, view),
     runRequest: (request, girl, view) => runRequest(request, girl, view, h),
