@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
+import { BodyContact, type Capsule, fleshUniforms, markSoft } from './press.ts';
 
 export interface CharacterParts {
   skin: string;
@@ -61,6 +62,11 @@ const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes:
 const tmp = new Vector3();
 const ball = new Vector3();
 
+export type LimbId = 'leg_l' | 'leg_r' | 'arm_l' | 'arm_r';
+
+/** Every character made (the soft contacts look at the ones in the scene: world.ts). */
+export const CHARACTERS = new Set<LeanCharacter>();
+
 export class LeanCharacter {
   /** The mixer root and the world placement (scene clips animate it). */
   readonly group = new Group();
@@ -86,6 +92,9 @@ export class LeanCharacter {
   private chest: Bone | null = null;
   /** Hand-set expression weights (0–1) on top of the envelopes. */
   readonly held: Record<string, number> = {};
+  /** Soft contact (engine/press.ts): this body's pressed flesh, and its own outline and capsules. */
+  readonly flesh = fleshUniforms();
+  contact: BodyContact | null = null;
   /** E2B: the group's world matrix when the parts were bound (the bind space of the skeleton's inverses). */
   readonly bindFrame = new Matrix4();
   /** The floor under him (W1: the upper floor's height upstairs): where the blob shadow lies. */
@@ -106,6 +115,7 @@ export class LeanCharacter {
   /** Loads the parts and builds the character (skin's skeleton shared by every part). */
   static async load(name: string, parts: CharacterParts): Promise<LeanCharacter> {
     const c = new LeanCharacter(name);
+    CHARACTERS.add(c);
     await c.setParts(parts);
     return c;
   }
@@ -135,7 +145,7 @@ export class LeanCharacter {
       scene.traverse((o) => {
         const src = o as SkinnedMesh;
         if (!src.isSkinnedMesh) return;
-        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, layer: kind === 'clothes' && parts.layered ? LAYER : 0, skinSat: parts.skinSat }));
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, layer: kind === 'clothes' && parts.layered ? LAYER : 0, skinSat: parts.skinSat, flesh: kind === 'skin' || kind === 'clothes' ? this.flesh : undefined }));
         mesh.name = kind;
         mesh.frustumCulled = false;
         if (src.morphTargetDictionary) {
@@ -168,6 +178,9 @@ export class LeanCharacter {
     for (const m of this.meshes) m.bind(this.skeleton);
     // E2B: where the character stood when bound (a worn prop maps bind-space points through it: positions/gasMask.ts).
     this.bindFrame.copy(this.group.matrixWorld);
+    const of = (kind: string): SkinnedMesh[] => this.meshes.filter((m) => m.name === kind);
+    for (const m of [...of('skin'), ...of('clothes')]) markSoft(m, this.skeleton);
+    this.contact = new BodyContact(this.skeleton, of('skin'), of('cards'), of('eyes'), this.bindFrame, true);
     // The mixer's cached bindings point at the old bones.
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.group);
@@ -188,6 +201,7 @@ export class LeanCharacter {
       this.action.timeScale = o.speed ?? 1;
       return this.action;
     }
+    this.unbend();
     // Free roam and the cut scenes place her themselves.
     this.shift.set(0, 0, 0);
     this.shifted.set(0, 0, 0);
@@ -207,18 +221,122 @@ export class LeanCharacter {
     return next;
   }
 
-  /** E3B: where a scene's clip is moved to fit this body (world metres; engine/girlFit.ts), and what is applied of it. */
+  /** Where a scene's clip is moved to meet the other (world metres; engine/contactFit.ts), and what is applied of it. */
   readonly shift = new Vector3();
+  /** Moved, the feet (and the hands) stay where the clip has them: the legs and arms bend. */
+  readonly plant = { feet: true, hands: false };
+  private readonly bent: Array<{ bone: Bone; rest: Quaternion }> = [];
   private readonly shifted = new Vector3();
 
   /** The clip at a given time (scene player: the scene's clock drives every character). */
   poseAt(clip: AnimationClip, time: number): void {
     this.unjolt();
+    this.unbend();
     // Off before the mixer (it writes a track only when its value changed), on again after it.
     this.group.position.sub(this.shifted);
     this.poseClip(clip, time);
     this.shifted.copy(this.shift);
     this.group.position.add(this.shifted);
+    if (this.shifted.lengthSq() > 1e-6) this.plantLimbs(this.shifted);
+  }
+
+  /** The limbs bent back to where the clip had their ends before the body was moved (two bones; the foot keeps its turn). */
+  private plantLimbs(shift: Vector3): void {
+    if (!this.skeleton) return;
+    this.group.updateMatrixWorld(true);
+    for (const s of ['l', 'r'] as const) {
+      for (const limb of [this.plant.feet ? `leg_${s}` as const : null, this.plant.hands ? `arm_${s}` as const : null]) {
+        const end = limb && this.limbEnd(limb);
+        if (limb && end) this.bendLimb(limb, end.sub(shift));
+      }
+    }
+  }
+
+  private limbBones(limb: LimbId): [Bone, Bone, Bone] | null {
+    const s = limb.slice(-1);
+    const names = limb.startsWith('leg') ? [`thigh_${s}`, `calf_${s}`, `foot_${s}`] : [`upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`];
+    const found = names.map((n) => this.skeleton?.bones.find((b) => b.name === n));
+    return found.every(Boolean) ? (found as [Bone, Bone, Bone]) : null;
+  }
+
+  /** Where a limb's end (the ankle, the wrist) is in the world. */
+  limbEnd(limb: LimbId): Vector3 | null {
+    return this.limbBones(limb)?.[2].getWorldPosition(new Vector3()) ?? null;
+  }
+
+  /** A capsule of one limb now (engine/press.ts; after contact.update()). */
+  limbCapsule(limb: LimbId, part: Capsule['part']): Capsule | null {
+    return this.contact?.capsules.find((c) => c.part === part && c.side === limb.slice(-1)) ?? null;
+  }
+
+  /** A limb bent so that its end is at `goal` (two bones; the foot or hand keeps its turn). Its capsules follow. */
+  bendLimb(limb: LimbId, goal: Vector3): void {
+    const bones = this.limbBones(limb);
+    if (!bones) return;
+    this.bendTo(...bones, goal);
+    this.contact?.update();
+  }
+
+  /** The limb's root (the hip joint, the shoulder) in the world. */
+  limbRoot(limb: LimbId): Vector3 | null {
+    return this.limbBones(limb)?.[0].getWorldPosition(new Vector3()) ?? null;
+  }
+
+  /** A whole limb turned about its root. */
+  turnLimb(limb: LimbId, q: Quaternion): void {
+    const bones = this.limbBones(limb);
+    if (!bones) return;
+    this.setWorldTurn(bones[0], q.clone().multiply(bones[0].getWorldQuaternion(new Quaternion())));
+    this.contact?.update();
+  }
+
+  /** An arm turned about the shoulder so that its elbow moves by `push`. */
+  swingArm(limb: LimbId, push: Vector3): void {
+    const bones = this.limbBones(limb);
+    if (!bones) return;
+    const [a, b] = bones;
+    const H = a.getWorldPosition(new Vector3());
+    const K = b.getWorldPosition(new Vector3()).sub(H);
+    const q = new Quaternion().setFromUnitVectors(K.clone().normalize(), K.clone().add(push).normalize());
+    this.setWorldTurn(a, q.multiply(a.getWorldQuaternion(new Quaternion())));
+    this.contact?.update();
+  }
+
+  private bendTo(a: Bone, b: Bone, c: Bone, goal: Vector3): void {
+    const H = a.getWorldPosition(new Vector3());
+    const K = b.getWorldPosition(new Vector3());
+    const A = c.getWorldPosition(new Vector3());
+    const turn = c.getWorldQuaternion(new Quaternion());
+    const l1 = K.distanceTo(H);
+    const l2 = A.distanceTo(K);
+    const dir = goal.clone().sub(H);
+    const d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, dir.length()));
+    dir.normalize();
+    const out = K.clone().sub(H);
+    out.addScaledVector(dir, -out.dot(dir));
+    if (out.lengthSq() < 1e-8) return;
+    out.normalize();
+    const cos = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+    const knee = H.clone().addScaledVector(dir, l1 * cos).addScaledVector(out, l1 * Math.sqrt(1 - cos * cos));
+    const swing = (bone: Bone, from: Vector3, to: Vector3): void => {
+      this.setWorldTurn(bone, new Quaternion().setFromUnitVectors(from.normalize(), to.normalize()).multiply(bone.getWorldQuaternion(new Quaternion())));
+    };
+    swing(a, K.clone().sub(H), knee.clone().sub(H));
+    const A2 = c.getWorldPosition(new Vector3());
+    const K2 = b.getWorldPosition(new Vector3());
+    swing(b, A2.sub(K2), H.clone().addScaledVector(dir, d).sub(K2));
+    this.setWorldTurn(c, turn);
+  }
+
+  private setWorldTurn(bone: Bone, world: Quaternion): void {
+    this.bent.push({ bone, rest: bone.quaternion.clone() });
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(world));
+    bone.updateMatrixWorld(true);
+  }
+
+  private unbend(): void {
+    for (let i = this.bent.length - 1; i >= 0; i--) this.bent[i]!.bone.quaternion.copy(this.bent[i]!.rest);
+    this.bent.length = 0;
   }
 
   private poseClip(clip: AnimationClip, time: number): void {
@@ -270,6 +388,7 @@ export class LeanCharacter {
   /** One frame: the mixer (free-running clips), expressions and blinks, the shadow under the hips. */
   update(dt: number, mixer = true): void {
     if (mixer) {
+      this.unbend();
       // (A walk-in's sit-down: the fit comes in while the mixer still places her.)
       this.group.position.sub(this.shifted);
       this.mixer.update(dt);

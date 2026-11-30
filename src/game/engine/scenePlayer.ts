@@ -10,7 +10,8 @@ import type { ClipMeta } from './assets.ts';
 import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import type { FillBox } from './clouds.ts';
-import type { GirlShift } from './girlFit.ts';
+import type { ContactShift } from './contactFit.ts';
+import { catchLimbs } from './limbNet.ts';
 import type { LeanWorld } from './world.ts';
 
 export interface ScenePart {
@@ -64,6 +65,8 @@ export class ScenePlayer {
   herFree = false;
   /** E3A: a fixed lens instead of the part's camera (not over his eyes). */
   lens: { eye: Vector3; target: Vector3; fov: number } | null = null;
+  /** The safety net under the poses (the checker turns it off to see them bare). */
+  net = true;
   /** Farts in this part make no sound (the cut scene's opening cloud). */
   silentFarts = false;
   /** The beat's fart kind (the cloud's tint and the recording's length). */
@@ -76,8 +79,8 @@ export class ScenePlayer {
   private plan: ReactionPlan | null = null;
   private victim = 'him';
   private spoken = new Set<number>();
-  /** E3B: how her body is moved to fit the position (engine/girlFit.ts), by her name. */
-  fit: ((girl: string) => GirlShift) | null = null;
+  /** How her body (or his) is moved so that they meet (engine/contactFit.ts), by her name. */
+  fit: ((girl: string) => ContactShift | null) | null = null;
   private fired = new Set<number>();
   /** Several girls at once (engine/together.ts): each one's fart kind by her key, and who has none to give. */
   private kinds: Readonly<Record<string, string>> = {};
@@ -146,6 +149,7 @@ export class ScenePlayer {
   private apply(): void {
     const p = this.part!;
     this.w.rider = this.her;
+    this.fitHim();
     this.him.poseAt(p.him, this.t);
     if (!this.herFree) {
       this.fitHer(1);
@@ -157,6 +161,8 @@ export class ScenePlayer {
       if (this.fit && key.startsWith('girl')) this.fitTo(c, 1);
       c.poseAt(clip, this.t);
     }
+    // The limbs put right where the pose has them in the floor or in the other (engine/limbNet.ts).
+    if (this.net) catchLimbs(this.him, this.herFree ? [] : [this.her, ...[...this.cast].filter(([k]) => k.startsWith('girl')).map(([, c]) => c)], 0);
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
     const usePov = this.pov && p.pov;
     const l = usePov ? this.eyes : this.cam;
@@ -189,9 +195,26 @@ export class ScenePlayer {
 
   private fitTo(c: LeanCharacter, k: number): void {
     const fit = this.fit?.(c.name) ?? null;
-    if (fit) back.set(0, 0, 1).applyQuaternion(c.group.quaternion).setY(0).normalize().multiplyScalar(fit.ahead * k).setY(fit.up * k);
+    if (fit?.who === 'her') this.inHerFrame(fit, c, k);
     else back.set(0, 0, 0);
+    c.plant.hands = !!fit?.hands;
     c.shift.copy(back);
+  }
+
+  /** A shift of her frame (to her left, up, ahead of her) into `back`, in the world. */
+  private inHerFrame(f: ContactShift, her: LeanCharacter, k: number): void {
+    const ahead = new Vector3(0, 0, 1).applyQuaternion(her.group.quaternion).setY(0).normalize();
+    back.set(ahead.z, 0, -ahead.x).multiplyScalar(f.side * k).addScaledVector(ahead, f.ahead * k);
+    back.y += f.up * k;
+  }
+
+  /** He is moved instead where a chair or her feet hold her. */
+  private fitHim(): void {
+    const fit = this.herFree ? null : this.fit?.(this.her.name) ?? null;
+    if (fit?.who === 'him') this.inHerFrame(fit, this.her, 1);
+    else back.set(0, 0, 0);
+    this.him.plant.feet = false;
+    this.him.shift.copy(back);
   }
 
   /** A run's follow-up: a quick short fart  seconds from now (its cloud at her hips, a short recording). */

@@ -97,7 +97,7 @@ export function installLeanDevHooks(): void {
       if (spot && !r.girls.here(girl)) await api.bringIn(girl, 'phone');
       r.lastFart = {
         girl: id, spot, at: performance.now() / 1000, activity: staging === 'stove' ? 'cook' : staging === 'fridge' ? 'fridge' : 'phone',
-        x: r.player.x, z: r.player.z, yaw: 0, stood: staging === 'couch_up', kind: answer === 'cough' ? 'deadly' : 'strong',
+        x: r.player.x, z: r.player.z, yaw: 0, stood: staging !== 'couch', kind: answer === 'cough' ? 'deadly' : 'strong',
       } as NonNullable<typeof r.lastFart>;
       await startSniff();
       return game.get().phase === 'cutscene';

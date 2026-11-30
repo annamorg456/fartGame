@@ -32864,11 +32864,11 @@
         "markers": [],
         "family": "kneel",
         "seatPoint": {
-          "bone": "calf_l",
+          "bone": "pelvis",
           "offset": [
-            -0.1005,
-            0.0121,
-            -0.019
+            0,
+            -0.3474,
+            0.2957
           ]
         },
         "spineRef": {
@@ -33249,11 +33249,11 @@
         "markers": [],
         "family": "kneel",
         "seatPoint": {
-          "bone": "calf_l",
+          "bone": "pelvis",
           "offset": [
-            -0.1005,
-            0.0121,
-            -0.019
+            0,
+            -0.3474,
+            0.2957
           ]
         },
         "spineRef": {

@@ -237,7 +237,7 @@ export function legTarget(mode: LegMode, ctx: LegContext): LegTarget {
 
 /** Crouching: how straight the leg is wanted (of its length), and how far behind the hip the foot may go for it (m). */
 const TUCK_REACH = 0.88;
-const TUCK_BACK = 0.12;
+const TUCK_BACK = 0.07;
 
 /**
  * Kneeling (follow-up #64): the knee down on the support at `groundY` (seat space), outside `baseHalfWidth` when it

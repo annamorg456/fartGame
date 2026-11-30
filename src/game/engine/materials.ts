@@ -14,6 +14,8 @@ import {
   Color, DataTexture, type IUniform, Matrix3, RedFormat, ShaderMaterial, type Texture, UnsignedByteType, Vector3,
 } from 'three';
 
+import { DENT_CAPS, DENT_MAX, DENT_SOFT, DENTS, FLESH_CAPS, FLESH_MAX, FLESH_SOFT, fleshUniforms, type FleshUniforms } from './press.ts';
+
 /** Shared by every lit material: the room light the characters stand in (set per frame by the engine). */
 export const LIGHT = {
   sh: { value: Array.from({ length: 9 }, () => new Vector3()) },
@@ -47,15 +49,44 @@ export const HAIR_CONTRAST: readonly [number, number] = [0.55, 0.22];
 const HAIR_CUT = 0.45;
 const FINE_CUT = 0.2;
 
+/** A point out of a capsule pressed into it (engine/press.ts: its rule; `p` moves, `o` is how far). */
+const CAPSULE_GLSL = /* glsl */ `
+vec3 outOf( vec3 p, vec4 a, vec4 b, float soft, float most ) {
+	vec3 ab = b.xyz - a.xyz;
+	float h = clamp( dot( p - a.xyz, ab ) / max( dot( ab, ab ), 1e-6 ), 0.0, 1.0 );
+	vec3 o = p - ( a.xyz + ab * h );
+	float l = length( o );
+	float d = l - mix( a.w, b.w, h );
+	if ( d > 0.06 || l < 1e-4 ) return vec3( 0.0 );
+	return o / l * min( most, 0.5 * ( d + sqrt( d * d + soft * soft ) ) - d );
+}`;
+
 const ROOM_VERTEX = /* glsl */ `
 attribute vec2 uv1;
 uniform mat3 uvTransform;
 varying vec2 vUv;
 varying vec2 vUv1;
+varying float vDent;
+#ifdef SOFT
+uniform int dentN;
+uniform vec4 dentA[ ${DENT_CAPS} ];
+uniform vec4 dentB[ ${DENT_CAPS} ];
+${CAPSULE_GLSL}
+#endif
 void main() {
 	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
 	vUv1 = uv1;
-	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+	vDent = 0.0;
+	vec4 world = modelMatrix * vec4( position, 1.0 );
+	#ifdef SOFT
+	for ( int i = 0; i < ${DENT_CAPS}; i ++ ) {
+		if ( i >= dentN ) break;
+		vec3 o = outOf( world.xyz, dentA[ i ], dentB[ i ], ${DENT_SOFT.toFixed(3)}, ${DENT_MAX.toFixed(3)} );
+		world.xyz += o;
+		vDent = max( vDent, length( o ) );
+	}
+	#endif
+	gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
 const ROOM_FRAGMENT = /* glsl */ `
@@ -71,6 +102,7 @@ uniform float exposure;
 uniform float alphaCut;
 varying vec2 vUv;
 varying vec2 vUv1;
+varying float vDent;
 void main() {
 	vec4 albedo = texture2D( map, vUv ) * vec4( color, 1.0 );
 	if ( albedo.a < alphaCut ) discard;
@@ -82,6 +114,8 @@ void main() {
 		vec4 lb = texture2D( lightMapB, vUv1 );
 		light = mix( light, lb.rgb * lb.rgb * max( lb.a * lb.a * lightScaleB, lightFloor ), lightMix );
 	}
+	// Pressed in: darker, as the light is baked flat.
+	light *= 1.0 - 0.3 * smoothstep( 0.008, 0.07, vDent );
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -108,7 +142,7 @@ export interface RoomUniforms {
 }
 
 /** One room surface (its own map and colour; the room's lightmap). Every instance shares one program. */
-export function roomMaterial(map: Texture | null, color: Color, lightMap: Texture, lightScale: number, alphaCut: number): ShaderMaterial {
+export function roomMaterial(map: Texture | null, color: Color, lightMap: Texture, lightScale: number, alphaCut: number, soft = false): ShaderMaterial {
   const uvTransform = new Matrix3();
   if (map) {
     map.updateMatrix();
@@ -119,11 +153,12 @@ export function roomMaterial(map: Texture | null, color: Color, lightMap: Textur
     lightScale: { value: lightScale }, lightScaleB: { value: lightScale }, lightMix: LIGHT.mix,
     lightFloor: { value: 0 }, exposure: LIGHT.exposure, alphaCut: { value: alphaCut }, uvTransform: { value: uvTransform },
   };
-  const m = new ShaderMaterial({ name: 'room', uniforms, vertexShader: ROOM_VERTEX, fragmentShader: ROOM_FRAGMENT });
-  return m;
+  // `soft`: it gives way under the people on it (engine/press.ts).
+  return new ShaderMaterial({ name: 'room', uniforms: soft ? { ...uniforms, ...DENTS } : uniforms, vertexShader: ROOM_VERTEX, fragmentShader: ROOM_FRAGMENT, ...(soft ? { defines: { SOFT: '' } } : {}) });
 }
 
 const CHAR_VERTEX = /* glsl */ `
+precision highp sampler2D;
 #include <common>
 #include <skinning_pars_vertex>
 #include <morphtarget_pars_vertex>
@@ -140,6 +175,19 @@ uniform float layer;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+#ifndef USE_CARDS
+// Soft contact (engine/press.ts): soft:  how soft the vertex is (0 without the attribute).
+attribute float soft;
+uniform float fleshOn;
+uniform int fleshN;
+uniform vec4 fleshA[ ${FLESH_CAPS} ];
+uniform vec4 fleshB[ ${FLESH_CAPS} ];
+uniform float headOn;
+uniform sampler2D headMap;
+uniform mat4 headM;
+uniform vec3 headC;
+${CAPSULE_GLSL}
+#endif
 void main() {
 	vUv = uv;
 	vec3 objectNormal = vec3( normal );
@@ -149,8 +197,36 @@ void main() {
 	#include <morphtarget_vertex>
 	#include <skinning_vertex>
 	vec4 world = modelMatrix * vec4( transformed, 1.0 );
-	vPosW = world.xyz;
 	vNormalW = normalize( mat3( modelMatrix ) * objectNormal );
+	#ifndef USE_CARDS
+	if ( fleshOn > 0.5 && soft > 0.001 ) {
+		vec3 push = vec3( 0.0 );
+		vec3 turn = vec3( 0.0 );
+		if ( headOn > 0.5 ) {
+			vec3 q = ( headM * world ).xyz - headC;
+			float l = length( q );
+			if ( l < 0.26 && l > 1e-4 ) {
+				vec2 at = vec2( atan( q.x, q.z ) / 6.28318531, acos( clamp( q.y / l, -1.0, 1.0 ) ) / 3.14159265 );
+				float d = l - textureLod( headMap, at, 0.0 ).r;
+				if ( d < 0.04 ) {
+					vec3 g = normalize( q * mat3( headM ) );
+					push += g * min( ${FLESH_MAX.toFixed(3)}, 0.5 * ( d + sqrt( d * d + ${(FLESH_SOFT * FLESH_SOFT).toExponential(4)} ) ) - d ) * soft;
+					turn -= g * smoothstep( 0.012, -0.02, d );
+				}
+			}
+		}
+		world.xyz += push;
+		for ( int i = 0; i < ${FLESH_CAPS}; i ++ ) {
+			if ( i >= fleshN ) break;
+			vec3 o = outOf( world.xyz, fleshA[ i ], fleshB[ i ], ${FLESH_SOFT.toFixed(3)}, ${FLESH_MAX.toFixed(3)} ) * soft;
+			world.xyz += o;
+			float far = length( o );
+			if ( far > 0.004 ) turn -= o / far * smoothstep( 0.004, 0.03, far );
+		}
+		vNormalW = normalize( vNormalW + turn * 0.8 * soft );
+	}
+	#endif
+	vPosW = world.xyz;
 	// layer: the same for the top over the shorts (the right half of the clothes atlas: game-pack chars puts it there).
 	// The clothes' depth a little toward the lens (the same spot on screen): a bend brought the skin under them through
 	// the weave in specks.
@@ -231,7 +307,7 @@ void main() {
 export type CharKind = 'skin' | 'cards' | 'cloth';
 
 /** A character part's material (skin, cards or cloth); every character shares the three programs. */
-export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; layer?: number; skinSat?: number } = {}): ShaderMaterial {
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; layer?: number; skinSat?: number; flesh?: FleshUniforms } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
   if (kind === 'cards') {
@@ -249,6 +325,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
       pull: { value: opts.pull ?? 0 }, layer: { value: opts.layer ?? 0 },
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
       skinSat: { value: opts.skinSat ?? SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
+      ...(kind === 'cards' ? {} : (opts.flesh ?? fleshUniforms())),
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),
     },
     vertexShader: CHAR_VERTEX,

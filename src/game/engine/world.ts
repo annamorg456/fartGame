@@ -5,12 +5,13 @@
 import { Color, type PerspectiveCamera, Scene, Vector3 } from 'three';
 import { initLoaders, loadPack, loadStats } from './assets.ts';
 import { audioContext, preloadSounds } from './audio.ts';
-import { LeanCharacter } from './character.ts';
+import { CHARACTERS, LeanCharacter } from './character.ts';
 import { type ClipSet, clipSet } from './clips.ts';
 import { Clouds } from './clouds.ts';
 import { type HousePeriod, lightAt } from '../core/daylight.ts';
 import { LeanHouse, levelAtY } from './house.ts';
 import { LIGHT } from './materials.ts';
+import { dentFurniture, pressBodies } from './press.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
 import { sophieParts } from './cast.ts';
@@ -92,6 +93,7 @@ export class LeanWorld {
       this.last = now;
       const t0 = performance.now();
       for (const h of this.hooks) h(dt);
+      this.contacts();
       this.clouds.setBodies(this.camera, this.him, this.rider ?? this.sophie);
       this.clouds.update(dt);
       this.followClock();
@@ -102,6 +104,17 @@ export class LeanWorld {
       this.onFrame?.(this.renderer.canvas);
     };
     requestAnimationFrame(loop);
+  }
+
+  /** Soft contact for this frame's poses (engine/press.ts): flesh in scenes and sessions, the soft furniture always. */
+  contacts(): void {
+    const here = [...CHARACTERS].filter((c) => c.group.parent && c.group.visible);
+    for (const c of here) c.group.updateMatrixWorld();
+    const phase = game.get().phase;
+    const him = this.him?.group.parent ? this.him : null;
+    if (him && !him.group.visible) him.group.updateMatrixWorld();
+    pressBodies(him, here.filter((c) => c !== him), phase === 'session' || phase === 'cutscene' || phase === 'result');
+    dentFurniture(him && !him.group.visible && phase !== 'roam' ? [him, ...here] : here);
   }
 
   /** The house, Sophie, her clips and the core sounds (started behind the title; awaited by New game / Continue). */

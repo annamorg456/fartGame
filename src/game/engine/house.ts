@@ -8,7 +8,7 @@
 // (engine/portals.ts): a view across the house drew every room. The ground floor loads first; the upper floor loads
 // when asked (ensureLevel: in the background once play has started; the stairs' fade waits for it).
 import {
-  Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
+  type BufferGeometry, Color, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, Sphere,
   type Texture, Vector3,
 } from 'three';
 import { acceleratedRaycast, computeBoundsTree, type MeshBVH } from 'three-mesh-bvh';
@@ -19,6 +19,7 @@ import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, THROUGH_STAIRWEL
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { type BackdropSide, closeBackdropRing, mirrorWrap } from './backdropRing.ts';
 import { LIGHT, roomMaterial, type RoomUniforms, WHITE } from './materials.ts';
+import { refine } from './refine.ts';
 import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
@@ -67,6 +68,18 @@ function levelsOf(house: HousePack): LevelPack[] {
   if (house.levels?.length) return house.levels;
   return [{ level: 0, y: 0, nav: house.nav ?? null, backdrops: house.backdrops ?? null, backdropMaps: house.backdropMaps ?? {} }];
 }
+
+/** The baked pieces that give way under people (engine/press.ts): by their material, whatever room. */
+const RUG = /:rug$/;
+
+/** A piece pressed flat onto what it lies on (its lowest point stays). */
+function flatten(g: BufferGeometry, k: number): void {
+  g.computeBoundingBox();
+  const y = g.boundingBox!.min.y;
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setY(i, y + (p.getY(i) - y) * k);
+}
+const SOFT = /:(fabric|throw_pillows_01|sheet|duvet|pillows|dining_chair_02)$/;
 
 export class LeanHouse {
   readonly group = new Group();
@@ -197,7 +210,14 @@ export class LeanHouse {
         // hideBaked and liftBaked (W3).
         mesh.userData.material = src.name;
         mesh.userData.room = id;
-        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, lit[0]?.scale ?? 1, alpha);
+        const soft = SOFT.test(src.name);
+        // Rugs lie flat: at their modelled 2 cm everybody's toes are in them.
+        if (RUG.test(src.name)) flatten(mesh.geometry, 0.3);
+        if (soft) {
+          mesh.updateWorldMatrix(true, false);
+          mesh.geometry = refine(mesh.geometry, mesh.matrixWorld);
+        }
+        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, lit[0]?.scale ?? 1, alpha, soft);
         if (upload && src.map) upload(src.map);
         mesh.matrixAutoUpdate = false;
         this.collide.push(mesh);
