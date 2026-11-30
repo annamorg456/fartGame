@@ -296,7 +296,7 @@ export class Clouds {
   fart(f: FartFrom, kind: string, size = 1, delay = 0): void {
     const tint = this.tint(kind, size > 0.6);
     const way = fartWay(f);
-    const n = Math.round((way === 'pressed' ? 8 : 10) + 8 * size);
+    const n = Math.round((way === 'pressed' ? 11 : 10) + 8 * size);
     const stream = 0.45 + 0.4 * size;
     const r = (): number => Math.random() - 0.5;
     const now = this.time + delay;
@@ -309,7 +309,7 @@ export class Clouds {
       if (way === 'pressed') {
         const roll = (i * 0.618) % 1;
         const s = i % 2 ? 1 : -1;
-        if (roll < 0.54) {
+        if (roll < 0.48) {
           // Out at her sides, low, round his head.
           P.addScaledVector(f.side, s * 0.09);
           V.copy(f.side).multiplyScalar(s * (0.3 + 0.45 * Math.random()));
@@ -318,10 +318,10 @@ export class Clouds {
           V.y += 0.06 * Math.random() - 0.02;
           this.put(P, V, born, life, tint, PUFF * size * (0.6 + Math.random() * 0.7));
         } else if (roll < 0.93) {
-          // Into him: it hangs round his head, on both sides of it.
-          V.copy(f.face!).addScaledVector(f.side, s * (0.06 + 0.14 * Math.random()));
+          // Into him: it hangs round his head, on both sides of it and over its top (her thighs hide what is at his nose).
+          V.copy(f.face!).lerp(f.at, 1.2 * Math.random()).addScaledVector(f.side, s * (0.1 + 0.14 * Math.random()));
           V.x += r() * 0.12;
-          V.y += r() * 0.12;
+          V.y += r() * 0.1 - 0.03;
           V.z += r() * 0.12;
           V.sub(P).multiplyScalar(0.9 + 0.5 * Math.random());
           this.put(P, V, born, life * 0.9, tint, PUFF * size * (0.42 + Math.random() * 0.42));
