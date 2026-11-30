@@ -38,7 +38,7 @@ import { bedSpot } from './bedtime.ts';
 import { bareBaked, girlParts, himParts, himSets, sessionSet, sophieParts } from './cast.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf, clipSet } from './clips.ts';
-import { contactShift, fitKey } from './contactFit.ts';
+import { contactShift, fitKey, sniffWindow } from './contactFit.ts';
 import { type Judge, judging, placeJudge } from './judge.ts';
 import { afterOf, type AfterSession, leanPosition, type PositionStage } from './positions/index.ts';
 import { installRoamOffers, offerBoxAfterSniff } from './offers.ts';
@@ -300,6 +300,7 @@ export async function startSniff(): Promise<void> {
     roam.girls.household.freeze();
     player = new ScenePlayer(w, w.him!, w.sophie!);
     player.fit = (her) => contactShift(`sniff:${staging}`, her, save.him.body);
+    player.fitWhen = sniffWindow(part.meta);
     w.him!.setVisible(true);
     w.sophie!.setVisible(true);
     w.him!.clearFaces();
@@ -343,7 +344,8 @@ async function startGirlSniff(girl: FartGirlId): Promise<void> {
     roam.girls.household.freeze([girl]);
     w.sophie!.setVisible(false);
     player = new ScenePlayer(w, w.him!, g.c);
-    player.fit = (her) => contactShift(`sniff:spot:${last.spot ?? ''}`, her, save.him.body) ?? contactShift('sniff:spot', her, save.him.body);
+    player.fit = (her) => contactShift(`sniff:spot:${last.spot ?? ''}`, her, save.him.body);
+    player.fitWhen = sniffWindow(part.meta);
     w.him!.setVisible(true);
     g.c.setVisible(true);
     w.him!.clearFaces();

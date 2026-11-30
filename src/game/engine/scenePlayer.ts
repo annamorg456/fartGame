@@ -81,6 +81,8 @@ export class ScenePlayer {
   private spoken = new Set<number>();
   /** How her body (or his) is moved so that they meet (engine/contactFit.ts), by her name. */
   fit: ((girl: string) => ContactShift | null) | null = null;
+  /** When in the part the fit is whole (a cut he walks into and out of again): from, to (s); it comes and goes over a second. */
+  fitWhen: readonly [number, number] | null = null;
   private fired = new Set<number>();
   /** Several girls at once (engine/together.ts): each one's fart kind by her key, and who has none to give. */
   private kinds: Readonly<Record<string, string>> = {};
@@ -213,7 +215,10 @@ export class ScenePlayer {
   /** He is moved instead where a chair or her feet hold her. */
   private fitHim(): void {
     const fit = this.herFree ? null : this.fit?.(this.her.name) ?? null;
-    if (fit?.who === 'him') this.inHerFrame(fit, this.her, 1);
+    const when = this.fitWhen;
+    const ramp = (x: number): number => x * x * (3 - 2 * x);
+    const k = when ? Math.min(ramp(Math.max(0, Math.min(1, this.t - when[0] + 1))), ramp(Math.max(0, Math.min(1, when[1] + 1 - this.t)))) : 1;
+    if (fit?.who === 'him') this.inHerFrame(fit, this.her, k);
     else back.set(0, 0, 0);
     this.him.plant.feet = false;
     this.him.shift.copy(back);

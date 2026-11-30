@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { loadGlb } from './assets.ts';
 import { charMaterial, type CharKind, maskTexture } from './materials.ts';
+import { bendTwoBone, type LimbPose } from './twoBone.ts';
 import { BodyContact, type Capsule, fleshUniforms, markSoft } from './press.ts';
 
 export interface CharacterParts {
@@ -273,11 +274,27 @@ export class LeanCharacter {
     return this.contact?.capsules.find((c) => c.part === part && c.side === limb.slice(-1)) ?? null;
   }
 
-  /** A limb bent so that its end is at `goal` (two bones; the foot or hand keeps its turn). Its capsules follow. */
-  bendLimb(limb: LimbId, goal: Vector3): void {
+  /** A limb's three joints in the world. */
+  limbPose(limb: LimbId): LimbPose | null {
+    const b = this.limbBones(limb);
+    return b ? { root: b[0].getWorldPosition(new Vector3()), mid: b[1].getWorldPosition(new Vector3()), end: b[2].getWorldPosition(new Vector3()) } : null;
+  }
+
+  /** A limb bent so that its end is at `goal` (two bones; the foot or hand keeps its turn), its middle joint towards `pole`. */
+  bendLimb(limb: LimbId, goal: Vector3, pole?: Vector3): void {
     const bones = this.limbBones(limb);
-    if (!bones) return;
-    this.bendTo(...bones, goal);
+    const now = this.limbPose(limb);
+    const to = now && bendTwoBone(now, goal, pole);
+    if (!bones || !now || !to) return;
+    const [a, b, c] = bones;
+    const turn = c.getWorldQuaternion(new Quaternion());
+    const swing = (bone: Bone, from: Vector3, dir: Vector3): void => {
+      this.setWorldTurn(bone, new Quaternion().setFromUnitVectors(from.normalize(), dir.normalize()).multiply(bone.getWorldQuaternion(new Quaternion())));
+    };
+    swing(a, now.mid.sub(now.root), to.mid.clone().sub(to.root));
+    const knee = b.getWorldPosition(new Vector3());
+    swing(b, c.getWorldPosition(new Vector3()).sub(knee), to.end.sub(knee));
+    this.setWorldTurn(c, turn);
     this.contact?.update();
   }
 
@@ -304,32 +321,6 @@ export class LeanCharacter {
     const q = new Quaternion().setFromUnitVectors(K.clone().normalize(), K.clone().add(push).normalize());
     this.setWorldTurn(a, q.multiply(a.getWorldQuaternion(new Quaternion())));
     this.contact?.update();
-  }
-
-  private bendTo(a: Bone, b: Bone, c: Bone, goal: Vector3): void {
-    const H = a.getWorldPosition(new Vector3());
-    const K = b.getWorldPosition(new Vector3());
-    const A = c.getWorldPosition(new Vector3());
-    const turn = c.getWorldQuaternion(new Quaternion());
-    const l1 = K.distanceTo(H);
-    const l2 = A.distanceTo(K);
-    const dir = goal.clone().sub(H);
-    const d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, dir.length()));
-    dir.normalize();
-    const out = K.clone().sub(H);
-    out.addScaledVector(dir, -out.dot(dir));
-    if (out.lengthSq() < 1e-8) return;
-    out.normalize();
-    const cos = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
-    const knee = H.clone().addScaledVector(dir, l1 * cos).addScaledVector(out, l1 * Math.sqrt(1 - cos * cos));
-    const swing = (bone: Bone, from: Vector3, to: Vector3): void => {
-      this.setWorldTurn(bone, new Quaternion().setFromUnitVectors(from.normalize(), to.normalize()).multiply(bone.getWorldQuaternion(new Quaternion())));
-    };
-    swing(a, K.clone().sub(H), knee.clone().sub(H));
-    const A2 = c.getWorldPosition(new Vector3());
-    const K2 = b.getWorldPosition(new Vector3());
-    swing(b, A2.sub(K2), H.clone().addScaledVector(dir, d).sub(K2));
-    this.setWorldTurn(c, turn);
   }
 
   private setWorldTurn(bone: Bone, world: Quaternion): void {

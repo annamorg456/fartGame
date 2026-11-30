@@ -45,4 +45,5 @@ runner/.lock
 game-runner/logs/
 game-runner/status.txt
 game-runner/shots/
+game-runner/contact/
 game-runner/lanes/

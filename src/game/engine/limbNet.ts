@@ -9,26 +9,38 @@
 import { Quaternion, Vector3 } from 'three';
 import type { LeanCharacter, LimbId } from './character.ts';
 import type { BodyContact, Capsule } from './press.ts';
+import { bendTwoBone, type LimbPose } from './twoBone.ts';
 
 type Seg = Pick<Capsule, 'a' | 'b' | 'ra' | 'rb'>;
 type Part = Capsule['part'];
 
 /** The furthest a hand is moved, and a foot (m); under LEAST nothing is done. */
-const HAND_MOST = 0.16;
+const HAND_MOST = 0.27;
+const HAND_STEP = 0.03;
 const FOOT_MOST = 0.5;
 const LEAST = 0.004;
 /** The flesh takes this much of a press (m): the net leaves it. */
 const PRESS = 0.016;
+/** And this much of a hand that holds (m). */
+const HELD = 0.007;
 /** The furthest an arm is turned out of the way (radians): away from its own body, and in towards it. */
+/** A trunk on its back is wider low down than its capsules: feet beside it keep this much more. */
+const BESIDE = 0.02;
 const OUT_MOST = 0.75;
 const IN_MOST = 0.3;
 const TURN = 0.035;
 
-/** Table tops a hand must not be in: their rect (x0, z0, x1, z1) and height. */
-export const TABLE_TOPS: ReadonlyArray<{ rect: readonly [number, number, number, number]; y: number }> = [];
+/**
+ * What arms must not be in (the house's own, measured on the baked rooms): rect (x0, z0, x1, z1), from height y0 to y1. The
+ * kitchen's table, stove, counters and island; the game room's and the bedroom's desks.
+ */
+export const SOLIDS: ReadonlyArray<{ rect: readonly [number, number, number, number]; y0: number; y1: number }> = [
+  { rect: [-2.09, -4.39, -1.21, -2.61], y0: 0.7, y1: 0.75 }, { rect: [3.16, -3.99, 3.86, -2.61], y0: 0.71, y1: 0.75 }, { rect: [0.24, 4.61, 1.3, 5.24], y0: 0.75, y1: 0.8 },
+  { rect: [-7.04, -5.29, -6.44, -4.64], y0: 0, y1: 0.9 }, { rect: [-6.44, -5.29, -4.01, -4.65], y0: 0, y1: 0.92 }, { rect: [-6.1, -3.64, -4.3, -2.72], y0: 0, y1: 0.92 },
+];
 
 const TRUNK: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'thigh', 'neck', 'shoulders']);
-const BODY: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'neck', 'shoulders']);
+const UNDER: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'neck', 'shoulders', 'upperarm', 'head']);
 const ANY: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'thigh', 'shin', 'neck', 'shoulders']);
 const LEGS: ReadonlySet<Part> = new Set<Part>(['thigh', 'shin', 'foot', 'hips']);
 
@@ -60,13 +72,15 @@ export function deepest(balls: ReadonlyArray<{ p: Vector3; r: number }>, caps: R
   return best;
 }
 
-/** The way a body lies (hips to neck) when it does; null when it is upright. */
-export function lying(c: BodyContact, out: Vector3): Vector3 | null {
+/** The way a body lies or leans back (hips to neck, level), and whether it lies; null when it is upright. */
+export function lying(c: BodyContact, out: Vector3): { along: Vector3; flat: boolean } | null {
   const hips = c.capsules.find((k) => k.part === 'hips');
   const neck = c.capsules.find((k) => k.part === 'neck');
   if (!hips || !neck) return null;
   out.copy(neck.a).sub(at.copy(hips.a).add(hips.b).multiplyScalar(0.5));
-  return Math.abs(out.y) < out.length() * 0.45 ? out.setY(0).normalize() : null;
+  const flat = Math.abs(out.y) < out.length() * 0.45;
+  out.y = 0;
+  return out.length() > 0.15 ? { along: out.normalize(), flat } : null;
 }
 
 const FEET: readonly LimbId[] = ['leg_l', 'leg_r'];
@@ -86,51 +100,106 @@ function feetUp(c: LeanCharacter, floor: number): void {
 
 const balls = (seg: Capsule | null, at: readonly number[], k = 0.9): Array<{ p: Vector3; r: number }> => (seg ? at.map((f) => ({ p: seg.a.clone().lerp(seg.b, f), r: (seg.ra + (seg.rb - seg.ra) * f) * k })) : []);
 
-/** Feet (and the shins over them) beside the one who lies under them, each on its own leg's side. */
-function astride(c: LeanCharacter, other: LeanCharacter): void {
-  if (!other.contact) return;
-  const along = lying(other.contact, new Vector3());
-  if (!along) return;
+/**
+ * A girl's legs beside the one who lies under her: feet and shins out of his trunk, his head and his shoulders, each on its
+ * own leg's side, the knee with them (a squat's and a kneel's shins went through his shoulders).
+ */
+function legsOut(c: LeanCharacter, other: LeanCharacter, along: Vector3): void {
+  const caps = other.contact!.capsules;
   const side = new Vector3(along.z, 0, -along.x);
-  const hips = other.contact.capsules.find((k) => k.part === 'hips')!;
+  const hips = caps.find((k) => k.part === 'hips')!;
   const mid = hips.a.clone().add(hips.b).multiplyScalar(0.5);
   for (const limb of FEET) {
-    const own = () => [...balls(c.limbCapsule(limb, 'foot'), [0, 0.5, 1]), ...balls(c.limbCapsule(limb, 'shin'), [0.8, 1], 0.7)];
-    const foot = own();
-    if (!foot.length || deepest(foot, other.contact.capsules, BODY) <= PRESS) continue;
-    const root = c.limbRoot(limb);
-    const goal = c.limbEnd(limb);
-    if (!root || !goal) continue;
-    const s = root.clone().sub(mid).dot(side) >= 0 ? 1 : -1;
-    let far = 0;
-    while (far < FOOT_MOST) {
-      far += 0.02;
-      const moved = foot.map((b) => ({ p: b.p.clone().addScaledVector(side, s * far), r: b.r }));
-      if (deepest(moved, other.contact.capsules, BODY) <= PRESS) break;
+    const pose = c.limbPose(limb);
+    const shin = c.limbCapsule(limb, 'shin');
+    const foot = balls(c.limbCapsule(limb, 'foot'), [0, 0.5, 1]);
+    if (!pose || !shin || !foot.length) continue;
+    const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
+      ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (shin.ra + (shin.rb - shin.ra) * f) * 0.8 })),
+      ...foot.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r + BESIDE })),
+    ];
+    const now = deepest(own(pose), caps, UNDER);
+    if (now <= PRESS) continue;
+    const s = pose.root.clone().sub(mid).dot(side) >= 0 ? 1 : -1;
+    const goal = (far: number): Vector3 => pose.end.clone().addScaledVector(side, s * far);
+    const pole = (far: number): Vector3 => side.clone().multiplyScalar(s * far * 0.8);
+    const at = (far: number): number => {
+      const to = bendTwoBone(pose, goal(far), pole(far));
+      return to ? deepest(own(to), caps, UNDER) : 9;
+    };
+    let best = 0;
+    let depth = now;
+    for (let far = 0.02; far <= FOOT_MOST; far += 0.02) {
+      const d = at(far);
+      if (d < depth - 0.002) {
+        depth = d;
+        best = far;
+      }
+      if (d <= PRESS) break;
     }
-    if (far < FOOT_MOST) c.bendLimb(limb, goal.addScaledVector(side, s * far));
+    if (best && depth <= PRESS) best = tighten(best, 0.02, (x) => at(x) <= PRESS);
+    if (best) c.bendLimb(limb, goal(best), pole(best));
   }
 }
 
-/** The hands out of the other's body, the short way. */
+const WAYS: readonly Vector3[] = [
+  new Vector3(0, 1, 0), ...Array.from({ length: 8 }, (_, i) => new Vector3(Math.cos((i * Math.PI) / 4), 0, Math.sin((i * Math.PI) / 4))),
+];
+/** The way each arm went last (kept while it is as good: no hopping between ways). */
+const lastWay = new WeakMap<LeanCharacter, Partial<Record<LimbId, number>>>();
+
+/** The smallest step in 1/8 of `step` up to `far` that still clears. */
+function tighten(far: number, step: number, clear: (f: number) => boolean): number {
+  let lo = Math.max(0, far - step);
+  let hi = far;
+  for (let i = 0; i < 3; i++) {
+    const m = (lo + hi) / 2;
+    if (clear(m)) hi = m;
+    else lo = m;
+  }
+  return hi;
+}
+
+/** The hands (and the forearms with them) out of the other's body: the nearest place that is clear. */
 function handsOut(c: LeanCharacter, other: LeanCharacter): void {
   const caps = other.contact?.capsules;
   if (!caps) return;
+  const memory = lastWay.get(c) ?? {};
+  lastWay.set(c, memory);
   for (const limb of ARMS) {
-    for (let round = 0; round < 2; round++) {
-      const hand = c.limbCapsule(limb, 'hand');
-      if (!hand) break;
-      const move = new Vector3();
-      for (const b of balls(hand, [0.2, 0.9], 0.8)) for (const k of caps) {
-        if (!ANY.has(k.part)) continue;
-        const d = inCapsule(b.p.clone().add(move), b.r, k, away) - PRESS;
-        if (d > 0) move.addScaledVector(away, d);
-      }
-      if (move.length() < LEAST) break;
-      if (move.length() > HAND_MOST) move.setLength(HAND_MOST);
-      const goal = c.limbEnd(limb);
-      if (goal) c.bendLimb(limb, goal.add(move));
+    const pose = c.limbPose(limb);
+    const hand = c.limbCapsule(limb, 'hand');
+    const fore = c.limbCapsule(limb, 'forearm');
+    if (!pose || !hand || !fore) continue;
+    const palm = [...balls(hand, [0.2, 0.9], 0.8), ...balls(c.limbCapsule(limb, 'fingers'), [0.5, 1], 0.8)];
+    const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
+      ...palm.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r })),
+      ...[0.3, 0.65].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (fore.ra + (fore.rb - fore.ra) * f) * 0.9 })),
+    ];
+    const now = deepest(own(pose), caps, ANY);
+    if (now <= HELD + LEAST) {
+      delete memory[limb];
+      continue;
     }
+    const at = (way: Vector3, far: number): number => {
+      const to = bendTwoBone(pose, pose.end.clone().addScaledVector(way, far));
+      return to ? deepest(own(to), caps, ANY) : 9;
+    };
+    let best: { way: number; far: number; d: number } | null = null;
+    const order = memory[limb] === undefined ? WAYS.map((_, i) => i) : [memory[limb]!, ...WAYS.map((_, i) => i).filter((i) => i !== memory[limb])];
+    search: for (let far = HAND_STEP; far <= HAND_MOST; far += HAND_STEP) for (const way of order) {
+      const d = at(WAYS[way]!, far);
+      if (!best || d < best.d - 0.003) best = { way, far, d };
+      if (d <= HELD) {
+        best = { way, far, d };
+        break search;
+      }
+    }
+    if (!best || best.d > now - LEAST) continue;
+    memory[limb] = best.way;
+    const way = WAYS[best.way]!;
+    const far = best.d <= HELD ? tighten(best.far, HAND_STEP, (x) => at(way, x) <= HELD) : best.far;
+    c.bendLimb(limb, pose.end.clone().addScaledVector(way, far));
   }
 }
 
@@ -175,6 +244,7 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
       }
       if (d <= PRESS) break;
     }
+    if (best && depth <= PRESS) best = Math.sign(best) * tighten(Math.abs(best), TURN, (x) => deep(Math.sign(best) * x) <= PRESS);
     if (best) c.turnLimb(limb, q.setFromAxisAngle(UP, best));
   }
 }
@@ -198,19 +268,35 @@ function armsOut(c: LeanCharacter, other: LeanCharacter): void {
   }
 }
 
-function overTables(c: LeanCharacter): void {
+/** The way out of a solid for a ball: up onto it or out of its side, the shorter; null when it is not in it. */
+export function outOfSolid(p: Vector3, r: number, s: (typeof SOLIDS)[number]): Vector3 | null {
+  const [x0, z0, x1, z1] = s.rect;
+  if (p.y - r >= s.y1 || p.y + r <= s.y0) return null;
+  const sides: ReadonlyArray<readonly [number, number, number]> = [[p.x + r - x0, -1, 0], [x1 - (p.x - r), 1, 0], [p.z + r - z0, 0, -1], [z1 - (p.z - r), 0, 1]];
+  if (sides.some(([d]) => d <= 0)) return null;
+  const up = s.y1 - (p.y - r);
+  const side = sides.reduce((a, b) => (b[0] < a[0] ? b : a));
+  return up <= side[0] ? new Vector3(0, up, 0) : new Vector3(side[1] * side[0], 0, side[2] * side[0]);
+}
+
+/** Arms over the floor and out of the furniture's solids (the fingers, the hand, the wrist and along the forearm). */
+function armsOver(c: LeanCharacter, floor: number | null): void {
   for (const limb of ARMS) {
     const hand = c.limbCapsule(limb, 'hand');
-    if (!hand) continue;
-    for (const t of TABLE_TOPS) {
-      const [x0, z0, x1, z1] = t.rect;
-      const p = hand.a;
-      if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
-      const up = t.y - Math.min(hand.a.y - hand.ra, hand.b.y - hand.rb);
-      if (up < LEAST || up > 0.14) continue;
-      const goal = c.limbEnd(limb);
-      if (goal) c.bendLimb(limb, goal.setY(goal.y + up));
+    const fore = c.limbCapsule(limb, 'forearm');
+    const pose = c.limbPose(limb);
+    if (!hand || !fore || !pose) continue;
+    const ends = [...balls(hand, [0, 1], 0.8), ...balls(fore, [0, 0.3, 0.6], 0.9), ...balls(c.limbCapsule(limb, 'fingers'), [0.5, 1])];
+    const move = new Vector3();
+    for (const { p, r } of ends) {
+      const low = floor === null ? 0 : floor - (p.y - r);
+      if (low > move.y && low < 0.2) move.y = low;
+      for (const s of SOLIDS) {
+        const out = outOfSolid(p, r, s);
+        if (out && out.length() < HAND_MOST && out.lengthSq() > move.lengthSq()) move.copy(out);
+      }
     }
+    if (move.length() >= LEAST) c.bendLimb(limb, pose.end.add(move), move.clone().multiplyScalar(1.5));
   }
 }
 
@@ -224,17 +310,16 @@ export function catchLimbs(him: LeanCharacter | null, girls: readonly LeanCharac
   const along = new Vector3();
   if (him?.contact) for (const g of girls) {
     if (!g.contact) continue;
-    const flat = lying(him.contact, along);
-    if (flat) {
-      slideArms(him, g, flat);
-      astride(g, him);
-    } else armsOut(him, g);
+    const lies = lying(him.contact, along);
+    if (lies) legsOut(g, him, along);
+    if (lies?.flat) slideArms(him, g, along);
+    else for (let i = 0; i < 2; i++) armsOut(him, g);
     handsOut(g, him);
     handsOut(him, g);
     armsOut(g, him);
   }
   for (const c of all) {
     if (floor !== null) feetUp(c, floor);
-    overTables(c);
+    armsOver(c, floor);
   }
 }

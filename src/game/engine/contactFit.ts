@@ -3,6 +3,7 @@
 // girlFit. Pure.
 import type { FartGirlId, PositionId, RoomId } from '../core/contracts.ts';
 import type { HisLook } from '../core/types.ts';
+import type { ClipMeta } from './assets.ts';
 import { CONTACT_FIT } from '../data/contactFit.ts';
 
 export interface ContactShift {
@@ -19,6 +20,12 @@ export function fitKey(position: PositionId, room?: RoomId | null): string {
   if (position === 'floor_facesit') return room === 'kitchen' ? 'floor_facesit:kitchen' : 'floor_facesit';
   if (position === 'all_fours') return room === 'living' || room === 'kitchen' ? `all_fours:${room}` : 'all_fours';
   return position;
+}
+
+/** When a Sniff's fit is whole: he is on his knees from just before his sniff until he gets up. */
+export function sniffWindow(meta: ClipMeta): readonly [number, number] | null {
+  const sniff = (meta.events ?? []).find((e) => e.kind === 'voice' && e.who === 'him' && e.sound === 'lib.sniff');
+  return sniff ? [sniff.t - 0.6, sniff.t + 3.6] : null;
 }
 
 export function contactShift(key: string, girl: string, body: HisLook['body']): ContactShift | null {

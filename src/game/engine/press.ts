@@ -149,7 +149,7 @@ export interface Capsule {
   /** The side of a limb (none: the trunk, the head). */
   side?: 'l' | 'r';
   /** What it is (for the rules of who presses whom). */
-  part: 'head' | 'neck' | 'shoulders' | 'chest' | 'belly' | 'hips' | 'thigh' | 'shin' | 'foot' | 'upperarm' | 'forearm' | 'hand';
+  part: 'head' | 'neck' | 'shoulders' | 'chest' | 'belly' | 'hips' | 'thigh' | 'shin' | 'foot' | 'upperarm' | 'forearm' | 'hand' | 'fingers';
   a: Vector3;
   b: Vector3;
   ra: number;
@@ -300,19 +300,25 @@ export class BodyContact {
     seg('neck', /^neck/, P('neck_01'), P('head'), at('neck_01'), at('head'), 0.6);
     for (const s of ['l', 'r'] as const) {
       const from = this.rig.length;
-      seg('thigh', new RegExp(`^thigh.*_${s}$`), P(`thigh_${s}`), P(`calf_${s}`), at(`thigh_${s}`), at(`calf_${s}`), 0.6);
-      seg('shin', new RegExp(`^calf.*_${s}$`), P(`calf_${s}`), P(`foot_${s}`), at(`calf_${s}`), at(`foot_${s}`), 0.6);
+      seg('thigh', new RegExp(`^thigh.*_${s}$`), P(`thigh_${s}`), P(`calf_${s}`), at(`thigh_${s}`), at(`calf_${s}`), 0.7);
+      seg('shin', new RegExp(`^calf.*_${s}$`), P(`calf_${s}`), P(`foot_${s}`), at(`calf_${s}`), at(`foot_${s}`), 0.72);
       seg('foot', new RegExp(`^(foot|ball)_${s}$`), P(`foot_${s}`), P(`ball_${s}`), at(`foot_${s}`), at(`ball_${s}`) >= 0 ? at(`ball_${s}`) : at(`foot_${s}`), 0.5);
       seg('upperarm', new RegExp(`^upperarm.*_${s}$`), P(`upperarm_${s}`), P(`lowerarm_${s}`), at(`upperarm_${s}`), at(`lowerarm_${s}`), 0.6);
       seg('forearm', new RegExp(`^lowerarm.*_${s}$`), P(`lowerarm_${s}`), P(`hand_${s}`), at(`lowerarm_${s}`), at(`hand_${s}`), 0.6);
       const knuckle = at(`middle_01_${s}`);
       if (knuckle >= 0) seg('hand', new RegExp(`^(hand|middle_01|ring_01|index_01)_${s}$`), P(`hand_${s}`), P(`middle_01_${s}`), at(`hand_${s}`), knuckle, 0.35);
+      const tip = at(`middle_03_${s}`);
+      if (knuckle >= 0 && tip >= 0) seg('fingers', new RegExp(`^(middle|index|ring)_0[23]_${s}$`), P(`middle_01_${s}`), P(`middle_03_${s}`), knuckle, tip, 0.5);
       for (const c of this.rig.slice(from)) c.side = s;
       for (const bone of [`foot_${s}`, `ball_${s}`]) {
         const pts = byBone(new RegExp(`^${bone}$`));
         if (!pts.length) continue;
         const low = pts.reduce((x, y) => (y.y < x.y ? y : x));
-        this.soles.push({ side: s, bone: at(bone), local: low.clone().applyMatrix4(new Matrix4().copy(skeleton.boneInverses[at(bone)]!).multiply(bindFrame)), at: new Vector3() });
+        // The ball and the tip of the toes; under the heel and its back edge.
+        const ahead = bone.startsWith('ball') ? 1 : -1;
+        for (const p of [low, pts.reduce((x, y) => (y.z * ahead - y.y > x.z * ahead - x.y ? y : x))]) {
+          this.soles.push({ side: s, bone: at(bone), local: p.clone().applyMatrix4(new Matrix4().copy(skeleton.boneInverses[at(bone)]!).multiply(bindFrame)), at: new Vector3() });
+        }
       }
     }
     if (this.headBone >= 0) {
@@ -466,6 +472,7 @@ export function dentFurniture(bodies: readonly Body[]): void {
     if (middleOf(b.contact).y > 1.02) continue;
     for (const c of b.contact.capsules) {
       if (n >= DENT_CAPS) break;
+      if (c.part === 'fingers') continue;
       DENTS.dentA.value[n]!.set(c.a.x, c.a.y, c.a.z, c.ra);
       DENTS.dentB.value[n]!.set(c.b.x, c.b.y, c.b.z, c.rb);
       n++;

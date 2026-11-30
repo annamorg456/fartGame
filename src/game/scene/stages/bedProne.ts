@@ -1,6 +1,7 @@
 // Bedtime with both lying flat (the user, 2026-11-30: "they both lay basically flat"; "he goes face flat on her butt"):
 // she lies on her stomach on the bed's north half, her head on the pillow turned to his side; he lies on his stomach across
-// the bed's south-east corner (a man's length does not fit between her hips and the foot), his face down flat on her seat,
+// the bed beside her legs (a man's length does not fit between her hips and the foot: his feet hang over the south edge;
+// at 42 degrees his chest was in her thigh), his face down flat on her seat,
 // an arm over her thighs.
 //   bed_pillow   no duvet: "your pillow is this one" (scene/bedtimeScenes.ts)
 //   dutch_flat   the duvet over them, up to her shoulders: "you'll stay here all night then"; lenses under it at his face
@@ -21,7 +22,7 @@ import { cam16, type Stage, type StageInput } from './types.ts';
  * `npx tsx tools/bedProneProbe.ts`: his nose on her seat, his knees and feet on the mattress.
  */
 export const FACE_REST = {
-  offset: [-0.47, -0.005, -0.57] as [number, number, number], yaw: -42,
+  offset: [-0.455, -0.01, -0.385] as [number, number, number], yaw: -70,
   /** A correction of the height per body type of his (a broader chest holds his face higher). */
   body: { normal: 0, skinny: 0.008, built: -0.02, fit: -0.01 } as Record<HisLook['body'], number>,
 };
