@@ -62,7 +62,9 @@ void main() {
 	vColor = iColor;
 	// Puffs fade out right at the lens (no hard sprite edge over a close-up).
 	// A held puff (a box's haze, filmed from close by) fades only right at the lens.
-	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.55, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near );
+	vAlpha = alive * smoothstep( 0.0, 0.08, k ) * ( 1.0 - smoothstep( 0.55, 1.0, k ) ) * smoothstep( mix( 0.3, 0.06, held ), mix( 1.1, 0.3, held ), near )
+		// A puff that fills the picture (a lens close over the couch) is thinner: the two of them stay readable.
+		* mix( mix( 1.0, 0.28, smoothstep( 0.28, 0.75, size / max( near, 0.01 ) ) ), 1.0, held );
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -78,11 +80,11 @@ void main() {
 	float d = length( vUv - 0.5 ) * 2.0;
 	float a = ( 1.0 - smoothstep( 0.2, 1.0, d ) ) * vAlpha * opacity;
 	// The flat sprite fades out before it reaches a body (E3Z: the puffs are wider than a head now; fading a puff by its
-	// middle left the sprite's plane drawing hard-edged patches on hair and clothes). A box's held haze is filmed at the
-	// face: not there.
+	// middle left the sprite's plane drawing hard-edged patches on hair and clothes). A box's held haze hangs at the
+	// face: it only fades at the skin.
 	float clear = 1.0;
-	for ( int i = 0; i < 6; i ++ ) clear = min( clear, smoothstep( balls[ i ].w, balls[ i ].w + 0.15, distance( vAt, balls[ i ].xyz ) ) );
-	a *= mix( clear, 1.0, vHeld );
+	for ( int i = 0; i < 6; i ++ ) clear = min( clear, smoothstep( balls[ i ].w * mix( 1.0, 0.8, vHeld ), balls[ i ].w + mix( 0.15, 0.05, vHeld ), distance( vAt, balls[ i ].xyz ) ) );
+	a *= clear;
 	if ( a < 0.003 ) discard;
 	gl_FragColor = vec4( vColor.rgb, a );
 	#include <tonemapping_fragment>
@@ -166,7 +168,7 @@ export class Clouds {
     const n = Math.round(14 + 10 * size);
     const a = (box.yaw * Math.PI) / 180;
     const [cos, sin] = [Math.cos(a), Math.sin(a)];
-    const puff = Math.min(0.14, Math.min(box.half[0], box.half[1], box.half[2]) * 0.5);
+    const puff = Math.min(0.26, Math.min(box.half[0], box.half[1], box.half[2]) * 0.5);
     for (let i = 0; i < n; i++) {
       const k = this.next;
       this.next = (this.next + 1) % MAX;

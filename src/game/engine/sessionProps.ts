@@ -5,7 +5,7 @@
 // transparent basic material (no program is added). Shown per where the lens is: the closet's two closets (the film's
 // set trick: from inside the big one, its front wall gone while the lens stands at its front; from the room the small
 // one), and a little darker while the lens is inside the closet (the films expose its inside under the room). No React.
-import { Bone, Color, DataTexture, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Skeleton, SkinnedMesh, SRGBColorSpace } from 'three';
+import { Bone, Color, DataTexture, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type ShaderMaterial, Skeleton, SkinnedMesh, SRGBColorSpace } from 'three';
 import { loadGlb, loadPack } from './assets.ts';
 import { charMaterial, LIGHT } from './materials.ts';
 import { boneGeometry } from './positions/props.ts';
@@ -18,6 +18,7 @@ export interface PropPlacement {
   at: Vec3;
   yaw: number;
   scale: Vec3;
+  size?: Vec3;
   show: PropShow;
 }
 
@@ -75,10 +76,19 @@ function glassTexture(): DataTexture {
 
 const isGlass = (m: MeshStandardMaterial): boolean => /glass/i.test(m.name) || (m as unknown as { transmission?: number }).transmission! > 0;
 
+/**
+ * From inside the glass box (his eyes, up at the lid) its frame's depth comes this far toward the lens (m): her seat sinks
+ * into the lid and drew over it in a lump; only what shows in the hole is seen (E3Z).
+ */
+const LID_OVER = 0.05;
+const BOX = 'prop.hollow_box_head_glass';
+
 export class SessionProps {
   readonly group = new Group();
   private readonly items: Array<{ object: Object3D; show: PropShow }> = [];
   private dimmed = false;
+  /** The glass box's frame and where its inside is. */
+  private box: { materials: ShaderMaterial[]; at: Vec3; size: Vec3 } | null = null;
 
   private constructor(private readonly inside: InsideBox | null) {
     this.group.name = 'session-props';
@@ -109,6 +119,7 @@ export class SessionProps {
         }
         const solid = new SkinnedMesh(geometry, charMaterial('cloth', mat.map ?? null, { tint: mat.color?.clone() ?? new Color(1, 1, 1) }));
         solid.frustumCulled = false;
+        if (p.asset === BOX) (props.box ??= { materials: [], at: p.at, size: p.size ?? [0.42, 0.42, 0.46] }).materials.push(solid.material as ShaderMaterial);
         solid.bind(new Skeleton([bone], [new Matrix4()]), new Matrix4());
         object.add(solid);
       });
@@ -125,6 +136,12 @@ export class SessionProps {
   /** Every frame: what shows from where the lens is (the closet's two closets), and its inside a little darker. */
   follow(camera: PerspectiveCamera): void {
     const lens = lensPlace(camera.position, this.inside);
+    if (this.box) {
+      const { at, size, materials } = this.box;
+      const c = camera.position;
+      const inBox = Math.hypot(c.x - at[0], c.z - at[2]) < Math.max(size[0], size[2]) * 0.5 && c.y < at[1] + size[1];
+      for (const m of materials) m.uniforms.pull!.value = inBox ? LID_OVER : 0;
+    }
     for (const it of this.items) it.object.visible = propVisible(it.show, lens);
     if (lens.inside !== this.dimmed) {
       this.dimmed = lens.inside;

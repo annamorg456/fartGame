@@ -17,7 +17,7 @@ const HER: Vec3 = [-3.3, 0, 3.6];
  * 50 cm from her: tools/seatedProbe.ts --position hip_sniff), per his body.
  */
 const HIS_CLIP = 'clip.kneel_sniff';
-export const KNEEL_BACK: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0.25, skinny: 0.25, built: 0.24, fit: 0.24 };
+export const KNEEL_BACK: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0.22, skinny: 0.22, built: 0.21, fit: 0.21 };
 /** The height he looks at (m). */
 const LOOK_Y = 1.2;
 const WAIT: Vec3 = [-2.35, 0, 2.6];
@@ -62,9 +62,9 @@ export function standingStage(o: StageInput): Stage {
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
   const shots: ShotSet = {
     wide: cam('The two of them · wide', [-1.75, 1.6, 2.3], [-3.3, 0.8, 3.3], 22),
-    face: cam('His face at her hips', [-2.55, 0.95, 3.15], [-3.3, 0.95, 3.12], 38),
-    profileL: cam('His side profile', [-2.62, 1.0, 3.25], [-3.3, 0.95, 3.25], 50),
-    profileR: cam('His side profile, west', [-3.98, 1.0, 3.25], [-3.3, 0.95, 3.25], 50),
+    face: cam('His face at her hips', [-2.4, 1.0, 3.4], [-3.3, 0.95, 3.38], 36),
+    profileL: cam('His side profile', [-2.62, 1.0, 3.4], [-3.3, 0.95, 3.4], 42),
+    profileR: cam('His side profile, west', [-3.98, 1.0, 3.4], [-3.3, 0.95, 3.4], 42),
     front: cam('Her from the side', [-2.0, 1.15, 3.5], [-3.3, 0.95, 3.5], 30),
     overShoulder: cam('Behind him', [-3.45, 1.45, 2.2], [-3.3, 0.9, 3.4], 28),
     // Her face from in front, at her bent head's height (hips back, she leans over: aimed at 1.5 m the lens saw the top of
@@ -75,8 +75,9 @@ export function standingStage(o: StageInput): Stage {
   };
   shots.herFace!.lookAt = { targetId: girls[0]!.id, frame: [0, 0.2] };
   let current: CharacterEntity = girls[0]!;
-  // His eyes are at her hips (a lens there would be in her shorts): just over his head, looking up her back to her head.
-  const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, knees[2] + 0.1], offset: [0, 0.17, -0.03], bone: 'head', mm: 22 });
+  // His eyes are at her hips (a lens there would be in her shorts): a hand behind and over them, at the small of her back
+  // (E3Z: it looked up past them at the back of her head).
+  const pov = povCamera(t, man, girls[0]!, { eyes: [HER[0], 0.95, knees[2] + 0.1], offset: [0, 0.14, -0.24], bone: 'spine_01', mm: 16 });
   return {
     man, girls, guys: [], shots, opening: shots.wide, pov, posture: 'sitting', rider: null, riderY: 0,
     focus: [HER[0], 0.95, knees[2] + 0.1], after: { x: -2.6, z: 2.9, yaw: -90 }, afterActivity: 'tv',

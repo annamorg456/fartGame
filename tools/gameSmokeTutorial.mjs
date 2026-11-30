@@ -251,6 +251,15 @@ try {
       const s = await state();
       if (s.phase === 'result') break;
       const ui = await page.evaluate(() => window.passOut.session());
+      // Her questions between beats (going bare, all fours): answered as a player does, the first choice, with the coach on
+      // (the session waits for it).
+      if (await page.evaluate(() => (window.passOut.game.get().dialog?.choices?.length ?? 0) > 0)) {
+        log('her question:', await page.evaluate(() => window.passOut.game.get().dialog.text));
+        await sleep(600);
+        await answer(1);
+        await sleep(600);
+        continue;
+      }
       const b = await beat();
       if (b === 'run' && ui.phase === 'run' && !shotRun) {
         await snap('t20-run');
