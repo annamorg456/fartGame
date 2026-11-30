@@ -115,3 +115,10 @@ export function applySession(save: SaveState, rec: SessionRecord, outcome: Outco
   const first = moods[0] ?? { before: 0, after: 0 };
   return { save: next, result: { outcome, record: rec, moodBefore: first.before, moodAfter: first.after, moods, newRecord } };
 }
+
+/** A session he stopped: the gas the girls spent and his meter as it is; no mood, no record, not counted as a session. */
+export function cancelSession(save: SaveState, meterNow: number, girls: readonly GirlSpend[]): SaveState {
+  const nextGirls = { ...save.girls };
+  for (const g of girls) nextGirls[g.id] = { ...nextGirls[g.id], gas: Math.max(0, nextGirls[g.id].gas - g.gasUsed) };
+  return { ...save, meter: Math.min(99, meterNow), girls: nextGirls };
+}

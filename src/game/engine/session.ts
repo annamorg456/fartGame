@@ -16,7 +16,7 @@ import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
 import { BEAT_OF } from '../core/reaction.ts';
-import { type Answer, answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
+import { type Answer, answerFor, applySession, cancelSession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
 import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import { AutoBar } from '../world/autoBar.ts';
@@ -490,6 +490,14 @@ export class LeanSessionRun {
     if (!best) return Promise.resolve();
     this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind, answer: best.answer });
     return new Promise((done) => window.setTimeout(done, 5600));
+  }
+
+  /** He stopped it (engine/sessionCancel.ts): the gas spent and his meter, no card. */
+  cancel(): void {
+    if (this.phase === 'done') return;
+    this.phase = 'done';
+    const save = game.get().save;
+    if (save) game.set({ save: cancelSession(save, this.meter.meter, this.turns.map((g) => ({ id: g.id, gasUsed: g.used }))) });
   }
 
   finish(outcome: 'fainted' | 'survived'): void {

@@ -97,14 +97,17 @@ export async function playGame(which: LeanGame, girl: FartGirlId = 'sophie'): Pr
       // turns), then he rates each. Free play: three of them, at home or not.
       girls = game.get().freePlay ? groupFor(girl, homeGirls(), CONTEST_GIRLS) : groupFor(girl, homeGirls(), Math.min(CONTEST_GIRLS, Math.max(1, homeGirls().length)));
       const farts: RequestFart[] = [];
-      await startSession({ situation: 'contest', position: 'floor_facesit', girls, mode: 'rate', room: 'living' }, { onFart: (f) => void farts.push({ ...f, kind: asKind(f.kind) }) });
+      const rated = await startSession({ situation: 'contest', position: 'floor_facesit', girls, mode: 'rate', room: 'living' }, { onFart: (f) => void farts.push({ ...f, kind: asKind(f.kind) }) });
+      // He stopped it (C): no rating.
+      if (rated.outcome === 'done') return null;
       const acts = farts.length ? farts : drawRound(girls.map(sourceOf), 2, r);
       res = await screen({ kind: 'rate', title: 'Contest training', farts: acts, girls }, girl);
       break;
     }
     case 'guess_food': {
       // One act on her face-sit, then he guesses what she ate.
-      await startSession({ situation: 'passing_fart', position: 'floor_facesit', girls, mode: 'guess', room: 'living' });
+      const sniffed = await startSession({ situation: 'passing_fart', position: 'floor_facesit', girls, mode: 'guess', room: 'living' });
+      if (sniffed.outcome === 'done') return null;
       res = await screen({ kind: 'guess', setup: guessSetup(girl, game.get().save?.girls[girl].flavour ?? null, r) }, girl);
       break;
     }

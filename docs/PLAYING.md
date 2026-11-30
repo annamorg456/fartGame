@@ -32,6 +32,7 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
 | E | Use: open the fridge, give her the food you carry, talk to a girl, the bed, the stairs |
 | F (or the big SNIFF button) | Go and sniff, while the stink trail hangs behind her (about 14 seconds after her fart) |
 | T (hold) | Fast-forward the clock in free roam (x12; not while she talks, the fridge is open or the Sniff button is up) |
+| C | In a session (or the cut scene before it): stop it. She asks if you are sure; the gas she spent stays spent, nothing is counted |
 | Space, Enter, F or a click on the bar | Stop the bar's cursor in a session |
 | 1 to 4 | Pick a dialog choice (Space or Enter takes a lone "next") |
 | P | The phone's delivery app (from chapter 2) |

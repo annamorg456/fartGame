@@ -50,6 +50,7 @@ import { boardGirls, boardPosition, isBoard, setBoardGirls } from './boardGame.t
 import { LeanBoardRun } from './boardSession.ts';
 import { PositionIntro } from './positions/intro.ts';
 import { WalkIn } from './positions/walkIn.ts';
+import { SessionCancel } from './sessionCancel.ts';
 import { applyChange, canChange } from './sessionChange.ts';
 import { heldNow } from './host.ts';
 import { sessionHooks } from './sessionHooks.ts';
@@ -500,9 +501,18 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
         starting = false;
         sessionDone = resolve;
         sessionStarted = performance.now();
-        useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false });
+        useSessionUi.setState({ result: null, passedOut: false, lastHit: null, povOff: false, phase: 'setup', canStop: !game.get().tutorial });
         // E2B: a rated round or a guess has its screen after it (the request's), not the result card.
         live.onDone = () => (live.modes.screenAfter ? endSession() : game.set({ phase: 'result' }));
+        // C: stop it here? (the cut scene before it too).
+        const cancel = new SessionCancel({
+          girl: () => (run !== live ? null : live instanceof LeanSessionRun ? live.girlNow : lead),
+          end: () => {
+            if (run !== live) return;
+            live.cancel();
+            endSession();
+          },
+        });
         const begin = (spoken = false): void => {
           if (run !== live) return;
           from?.onBegin();
@@ -510,6 +520,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
           live.start();
           if (!spoken) sayStartLine(parts, lead);
           setHook((dt) => {
+            if (cancel.frame()) return;
             run?.frame(dt);
             stage?.frame?.(dt);
             bench?.tick(dt);
@@ -524,6 +535,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
           game.set({ phase: 'cutscene', prompt: null, dialog: null });
           walkIn.start();
           setHook((dt) => {
+            if (cancel.frame()) return;
             if (walkIn.frame(dt)) begin(true);
             else {
               stage?.frame?.(dt);
@@ -541,6 +553,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
           game.set({ phase: 'cutscene', prompt: null, dialog: null });
           intro.start();
           setHook((dt) => {
+            if (cancel.frame()) return;
             if (intro.frame(dt)) begin();
             stage?.frame?.(dt);
           });
