@@ -42,6 +42,8 @@ const INTROS: Partial<Record<PositionId, IntroLine>> = {
 };
 
 /** Seconds: her line, the sit-down's blend, the view after it; the turn's speed (rad/s) and the walk's share of her pace. */
+/** The nearest the lens behind her may stand (m). */
+const LENS_ROOM = 0.95;
 const LINE = 2.5;
 const SIT = 1.25;
 const HOLD = 2.0;
@@ -115,8 +117,16 @@ export class WalkIn {
         if (this.t < LINE) break;
         if (this.line.dip) this.dip();
         else {
+          const lens = this.backLens();
+          // No room behind or beside her (the bed's north side): his eyes already; with Bare they would see her front as she
+          // comes (the camera rule), so she is there under a dip instead.
+          if (!lens && game.get().save?.dress === 'bare') {
+            this.dip();
+            break;
+          }
           this.to('walk');
-          this.player.lens = this.backLens();
+          this.player.lens = lens;
+          if (!lens) this.player.pov = this.povOk && !!this.setup.pov;
           if (this.toward(this.plan.stand) !== null) this.her.play(clipOf(this.roam, 'walk'), { fade: 0.25, speed: PACE });
         }
         break;
@@ -229,15 +239,15 @@ export class WalkIn {
     throw new Error('unreachable');
   }
 
-  /** From behind her as she walks up to him. */
-  private backLens(): NonNullable<ScenePlayer['lens']> {
+  /** From behind her as she walks up to him (null: no room for it). */
+  private backLens(): ScenePlayer['lens'] {
     const p = this.plan;
     const d = this.toward(p.stand) ?? p.facing + Math.PI;
     const f = { x: Math.sin(d), z: Math.cos(d) };
     const from = new Vector3(this.x, 1.5, this.z);
     let best: { eye: Vector3; room: number } | null = null;
     // Straight behind her first; a wall there: round to her side (never past it).
-    for (const turn of [0.35, -0.35, 0.75, -0.75, 1.15, -1.15]) {
+    for (const turn of [0.35, -0.35, 0.75, -0.75, 1.15, -1.15, 1.5, -1.5]) {
       const eye = new Vector3(this.x - Math.sin(d + turn) * 2.1, 1.7, this.z - Math.cos(d + turn) * 2.1);
       const len = v.copy(eye).sub(from).length();
       const clear = this.w.house?.clearDistance(from, eye) ?? len;
@@ -245,7 +255,9 @@ export class WalkIn {
       eye.copy(from).addScaledVector(v.copy(eye).sub(from).normalize(), room);
       if (!best || room > best.room + 0.35) best = { eye, room };
     }
-    return { eye: best!.eye, target: new Vector3(p.stand.x + f.x * 0.2, 0.8, p.stand.z + f.z * 0.2), fov: 52 };
+    // Closer than this the lens is in her back (the real sit on the bed: a wall 0.6 m behind her, 0.7 s inside her top).
+    if (!best || best.room < LENS_ROOM) return null;
+    return { eye: best.eye, target: new Vector3(p.stand.x + f.x * 0.2, 0.8, p.stand.z + f.z * 0.2), fov: 52 };
   }
 }
 
