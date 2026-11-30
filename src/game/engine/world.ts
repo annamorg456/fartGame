@@ -28,7 +28,7 @@ const KEY = 0.75;
  */
 const NIGHT_EXPOSURE = 0.6;
 /** Each period's exposure. */
-const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 1, day: 1 };
+const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 0.8, day: 1.2 };
 const HEAD_A = new Vector3();
 const HEAD_B = new Vector3();
 

@@ -115,7 +115,7 @@ function cameras(t: StageInput['t']): ShotSet {
     wide,
     profileR: cam('His face under her', [3.85, 0.72, 2.25], [3.0, 0.52, 2.42], 42),
     face: cam('Her on the chair', [3.95, 0.95, 2.25], [3.0, 0.75, 2.33], 30),
-    herFace: cam('Her face', [3.12, 1.4, 3.4], [3.0, 1.34, 2.5], 55),
+    herFace: cam('Her face', [3.12, 1.38, 3.4], [3.0, 1.28, 2.5], 52),
     twoShot: cam('Side on', [4.3, 0.85, 2.3], [3.0, 0.4, 2.6], 22),
     low: behind,
     top: cam('From above, behind her', [3.0, 1.75, 1.75], [3.0, 0.35, 2.7], 26),

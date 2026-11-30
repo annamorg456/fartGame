@@ -32,7 +32,7 @@ export function girlPartsOf(pack: GamePack, id: FartGirlId, dress: DressLevel, s
   if (!g || id === 'sophie') return sophieParts(pack, dress, stage);
   const worn = effectiveDress(dress, stage);
   const clothes = g.clothes[worn] ?? (worn === 'bare' ? g.clothes.underwear : undefined) ?? g.clothes.dressed!;
-  return { skin: g.skin, eyes: g.eyes, cards: g.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: g.scale, lift: g.lift, hairTint: GIRL_LOOKS[id].hairColor };
+  return { skin: g.skin, eyes: g.eyes, cards: g.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: g.scale, lift: g.lift, hairTint: GIRL_LOOKS[id].hairColor, layered: true };
 }
 
 interface PropsMeta { glb: string; hide?: string[] }

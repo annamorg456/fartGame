@@ -21,6 +21,8 @@ export interface CharacterParts {
   hairTint?: string;
   /** The skin's saturation (the men's baked skin is warmer than the women's: materials.ts SKIN_SATURATION read tanned). */
   skinSat?: number;
+  /** The clothes atlas holds the top in its right half (game-pack chars, the girls). */
+  layered?: boolean;
   /** His underwear colour (the clothes baked white). */
   clothesTint?: string;
 }
@@ -51,7 +53,9 @@ function blob(): CanvasTexture {
 }
 
 /** How far a part's depth comes toward the lens (m): the clothes over the skin under them, the hair over the clothes. */
-const PULL: Record<string, number> = { clothes: 0.006, cards: 0.009 };
+/** How much more the top comes toward the lens than the shorts under it (m). */
+const LAYER = 0.012;
+const PULL: Record<string, number> = { clothes: 0.006, cards: 0.02 };
 
 const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
 const tmp = new Vector3();
@@ -128,7 +132,7 @@ export class LeanCharacter {
       scene.traverse((o) => {
         const src = o as SkinnedMesh;
         if (!src.isSkinnedMesh) return;
-        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, skinSat: parts.skinSat }));
+        const mesh = new SkinnedMesh(src.geometry, charMaterial(KINDS[kind] ?? 'cloth', (src.material as { map?: never }).map ?? null, { mask, tint: tint ? new Color(tint) : undefined, pull: PULL[kind] ?? 0, layer: kind === 'clothes' && parts.layered ? LAYER : 0, skinSat: parts.skinSat }));
         mesh.name = kind;
         mesh.frustumCulled = false;
         if (src.morphTargetDictionary) {

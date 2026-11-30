@@ -71,7 +71,7 @@ void main() {
 	if ( albedo.a < alphaCut ) discard;
 	// The hue in the colour, the level in the alpha, both as square roots (game-pack house encodeLightmap).
 	vec4 lm = texture2D( lightMap, vUv1 );
-	vec3 light = max( lm.rgb * lm.rgb * ( lm.a * lm.a * lightScale ), vec3( lightFloor ) );
+	vec3 light = lm.rgb * lm.rgb * max( lm.a * lm.a * lightScale, lightFloor );
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -122,6 +122,7 @@ attribute vec4 color;
 varying vec4 vColor;
 #endif
 uniform float pull;
+uniform float layer;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
@@ -136,11 +137,12 @@ void main() {
 	vec4 world = modelMatrix * vec4( transformed, 1.0 );
 	vPosW = world.xyz;
 	vNormalW = normalize( mat3( modelMatrix ) * objectNormal );
+	// layer: the same for the top over the shorts (the right half of the clothes atlas: game-pack chars puts it there).
 	// The clothes' depth a little toward the lens (the same spot on screen): a bend brought the skin under them through
 	// the weave in specks.
 	vec4 eye = viewMatrix * world;
 	float away = length( eye.xyz );
-	gl_Position = projectionMatrix * vec4( eye.xyz * ( 1.0 - min( pull / max( away, 0.01 ), 0.2 ) ), 1.0 );
+	gl_Position = projectionMatrix * vec4( eye.xyz * ( 1.0 - min( ( pull + layer * step( 0.5, uv.x ) ) / max( away, 0.01 ), 0.2 ) ), 1.0 );
 	#ifdef USE_CARDS
 	vColor = color;
 	#endif
@@ -215,7 +217,7 @@ void main() {
 export type CharKind = 'skin' | 'cards' | 'cloth';
 
 /** A character part's material (skin, cards or cloth); every character shares the three programs. */
-export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; skinSat?: number } = {}): ShaderMaterial {
+export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?: Texture; tint?: Color; pull?: number; layer?: number; skinSat?: number } = {}): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (kind === 'skin') defines.USE_MASK = '';
   if (kind === 'cards') {
@@ -230,7 +232,7 @@ export function charMaterial(kind: CharKind, map: Texture | null, opts: { mask?:
     uniforms: {
       map: { value: map ?? WHITE }, tint: { value: opts.tint?.clone() ?? new Color(1, 1, 1) },
       sh: LIGHT.sh, keyDir: LIGHT.keyDir, keyColor: LIGHT.keyColor, exposure: LIGHT.exposure,
-      pull: { value: opts.pull ?? 0 },
+      pull: { value: opts.pull ?? 0 }, layer: { value: opts.layer ?? 0 },
       spec: { value: kind === 'skin' ? 0.15 : kind === 'cards' ? 0.1 : 0.06 }, wrap: { value: kind === 'skin' ? 0.35 : 0.2 }, fill: LIGHT.fill,
       skinSat: { value: opts.skinSat ?? SKIN_SATURATION }, skinWarm: { value: SKIN_WARM },
       ...(kind === 'skin' ? { maskTex: { value: opts.mask ?? emptyMask() } } : {}),

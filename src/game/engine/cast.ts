@@ -14,7 +14,7 @@ export function sophieParts(pack: GamePack, dress: DressLevel, stage: Stage = 'r
   const worn = effectiveDress(dress, stage);
   // A level without its parts: Bare falls back to Underwear (never less covered), then Dressed.
   const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
-  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS.sophie.hairColor };
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS.sophie.hairColor, layered: true };
 }
 
 /**
@@ -26,7 +26,7 @@ export function girlParts(pack: GamePack, id: GirlId, dress: DressLevel, stage: 
   if (!s) throw new Error(`${id} is not baked (npm run pipeline -- game-pack chars --only ${id})`);
   const worn = GIRL_LOOKS[id].alwaysDressed ? 'dressed' : effectiveDress(dress, stage);
   const clothes = s.clothes[worn] ?? (worn === 'bare' ? s.clothes.underwear : undefined) ?? s.clothes.dressed!;
-  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS[id].hairColor };
+  return { skin: s.skin, eyes: s.eyes, cards: s.cards, clothes: clothes.glb, hiddenCells: clothes.hiddenCells, scale: s.scale, lift: s.lift, hairTint: GIRL_LOOKS[id].hairColor, layered: true };
 }
 
 /** Whether a girl is baked (her character parts in the pack). */
