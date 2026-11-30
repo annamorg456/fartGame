@@ -230,7 +230,16 @@ export class ScenePlayer {
         if (this.fartCloud) this.fartCloud(kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
         // W5: a fart into a box (the glass box, the closet) fills it.
         else if (e.into) this.w.clouds.fill(hips, e.into as FillBox, kind, Number(e.size ?? 1) * (big ? 1.3 : 1));
-        else this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+        else {
+          this.w.clouds.burst(hips, back, kind, Number(e.size ?? 1) * (big ? 1.4 : 1));
+          // Her hips smell on (clouds.ts): the line of stink he sniffs at.
+          this.w.clouds.stink(`scene-${who.name}`, (at, dir) => {
+            if (!who.group.visible) return false;
+            who.hipsPosition(at);
+            dir.set(0, 0, -1).applyQuaternion(who.group.quaternion).setY(0).normalize();
+            return true;
+          }, kind, 12);
+        }
         if (!this.silentFarts) void playFart(big, this.run);
       }
     });
