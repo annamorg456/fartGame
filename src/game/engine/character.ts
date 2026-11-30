@@ -236,6 +236,9 @@ export class LeanCharacter {
   /** How far the trunk leans forward over the clip's (degrees: a kneeling man at a shorter girl's hips). */
   lean = 0;
   readonly limbs = new Limbs();
+  /** Whether (and where) his eyes were before the pose was moved: for the lenses baked to look there (engine/lensFit.ts). */
+  tracked = false;
+  readonly eyesWere = new Vector3();
   private readonly shifted = new Vector3();
 
   /** The clip at a given time (scene player: the scene's clock drives every character). */
@@ -245,17 +248,24 @@ export class LeanCharacter {
     // Off before the mixer (it writes a track only when its value changed), on again after it.
     this.group.position.sub(this.shifted);
     this.poseClip(clip, time);
+    if (this.tracked) {
+      this.group.updateMatrixWorld(true);
+      this.eyePosition(this.eyesWere);
+    }
     this.shifted.copy(this.shift);
     this.group.position.add(this.shifted);
-    if (this.lean) {
-      this.group.updateMatrixWorld(true);
-      this.limbs.lean(this.lean, new Vector3(1, 0, 0).applyQuaternion(this.group.quaternion).setY(0).normalize());
-    }
+    if (this.lean) this.leanBy(this.lean);
     if (this.shifted.lengthSq() > 1e-6) {
       // Moved to meet the other: the feet (and what the hands hold) stay where the clip has them.
       this.group.updateMatrixWorld(true);
       this.limbs.plant(this.shifted, this.plant.feet, this.plant.hands);
     }
+  }
+
+  /** The posed trunk leaned forward (degrees; its hands stay). */
+  leanBy(deg: number): void {
+    this.group.updateMatrixWorld(true);
+    this.limbs.lean(deg, new Vector3(1, 0, 0).applyQuaternion(this.group.quaternion).setY(0).normalize());
   }
 
   /** The posed body moved up or down (taken off again before the next pose, as the shift is). */

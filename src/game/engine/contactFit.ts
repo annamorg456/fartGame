@@ -15,6 +15,8 @@ export interface ContactShift {
   ahead: number;
   /** How far his trunk leans forward over the clip's (degrees). */
   lean: number;
+  /** How far ahead his eyes may come, from her pelvis along her (m; negative: behind it): a sniff goes no deeper. */
+  eyes: number | null;
 }
 
 /** The table's key of a session's set: its position, and the place where it has more than one. */
@@ -34,5 +36,5 @@ export function contactShift(key: string, girl: string, body: HisLook['body']): 
   const e = CONTACT_FIT[key];
   const v = e?.cm[body]?.[girl as FartGirlId] ?? e?.cm.normal?.[girl as FartGirlId] ?? e?.cm[body]?.sophie;
   if (!e || !v) return null;
-  return { who: e.who, hands: !!e.hands, side: (v[0] ?? 0) / 100, up: (v[1] ?? 0) / 100, ahead: (v[2] ?? 0) / 100, lean: v[3] ?? 0 };
+  return { who: e.who, hands: !!e.hands, side: (v[0] ?? 0) / 100, up: (v[1] ?? 0) / 100, ahead: (v[2] ?? 0) / 100, lean: v[3] ?? 0, eyes: v[4] === undefined ? null : v[4] / 100 };
 }

@@ -11,6 +11,7 @@ import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { CLOUD_FRAME, type FartFrom, type FillBox } from './clouds.ts';
 import type { ContactShift } from './contactFit.ts';
+import { turnTo } from './lensFit.ts';
 import { catchLimbs, ground } from './limbNet.ts';
 import type { LeanWorld } from './world.ts';
 
@@ -53,6 +54,10 @@ function poseLens(l: Lens, clip: AnimationClip, t: number): void {
 
 const hips = new Vector3();
 const back = new Vector3();
+const eyes = new Vector3();
+/** How far his eyes go for a degree of his trunk (m), and the most it leans back at once (degrees). */
+const METRES_A_DEGREE = 0.0085;
+const HOLD_MOST = 18;
 
 export class ScenePlayer {
   part: ScenePart | null = null;
@@ -167,6 +172,7 @@ export class ScenePlayer {
       c.poseAt(clip, this.t);
     }
     if (this.net && this.kneels()) ground(this.him, 0);
+    this.holdBack();
     // The limbs put right where the pose has them in the floor or in the other (engine/limbNet.ts).
     if (this.net) catchLimbs(this.him, this.herFree ? [] : [this.her, ...[...this.cast].filter(([k]) => k.startsWith('girl')).map(([, c]) => c)], 0, !this.fit?.(this.her.name));
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));
@@ -180,6 +186,9 @@ export class ScenePlayer {
     if (fixed) cam.lookAt(fixed.target);
     else cam.quaternion.copy(l.rig.quaternion);
     const fov = fixed ? fixed.fov : Math.max(10, Math.min(100, l.rig.scale.x * 50));
+    // The lenses were baked with the bodies where the clips have them (engine/lensFit.ts).
+    if (usePov && !this.herFree) cam.position.add(this.her.shift);
+    else if (!fixed && this.him.tracked && this.him.eyePosition(eyes)) turnTo(cam.quaternion, cam.position, fov, this.him.eyesWere, eyes);
     if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== 0.03) {
       cam.fov = fov;
       cam.near = 0.03;
@@ -215,6 +224,22 @@ export class ScenePlayer {
     back.y += f.up * k;
   }
 
+  /** His sniff pushes his face no deeper into her than it is buried: his trunk leans less (his knees stay). */
+  private holdBack(): void {
+    const limit = this.herFree ? null : this.fit?.(this.her.name)?.eyes ?? null;
+    if (limit === null) return;
+    const ahead = new Vector3(0, 0, 1).applyQuaternion(this.her.group.quaternion).setY(0).normalize();
+    this.her.group.updateMatrixWorld(true);
+    this.her.hipsPosition(hips);
+    for (let i = 0; i < 3; i++) {
+      this.him.group.updateMatrixWorld(true);
+      if (!this.him.eyePosition(eyes)) return;
+      const over = eyes.sub(hips).dot(ahead) - limit;
+      if (over < 0.004) return;
+      this.him.leanBy(-Math.min(HOLD_MOST, over / METRES_A_DEGREE));
+    }
+  }
+
   /** He is moved instead where a chair or her feet hold her. */
   private fitHim(): void {
     const fit = this.herFree ? null : this.fit?.(this.her.name) ?? null;
@@ -225,6 +250,7 @@ export class ScenePlayer {
     if (fit?.who === 'him') this.inHerFrame(fit, this.her, k);
     else back.set(0, 0, 0);
     this.him.plant.feet = false;
+    this.him.tracked = fit?.who === 'him' || this.kneels();
     this.him.shift.copy(back);
   }
 
