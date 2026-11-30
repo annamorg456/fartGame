@@ -62,7 +62,7 @@ export const DUTCH_HER = { at: [-0.37, 0.72, 3.33] as Vec3, facing: [0, 0, 1] as
  * His eyes on the bed, as the floor's (stages/floor.ts hisEyesAim): her seat covers his eyes, so the lens rides 13 cm
  * toward his crown and looks up her back, the frame's top toward his crown (E3B: it stood over his chest, at her front).
  */
-export const BED_POV: PovAim = { eyes: FACE, offset: [-0.13, 0.05, 0], bone: 'head', frame: [0, 0.45], up: [-1, 0, 0], mm: 13 };
+export const BED_POV: PovAim = { eyes: FACE, offset: [-0.13, 0.05, 0], bone: 'head', frame: [0, 0.45], up: [-1, 0, 0], mm: 16 };
 
 /** He lies on his back on the bed's north half, his face on the pillow, his head tipped back (F41), from scene time 0. */
 export function layOnBed(t: StageInput['t'], man: CharacterEntity, duration: number): void {

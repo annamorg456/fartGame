@@ -61,13 +61,6 @@ export const BED_INTRO_LENSES: Readonly<Record<'herFace' | 'wide' | 'sitting', {
   sitting: { name: 'Bedtime · she sits down', lens: { eye: [-0.55, 1.5, 4.6], target: [-0.75, 1.45, 2.6], mm: 28 } },
 };
 
-/**
- * His eyes in the intro: the session's lens (stages/bed.ts BED_POV) further along him, so looking up at her standing
- * over his chest stays well off the vertical (from the session's spot the look-at's world up flipped the frame upside
- * down as her head crossed over the lens). The session starts on its film camera, so the two lenses never meet.
- */
-const INTRO_POV = { ...BED_POV, offset: [0.85, 0.14, 0] as Vec3 };
-
 export function buildBedIntroScene(o: BedIntroInput): BedIntroScene {
   const t = gameFilm('Pass Out · bedtime', o.preset, 20);
   const girl = o.girl ?? 'sophie';
@@ -103,7 +96,9 @@ export function buildBedIntroScene(o: BedIntroInput): BedIntroScene {
   };
   const cams = { herFace: cam('herFace'), wide: cam('wide'), sitting: cam('sitting') };
   t.cuts([{ camera: cams.herFace, at: 0 }, { camera: cams.wide, at: LINE_END }, { camera: cams.sitting, at: povAt }]);
-  const pov = povCamera(t, man, her, INTRO_POV);
+  // His eyes: the session's own lens (stages/bed.ts), on her back from where his head is. (W4's stood 0.85 m down at his
+  // chest, looking at her front with the frame's top toward his crown: upside down.)
+  const pov = povCamera(t, man, her, BED_POV);
   filmLook(t.doc);
   t.doc.timeline.duration = duration;
   t.doc.foley = { ...(t.doc.foley ?? {}), enabled: false };
