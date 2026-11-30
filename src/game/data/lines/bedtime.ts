@@ -18,6 +18,21 @@ export const BEDTIME_LINES: LinePools = {
       'Sweet dreams, {him}. Well. Sweet-ish.',
     ],
   },
+  /** He calls her to the bedroom: from where she is, then when she is there; and her no without gas. */
+  call_coming: {
+    any: ['Coming!', 'One second!', 'On my way. Don\'t move.', 'In the bedroom? Ooh. Coming.'],
+  },
+  call_here: {
+    any: [
+      'You called? What do you want?',
+      'Here I am. And I\'m not empty. Where do you want it?',
+      'You need me in the bedroom. Let me guess why.',
+      'Okay {him}, you\'ve got me. Pick one.',
+    ],
+  },
+  call_empty: {
+    any: ['I\'m empty! Feed me first.', 'Nothing in the tank, {him}. Bring me food.', 'What for? I\'ve got no gas.'],
+  },
   bed_empty: {
     any: [
       'Not tonight. I\'m empty. Feed me tomorrow and we\'ll see.',
