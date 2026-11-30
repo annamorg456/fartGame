@@ -2,7 +2,6 @@
 // then farts one of the ways she has where she is. Seated she may stay in her seat (a lifted leg, a sneaky one); she gets
 // up only if he comes to sniff, with the stink still on her hips (`rise`). One plan at a time; it is dropped when she
 // walks off, he leaves the floor, or something else starts.
-import { Vector3 } from 'three';
 import type { FartGirlId } from '../core/contracts.ts';
 import type { Rand } from '../core/random.ts';
 import { type FartPlan, type FartWay, planFart } from '../core/roamFartPlan.ts';
@@ -31,11 +30,10 @@ export interface RoamFartHost {
   release: (src: FartSource, quiet: boolean) => void;
   /** Whether her plan may go on (free roam, his floor, no dialog). */
   free: () => boolean;
-  puff: (src: FartSource) => void;
+  /** The stink on her hips again, as she gets up for his nose. */
+  stink: (src: FartSource) => void;
 }
 
-/** Seconds between the puffs that stay on her hips while she gets up for his nose. */
-const RISE_PUFF = 0.35;
 /** She is up well before this (s); else the rise is given up. */
 const RISE_MAX = 8;
 
@@ -44,8 +42,8 @@ const say = (id: FartGirlId, key: string, fallback: string, seconds: number): vo
 export class RoamFarts {
   private plan: (FartPlan & { who: FartPerformer; t: number; saidSecond: boolean }) | null = null;
   private readonly last = new Map<FartGirlId, FartWay>();
-  /** She is getting up for his nose: puffs from her hips until the cut scene. */
-  private rising: { who: FartPerformer; t: number; left: number } | null = null;
+  /** She is getting up for his nose (until the cut scene; given up after `left` seconds). */
+  private rising: { who: FartPerformer; left: number } | null = null;
   private after: { id: FartGirlId; key: string; t: number } | null = null;
 
   constructor(private readonly host: RoamFartHost) {}
@@ -84,15 +82,7 @@ export class RoamFarts {
     }
     if (this.rising) {
       this.rising.left -= dt;
-      this.rising.t -= dt;
       if (this.rising.left <= 0) this.rising = null;
-    }
-    if (this.rising) {
-      if (this.rising.t <= 0) {
-        this.rising.t = RISE_PUFF;
-        const src = this.rising.who.source();
-        if (src) this.host.puff(src);
-      }
     }
     const p = this.plan;
     if (!p) return;
@@ -135,7 +125,9 @@ export class RoamFarts {
     });
     if (!up) return false;
     say(who.id, 'sniff_rise', 'It\'s still on me. Come here.', 3);
-    this.rising = { who, t: 0, left: RISE_MAX };
+    const src = who.source();
+    if (src) this.host.stink(src);
+    this.rising = { who, left: RISE_MAX };
     return true;
   }
 
@@ -145,9 +137,4 @@ export class RoamFarts {
     this.rising = null;
     this.after = null;
   }
-}
-
-/** A puff that hangs on her hips. */
-export function hipPuff(src: FartSource, trail: (at: Vector3, dir: Vector3) => void): void {
-  trail(src.c.hipsPosition(new Vector3()), src.back(new Vector3()));
 }

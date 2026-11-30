@@ -35,7 +35,7 @@ import { playFart, playSound } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { LeanGirl } from './girl.ts';
-import { type FartPerformer, hipPuff, RoamFarts } from './roamFart.ts';
+import { type FartPerformer, RoamFarts } from './roamFart.ts';
 import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
 import { LeanSophie } from './sophie.ts';
 import { StairsTransit } from './stairs.ts';
@@ -126,7 +126,7 @@ export class LeanRoam {
       r: this.r,
       release: (src, quiet) => this.release(src, 'normal', quiet),
       free: () => this.active && this.level === 0 && !this.stairs.busy && !game.get().dialog && !game.get().fridgeOpen && game.get().phase === 'roam',
-      puff: (src) => hipPuff(src, (at, dir) => this.w.clouds.trail(at, dir, 'puff')),
+      stink: (src) => this.hipStink(src, this.lastFart?.kind ?? 'puff'),
     });
     this.sophie.spotTaken = (key) => this.girls.household.taken(key);
     this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);
@@ -373,6 +373,15 @@ export class LeanRoam {
     this.release(this.sophieSource(), zone);
   }
 
+  private hipStink(src: FartSource, kind: string): void {
+    this.w.clouds.stink(src.id, (at, back) => {
+      if (!src.c.group.visible || !this.active || game.get().phase !== 'roam' || this.level !== 0) return false;
+      src.c.hipsPosition(at);
+      src.back(back);
+      return true;
+    }, kind);
+  }
+
   /** A girl's fart (Sophie, or E2A another): the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
   release(src: FartSource, zone: HitZone = 'normal', quiet = false): void {
     const save = game.get().save;
@@ -385,12 +394,7 @@ export class LeanRoam {
     const hips = src.c.hipsPosition(new Vector3());
     this.w.clouds.burst(hips, src.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
     // Her hips smell for a while after it, his Sniff prompt and beyond: a wavy line of stink rising off them.
-    this.w.clouds.stink(src.id, (at, back) => {
-      if (!src.c.group.visible || !this.active || game.get().phase !== 'roam' || this.level !== 0) return false;
-      src.c.hipsPosition(at);
-      src.back(back);
-      return true;
-    }, kind);
+    this.hipStink(src, kind);
     // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.
     // A sneaky one: one short, low.
     void (quiet ? playSound('fart.short', 0.35, 0.4) : playFart(kind === 'long' || kind === 'deadly', run, 0.35)).then((seconds) => this.keepPuffing(Math.max(quiet ? 1.2 : 0, seconds), kind, src));

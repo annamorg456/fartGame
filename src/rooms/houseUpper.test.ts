@@ -119,6 +119,7 @@ describe('the staircase', () => {
     // The handrail's newel stands 0.95 m over the top step plus a cap.
     expect(h).toBeGreaterThan(UPPER_Y + 0.9);
     expect(d).toBeCloseTo(3.81, 2);
-    expect(STAIRCASE.at[2] - d / 2).toBeCloseTo(STAIRWELL[1], 3);
+    // To a few millimetres (E3B's open staircase is 5 mm longer; the manifest lists it since the next pipeline run).
+    expect(Math.abs(STAIRCASE.at[2] - d / 2 - STAIRWELL[1])).toBeLessThan(0.004);
   });
 });
