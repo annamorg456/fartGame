@@ -2,7 +2,9 @@
 // situation, sends the sister out first, plays story beats first.
 import { describe, expect, it } from 'vitest';
 import { GIRL_IDS, type GameEvent, type SceneHost, type SessionOutcome, type SessionRequest, type TalkScene, type WorldView } from '../core/contracts.ts';
-import { WorldDirector } from './director.ts';
+import { resetAttention, startErrand, tickAttention, watchAttention } from './attention.ts';
+import { stillFits, WorldDirector } from './director.ts';
+import { clearOffers } from './offerLedger.ts';
 
 class FakeHost implements SceneHost {
   time = 19 * 60;
@@ -80,6 +82,48 @@ describe('the world director', () => {
     host.time += 60;
     await d.tick();
     expect(draws).toBe(2);
+  });
+
+  it('never over an errand or right after a talk (the user: "it\'s overlapping"), and drops what no longer fits', async () => {
+    const host = new FakeHost();
+    const d = new WorldDirector({ host, seed: () => 3, him: () => 'Theo' });
+    let held: 'small' | null = null;
+    clearOffers();
+    watchAttention({ held: () => held, carrying: () => false });
+    resetAttention();
+    let draws = 0;
+    d.drawNow = (v) => {
+      draws++;
+      (d as unknown as { queue: unknown[] }).queue.push({ event: situation, at: v!.time });
+      return [situation];
+    };
+    try {
+      // Just out of a talk with Kiki, who wants beans.
+      held = 'small';
+      tickAttention(0.1);
+      held = null;
+      startErrand('kiki');
+      tickAttention(12);
+      await d.tick();
+      expect(draws).toBe(0);
+      expect(host.talks).toHaveLength(0);
+      // The errand over, a moment later it may ask.
+      tickAttention(60);
+      tickAttention(1);
+      await d.tick();
+      expect(draws).toBe(1);
+      expect(host.talks[0]!.lines[0]!.who).toBe('sophie');
+    } finally {
+      watchAttention(null);
+    }
+    // An event whose girl has gone home, or fallen asleep, is dropped; a beat that is not due any more too.
+    const view = host.view();
+    const kiki: GameEvent = { ...situation, request: { situation: 'movie_night', position: 'couch_sit', girls: ['kiki'] } } as GameEvent;
+    expect(stillFits(situation, view, null)).toBe(true);
+    expect(stillFits(kiki, view, null)).toBe(false);
+    expect(stillFits({ card: 'story_x', kind: 'story', beat: 'ch2_sleepover' }, view, null)).toBe(false);
+    expect(stillFits({ card: 'story_x', kind: 'story', beat: 'ch2_sleepover' }, view, 'ch2_sleepover')).toBe(true);
+    expect(stillFits({ card: 'visit_arrive_kiki', kind: 'visit', girl: 'kiki', arrive: false }, view, null)).toBe(false);
   });
 
   it('plays a due story beat before anything else', async () => {

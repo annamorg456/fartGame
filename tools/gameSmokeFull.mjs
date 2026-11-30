@@ -171,7 +171,8 @@ const playSession = async (name, stop, maxMs = 600_000) => {
   }
   return presses;
 };
-const fainted = (ui) => ui.gamePhase !== 'session' || ui.phase === 'faint' || ui.phase === 'done';
+// (A cut scene inside the session, her getting on all fours, is not its end.)
+const fainted = (ui) => (ui.gamePhase !== 'session' && ui.gamePhase !== 'cutscene') || ui.phase === 'faint' || ui.phase === 'done';
 
 /**
  * Story beat `id`: whenever the director brings it up (by itself at the hour, or drawn now when it is due), its lines
@@ -416,22 +417,25 @@ try {
 
   await step('the night in their bed, the next morning', async () => {
     const m = (await state()).save.time % 1440;
-    if (m < 20 * 60) await page.evaluate(() => window.passOut.clockTo(22 * 60 + 30));
+    // (Before 22:30: from then on Sophie asks about bed by herself.)
+    if (m < 20 * 60) await page.evaluate(() => window.passOut.clockTo(21 * 60 + 30));
     await settle('the night');
     // The night's light set compiles behind the loading screen first.
     await waitLoaded(page, { quietMs: 2500 });
     await settle('the night');
     const atBed = () => page.evaluate(() => window.passOut.teleport(-0.25, 1.75, 180));
     await atBed();
-    // The lean runtime's bed asks first ("Go to bed": a session with her, or just sleep); the studio's sleeps at once.
+    // The lean runtime's bed plays bedtime's scene first (engine/bedScene.ts: bed or stay up; she is empty tonight, so
+    // they sleep; the nights with her: tools/bedFlow.mjs); the studio's sleeps at once.
     await until('the bed prompt', () => /^(Sleep|Go to bed)/.test(window.passOut.state().prompt?.label ?? ''), { redo: atBed });
     const before = (await state()).save.time;
+    if (LEAN) await page.evaluate(() => window.passOut.game.patchSave((s) => ({ ...s, girls: { ...s.girls, sophie: { ...s.girls.sophie, gas: 5, digesting: [] } } })));
     await page.evaluate(() => window.passOut.input.press('KeyE'));
     if (LEAN) {
-      await waitFor('her offer at the bed', () => window.passOut.game.get().dialog?.choices.some((c) => c.id === 'no') ?? false, undefined, 30_000);
+      await waitFor('her question at the bed', () => window.passOut.game.get().dialog?.choices.some((c) => c.id === 'bed') ?? false, undefined, 30_000);
       await sleep(800);
       await snap('f21c-bed-offer');
-      await pick('no');
+      await pick('bed');
     }
     await sleep(900);
     await snap('f22-good-night');

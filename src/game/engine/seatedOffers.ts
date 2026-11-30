@@ -6,6 +6,7 @@
 // prompt.
 import type { SessionRequest } from '../core/contracts.ts';
 import { afterOffer, dueOffer, freshOffers, offerLine, type OfferState, SEATED_OFFERS } from '../core/seatedOffers.ts';
+import { mayStart } from '../world/attention.ts';
 import { clearOffers, noteOffer, offeredToday } from '../world/offerLedger.ts';
 import { game } from '../world/store.ts';
 import type { LeanRoam } from './roam.ts';
@@ -20,7 +21,7 @@ let asked = 0;
 export function offerFrame(roam: LeanRoam | null, start: (req: SessionRequest) => void): void {
   const g = game.get();
   const save = g.save;
-  if (!roam?.active || !save || g.phase !== 'roam' || g.paused || g.tutorial || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff') return;
+  if (!roam?.active || !save || g.phase !== 'roam' || g.paused || g.tutorial || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !mayStart()) return;
   const her = roam.sophie;
   const p = roam.player;
   const girl = save.girls.sophie;

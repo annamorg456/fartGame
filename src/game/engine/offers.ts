@@ -6,6 +6,7 @@
 // session, her on all fours). Never in the tutorial or in free play (its screen starts these scenarios). No React.
 import { hourOf } from '../core/clock.ts';
 import type { SessionRequest } from '../core/contracts.ts';
+import { mayStart } from '../world/attention.ts';
 import { clearOffers, noteOffer, offeredToday } from '../world/offerLedger.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
@@ -89,7 +90,7 @@ export function installRoamOffers(w: LeanWorld, o: { roam: () => LeanRoam | null
     const roam = o.roam();
     const save = g.save;
     if (!roam?.active || !save || g.phase !== 'roam' || g.paused || g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || roam.calm || roam.stairs.busy) return;
-    if (!story() || roam.level !== 0 || roam.sophie.mode !== 'doing') return;
+    if (!story() || roam.level !== 0 || roam.sophie.mode !== 'doing' || !mayStart()) return;
     carry += dt;
     if (carry < 1) return;
     carry -= 1;

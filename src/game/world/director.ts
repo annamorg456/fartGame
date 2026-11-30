@@ -2,7 +2,9 @@
 // idle, it asks core/director for the hour's events and plays them in order against the game's SceneHost
 // (world/sceneHost.ts, wired by ui/logic/runtime.ts): a fart (the Sniff prompt follows), a situation (she asks first: yes starts the session with the
 // escalation hooks), a request (its own screens), a visit (the front door and a line), a talk scene, a story beat, a
-// rare event (its opening scene, then what follows). It never interrupts: it waits while the host is busy.
+// rare event (its opening scene, then what follows). It never interrupts: it waits while the host is busy and until he
+// is settled (world/attention.ts: no errand, a moment to himself since the last thing), claims his attention while an
+// event is under way, and drops one whose moment has passed by then (its girls gone or asleep, its beat no longer due).
 import type { FartGirlId, GameEvent, GirlId, RequestId, SceneHost, SessionHooks, SessionOutcome, SessionRequest, TalkScene, WorldView } from '../core/contracts.ts';
 import { directorHour, type DirectorState, hourIndex, newDirector } from '../core/director/director.ts';
 import { pickLine } from '../core/director/lines.ts';
@@ -10,6 +12,7 @@ import { rareById, rareCast } from '../core/director/rares.ts';
 import { rand, type Rand, seedOf } from '../core/random.ts';
 import type { FoodId } from '../core/types.ts';
 import { GIRLS } from '../data/girls.ts';
+import { claimAttention, mayStart, startErrand } from './attention.ts';
 import { noteOffer, offeredToday, offerKind } from './offerLedger.ts';
 
 export interface DirectorLinks {
@@ -18,6 +21,8 @@ export interface DirectorLinks {
   him: () => string;
   /** The story beat due now, if any (core/story). */
   storyBeat?: (view: WorldView) => string | null;
+  /** Waits until he is settled, at most `seconds` (false: not in time, or the game was left); none: at once. */
+  settled?: (seconds: number) => Promise<boolean>;
   /** Plays a story beat (its talk scenes and what it starts). */
   playStory?: (beat: string) => Promise<void>;
   /** Hooks for a session (the escalation questions, the requests' fart listeners). */
@@ -38,10 +43,40 @@ export interface DirectorLinks {
 
 const YES_NO = [{ id: 'yes', label: 'Yes.' }, { id: 'no', label: 'Not now.' }];
 
+/** Game minutes after which a drawn event is too old to play, and how long a newcomer's hello waits for him (s). */
+const STALE = 120;
+const HELLO_WAIT = 45;
+
+const homeNow = (view: WorldView, id: string): boolean => !!view.girls.find((g) => g.id === id)?.home;
+const awakeHere = (view: WorldView, id: string): boolean => {
+  const g = view.girls.find((x) => x.id === id);
+  return !!g && g.home && g.activity !== 'sleep' && g.activity !== 'away';
+};
+
+/** Whether an event drawn earlier still fits the house as it is now. */
+export function stillFits(ev: GameEvent, view: WorldView, beat: string | null): boolean {
+  switch (ev.kind) {
+    case 'roam_fart':
+      return homeNow(view, ev.girl);
+    case 'situation':
+      return ev.request.girls.every((g) => awakeHere(view, g));
+    case 'request':
+      return awakeHere(view, ev.girl);
+    case 'visit':
+      return ev.arrive !== homeNow(view, ev.girl);
+    case 'talk':
+      return ev.scene.cast.every((id) => !view.girls.some((g) => g.id === id) || awakeHere(view, id));
+    case 'story':
+      return ev.beat === beat;
+    case 'rare':
+      return true;
+  }
+}
+
 export class WorldDirector {
   state: DirectorState;
   private lastHour = -1;
-  private queue: GameEvent[] = [];
+  private queue: Array<{ event: GameEvent; at: number }> = [];
   private running = false;
   private timer: ReturnType<typeof setInterval> | null = null;
   private memory: Record<string, string> = {};
@@ -70,7 +105,8 @@ export class WorldDirector {
   async tick(): Promise<void> {
     if (!this.enabled || this.running) return;
     const host = this.links.host;
-    if (host.busy()) return;
+    // Nothing overlaps: not while he is at something, on an errand, or just out of something.
+    if (host.busy() || !mayStart()) return;
     const view = host.view();
     const hour = hourIndex(view.time);
     if (this.lastHour < 0) this.lastHour = this.drawOnStart ? hour - 1 : hour;
@@ -80,12 +116,17 @@ export class WorldDirector {
     }
     const next = this.queue.shift();
     if (!next) return;
+    const now = host.view();
+    if (now.time - next.at > STALE && next.event.kind !== 'visit') return;
+    if (!stillFits(next.event, now, this.links.storyBeat?.(now) ?? null)) return;
     this.running = true;
+    const done = claimAttention();
     try {
-      await this.play(next, host.view());
+      await this.play(next.event, now);
     } catch (error) {
-      console.error('director event', next, error);
+      console.error('director event', next.event, error);
     } finally {
+      done();
       this.running = false;
     }
   }
@@ -95,7 +136,7 @@ export class WorldDirector {
     const step = directorHour(view, this.state, { seed: this.links.seed(), him: this.links.him(), storyBeat: this.links.storyBeat?.(view) ?? null });
     this.state = step.state;
     this.links.onState?.(this.state);
-    this.queue.push(...step.events);
+    this.queue.push(...step.events.map((event) => ({ event, at: view.time })));
     return step.events;
   }
 
@@ -127,12 +168,17 @@ export class WorldDirector {
       case 'visit': {
         await host.visit(ev.girl, ev.arrive);
         const line = pickLine(ev.arrive ? (ev.card === 'visit_invite' ? 'invite_more' : 'visit_arrive') : 'visit_leave', ev.card === 'visit_invite' ? 'chiara' : ev.girl, r, this.memory, { him: this.links.him() });
-        if (line) await host.playTalk({ room: 'entrance', cast: [ev.card === 'visit_invite' ? 'chiara' : ev.girl, 'him'], lines: [{ who: ev.card === 'visit_invite' ? 'chiara' : ev.girl, text: line }] });
+        // He may be at something else by the time she is in: her hello waits a little, or is left out.
+        if (line && (await (this.links.settled?.(HELLO_WAIT) ?? true))) await host.playTalk({ room: 'entrance', cast: [ev.card === 'visit_invite' ? 'chiara' : ev.girl, 'him'], lines: [{ who: ev.card === 'visit_invite' ? 'chiara' : ev.girl, text: line }] });
         return;
       }
-      case 'talk':
+      case 'talk': {
         await host.playTalk(ev.scene);
+        // She said she is hungry: nothing else while he sees to it.
+        const who = ev.scene.cast[0];
+        if (ev.card === 'talk_hungry' && who && who in GIRLS) startErrand(who as GirlId);
         return;
+      }
       case 'story':
         if (this.links.playStory) await this.links.playStory(ev.beat);
         return;

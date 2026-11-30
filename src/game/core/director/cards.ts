@@ -146,7 +146,7 @@ const SITUATIONS: Card[] = [
   sitCard({ id: 'sit_trio', situation: 'bedtime', position: 'bed_facesit', weight: 2.5, cooldown: 900, perDay: 1, girls: 3, minChapter: 2, flag: 'sit:trio', gas: 26, when: (c) => between(c, 22, 2) }),
   sitCard({ id: 'sit_hide_seek', situation: 'hide_seek', position: 'all_fours', weight: 1.6, cooldown: 600, perDay: 1, flag: 'pos:all_fours', gas: 60, when: (c) => between(c, 11, 21) }),
   sitCard({ id: 'sit_board_game', situation: 'board_game', position: 'floor_facesit', weight: 2, cooldown: 900, perDay: 1, girls: 2, guys: ['luca'], minChapter: 3, when: (c) => between(c, 15, 23) }),
-  sitCard({ id: 'sit_dare', situation: 'dare', position: anyUnlockedPosition, weight: 1.8, cooldown: 600, perDay: 1, girls: 2, minChapter: 2, ask: false, when: (c) => between(c, 19, 2) }),
+  sitCard({ id: 'sit_dare', situation: 'dare', position: anyUnlockedPosition, weight: 1.8, cooldown: 600, perDay: 1, girls: 2, minChapter: 2, when: (c) => between(c, 19, 2) }),
   sitCard({ id: 'sit_fart_box', situation: 'floor_rest', position: 'fart_box', weight: 1.6, cooldown: 600, perDay: 1, minChapter: 3, flag: 'pos:fart_box', gas: 45 }),
   sitCard({ id: 'sit_real_sit', situation: 'floor_rest', position: 'real_sit', weight: 1.6, cooldown: 600, perDay: 1, flag: 'pos:real_sit', gas: 45, mood: 60, when: (c) => between(c, 10, 23) }),
   sitCard({ id: 'sit_gas_mask', situation: 'finale', position: 'gas_mask', weight: 1, cooldown: 1440, perDay: 1, minChapter: 5, flag: 'pos:gas_mask', gas: 45, mood: 60, when: (c) => between(c, 18, 24) }),

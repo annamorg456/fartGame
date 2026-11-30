@@ -176,6 +176,11 @@ export class LeanRoam {
     }
   }
 
+  /** A girl is about to fart (she has said something), or is getting up for him. */
+  get farting(): boolean {
+    return this.farts.busy;
+  }
+
   /** She farts now (free play, the dev hooks): seated, she gets up first. */
   fartNow(zone: HitZone = 'strong'): void {
     if (this.sophie.seated) this.sophie.standToFart(this.player, () => this.fart(zone));

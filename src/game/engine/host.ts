@@ -8,11 +8,12 @@ import { GIRL_IDS } from '../core/contracts.ts';
 import { dayOf, timeOfDay } from '../core/clock.ts';
 import { GIRLS } from '../data/girls.ts';
 import { GUYS } from '../data/guys.ts';
+import { claimAttention, type Held, settled } from '../world/attention.ts';
 import type { GameSceneHost, StoryState } from '../world/bridge.ts';
 import { useDayEnd } from '../world/dayEndUi.ts';
 import { emitWorld } from '../world/events.ts';
 import { noteSpoke } from '../world/spoke.ts';
-import { game } from '../world/store.ts';
+import { type Dialog, game } from '../world/store.ts';
 import { roamNow, scenePlayer, sessionNow, startSession } from './flow.ts';
 import { leanWorld } from './world.ts';
 
@@ -21,28 +22,43 @@ const ROOM_OF: Record<string, GirlView['room']> = { cook: 'kitchen', fridge: 'ki
 /** A talk scene is up (playTalk): the director waits for it. */
 let talking = false;
 
-/** Something holds the screen (a scene, a session, a dialog, the fridge, his Sniff prompt, the stairs, the night). */
-function held(): boolean {
+/**
+ * Something holds the screen: a scene, a session (while it loads too: free roam is not active then), a dialog, the fridge,
+ * his Sniff prompt, the stairs, the night; or is about to: a girl about to fart, Sophie on her way to him.
+ */
+export function heldNow(): Held {
   const g = game.get();
+  const r = roamNow();
+  if (!r || g.phase === 'title' || g.phase === 'creator' || g.phase === 'boot' || g.phase === 'loading') return 'away';
   // W1: the stairs' fade too (a scene started behind it would be put on the other floor when he arrives).
-  return g.phase !== 'roam' || g.paused || !!g.dialog || g.fridgeOpen || g.prompt?.kind === 'sniff' || !!scenePlayer() || !!sessionNow()
-    || !!roamNow()?.stairs.busy || useDayEnd.getState().sleeping;
+  if (g.phase !== 'roam' || !r.active || !!scenePlayer() || !!sessionNow() || useDayEnd.getState().sleeping) return 'big';
+  if (g.paused || g.dialog || g.fridgeOpen || r.stairs.busy || r.sophie.called) return 'small';
+  return g.prompt?.kind === 'sniff' || r.farting ? 'passing' : null;
 }
+
+const held = (): boolean => heldNow() !== null;
 
 const gone = (): boolean => !roamNow() || game.get().phase === 'title' || game.get().phase === 'creator';
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /**
  * E3A: waits until free roam is free (a friend takes a minute to walk in and he may have started something else
- * meanwhile: a story's lines never come over a session); false when the game was left.
+ * meanwhile: a story's lines never come over a session), and with `calm` until he is settled (no errand, a moment to
+ * himself); false when the game was left, another one began, or `seconds` passed first.
  */
-async function whenFree(): Promise<boolean> {
-  while (held()) {
-    if (gone()) return false;
+async function whenFree(calm = false, seconds = Infinity): Promise<boolean> {
+  const r = roamNow();
+  const until = performance.now() + seconds * 1000;
+  while (held() || (calm && !settled())) {
+    if (gone() || roamNow() !== r || performance.now() > until) return false;
     await pause(150);
   }
-  return !gone();
+  return !gone() && roamNow() === r;
 }
+
+/** A talk scene this soon after another (ms) goes on from it: the sister's line after a yes, a request's own question. */
+const GOES_ON = 1500;
+let lastTalkEnd = -Infinity;
 
 /** How long a girl has to get somewhere her fart can be staged (ms). */
 const FART_WAIT = 45_000;
@@ -52,12 +68,22 @@ const FART_WAIT = 45_000;
  * no staging, she gets to one first (the kitchen sink: "a midnight snack") and farts there.
  */
 async function fartWhenStaged(girl: FartGirlId): Promise<void> {
+  // Nothing else starts by itself until she has (or it is too late).
+  const done = claimAttention();
+  try {
+    await stagedFart(girl);
+  } finally {
+    done();
+  }
+}
+
+async function stagedFart(girl: FartGirlId): Promise<void> {
   const until = performance.now() + FART_WAIT;
   let sent = false;
   while (performance.now() < until && !gone()) {
     const r = roamNow()!;
     const world = leanWorld();
-    if (!held() && r.level === 0) {
+    if (settled(2) && r.level === 0) {
       if (girl === 'sophie') {
         if (r.sophie.mode === 'doing') {
           r.fartNow('strong');
@@ -119,6 +145,9 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
     busy(): boolean {
       return talking || held();
     },
+    settled(seconds?: number): Promise<boolean> {
+      return whenFree(true, seconds);
+    },
     roamFart(girl: FartGirlId = 'sophie'): void {
       if (!roamNow() || game.get().phase !== 'roam') return;
       void fartWhenStaged(girl);
@@ -130,7 +159,7 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
     },
     playTalk(scene: TalkScene): Promise<string | null> {
       talking = true;
-      return whenFree().then((free) => new Promise<string | null>((resolve) => {
+      return whenFree(performance.now() - lastTalkEnd > GOES_ON).then((free) => new Promise<string | null>((resolve) => {
         if (!free) {
           resolve(null);
           return;
@@ -145,21 +174,28 @@ export function createLeanHost(story: StoryState = { chapter: () => 1, flags: ()
           const name = line.who === 'him' ? (game.get().save?.him.name ?? 'You') : line.who in GIRLS ? GIRLS[line.who as keyof typeof GIRLS].name : GUYS[line.who as keyof typeof GUYS]?.name ?? '';
           const last = lines.length === 0;
           noteSpoke(line.who);
-          game.set({
-            dialog: {
-              speaker: name, text: line.text,
-              choices: last && scene.choices?.length ? scene.choices : [{ id: 'next', label: 'Next' }],
-              onPick: (id) => {
-                game.set({ dialog: null });
-                if (last) resolve(scene.choices?.length ? id : null);
-                else next();
-              },
+          let picked = false;
+          const dialog: Dialog = {
+            speaker: name, text: line.text,
+            choices: last && scene.choices?.length ? scene.choices : [{ id: 'next', label: 'Next' }],
+            onPick: (id) => {
+              picked = true;
+              game.set({ dialog: null });
+              if (last) resolve(scene.choices?.length ? id : null);
+              else next();
             },
-          });
+          };
+          // Something else took the dialog box: it comes back when that is over (its answer is waited for).
+          const keep = window.setInterval(() => {
+            if (picked || gone()) window.clearInterval(keep);
+            else if (!held()) game.set({ dialog });
+          }, 400);
+          game.set({ dialog });
         };
         next();
       })).finally(() => {
         talking = false;
+        lastTalkEnd = performance.now();
       });
     },
     async visit(girl: GirlId, arrive: boolean): Promise<void> {
