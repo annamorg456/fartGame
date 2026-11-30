@@ -15,7 +15,7 @@ import {
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BUMP_LIFE, bumpEnvelope } from '../../../blanket/fartBump.ts';
 import { loadGlb, loadPack } from '../assets.ts';
-import { Clouds, type FillBox } from '../clouds.ts';
+import { CLOUD_FRAME, Clouds, type FillBox } from '../clouds.ts';
 import { charMaterial } from '../materials.ts';
 import type { LeanWorld } from '../world.ts';
 
@@ -279,6 +279,8 @@ export class Duvet {
         this.gas.fill(new Vector3(x, y, z), box, kind, big ? 1.7 : 1.4, k * (kind === 'brown' ? 0.35 : 0.7));
         this.fills.push(-k * 0.7);
       }
+      // In his own view it comes at his eyes.
+      if (CLOUD_FRAME.pov.value > 0 && this.under) this.gas.atLens(new Vector3(x, y, z), this.world.camera, kind, big ? 1.2 : 0.9, 0.15);
     }
     const hems = this.meta.hems;
     if (!hems.length) return;

@@ -9,6 +9,7 @@
 // a small cloud stays at her hips (most of it goes into the hose). No React.
 import { Box3, Matrix4, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { LeanCharacter } from '../character.ts';
+import { CLOUD_FRAME } from '../clouds.ts';
 import type { ScenePlayer } from '../scenePlayer.ts';
 import type { LeanWorld } from '../world.ts';
 import { HoseTube } from './hoseTube.ts';
@@ -123,6 +124,8 @@ export class GasMaskRig {
       const at = this.port.clone().applyMatrix4(mask.matrixWorld);
       const out = this.portDir.clone().transformDirection(mask.matrixWorld);
       this.world.clouds.burst(at, out, kind, big ? 0.35 : 0.22);
+      // In his own view: what came up the hose is at his eyes.
+      if (CLOUD_FRAME.pov.value > 0) this.world.clouds.atLens(at, this.world.camera, kind, big ? 1 : 0.6);
     }, this.transit * 1000));
   }
 

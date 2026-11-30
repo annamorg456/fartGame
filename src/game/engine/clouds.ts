@@ -187,7 +187,7 @@ void main() {
 	float body = 1.0 - smoothstep( 0.1, 1.0, d + ( 0.5 - n ) * 0.8 * ( 1.0 - 0.6 * max( vHeld, vWisp ) ) * ( 1.0 - d ) * 2.0 );
 	float share = mix( mix( 1.0, ${HELD}, vHeld ), ${WISP}, vWisp );
 	// Thick in its billows, thin between them: what is behind shows through.
-	float a = min( body * vAlpha * opacity * share * mix( smoothstep( 0.22, 0.75, n ) * 1.5, 0.9, 0.5 * max( vHeld, vWisp ) ), 0.8 );
+	float a = min( body * vAlpha * mix( opacity * share, 0.5, vLens ) * mix( smoothstep( 0.22, 0.75, n ) * 1.5, 0.9, 0.5 * max( vHeld, vWisp ) ), 0.8 );
 	// Against what is behind it the flat sprite fades by how far off that is (E3Z: cut by it, it drew hard-edged patches
 	// on hair and clothes): close to the lens over less.
 	if ( soft > 0.5 && flatHaze < 0.5 && vLens < 0.5 ) {
@@ -344,26 +344,32 @@ export class Clouds {
       V.y += r() * open * 0.6 + 0.03;
       this.put(P, V, born, life, tint, PUFF * size * (0.5 + Math.random() * 0.75));
     }
-    if (f.lens && way !== 'free') this.atLens(f, f.lens, tint, size, now, stream);
     this.birth.needsUpdate = true;
     this.vel.needsUpdate = true;
     this.color.needsUpdate = true;
+    if (f.lens && way !== 'free') this.atLens(P.copy(f.at).addScaledVector(f.dir, 0.02), f.lens, kind, size, delay);
   }
 
-  /** In his own view: out of her bottom right at his eyes, spreading over what he sees, for a few seconds. */
-  private atLens(f: FartFrom, camera: PerspectiveCamera, tint: Color, size: number, now: number, stream: number): void {
+  /** In his own view (the lens `camera`): from `at` (her bottom) right at his eyes, spreading over what he sees, for a few seconds. */
+  atLens(at: Vector3, camera: PerspectiveCamera, kind: string, size: number, delay = 0): void {
+    const tint = this.tint(kind, false);
     const [right, up, back] = E;
     camera.matrixWorld.extractBasis(right, up, back);
     const n = Math.round(8 + 7 * size);
+    const stream = 0.36 + 0.32 * size;
+    const now = this.time + delay;
+    P.copy(at);
     for (let i = 0; i < n; i++) {
       const share = (i + 0.5) / n;
-      P.copy(f.at).addScaledVector(f.dir, 0.02);
       TO.setFromMatrixPosition(camera.matrixWorld).addScaledVector(back, -(0.2 + 0.1 * Math.random()))
         .addScaledVector(right, (Math.random() - 0.5) * 0.34).addScaledVector(up, (Math.random() - 0.62) * 0.26);
       V.copy(TO).sub(P).multiplyScalar(1.1 + 0.5 * Math.random());
       // A negative life and a negative size: one at his own lens.
-      this.put(P, V, now + share * stream * 0.8, -(3.2 + Math.random() * 1.8), tint, -(0.07 + 0.07 * Math.random()) * (0.7 + 0.4 * size));
+      this.put(P, V, now + share * stream, -(3.2 + Math.random() * 1.8), tint, -(0.07 + 0.07 * Math.random()) * (0.7 + 0.4 * size));
     }
+    this.birth.needsUpdate = true;
+    this.vel.needsUpdate = true;
+    this.color.needsUpdate = true;
   }
 
   /** A cloud let out at `at` toward `back` (a leak at a hem, a mask's port), of `kind`, `size` 0.2–2. */
