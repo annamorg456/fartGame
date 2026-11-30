@@ -8,7 +8,7 @@ const ROUNDS = 7;
 /** A piece never grows past this many triangles. */
 const MOST = 60_000;
 
-export function refine(src: BufferGeometry, matrix: Matrix4, maxEdge = 0.045): BufferGeometry {
+export function refine(src: BufferGeometry, matrix: Matrix4, maxEdge = 0.055): BufferGeometry {
   const names = Object.keys(src.attributes);
   const sizes = names.map((n) => src.getAttribute(n).itemSize);
   const width = sizes.reduce((a, b) => a + b, 0);
