@@ -31,6 +31,7 @@ import { BREAK_SECONDS, EscalationAsk } from './sessionAsk.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { FoursQuestion } from './foursQuestion.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
+import { hasIntro, SessionIntro } from './sessionIntro.ts';
 
 const SETUP = 2.6;
 /** A beat plays this long after the press before the next bar (its reaction runs on under the bar). */
@@ -90,6 +91,9 @@ export class LeanSessionRun {
   private beatAt = -10;
   /** The beat that held the best fart so far (the card's replay plays it again). */
   private bestBeat: { part: ScenePart; kind: string; answer: Answer } | null = null;
+  /** The cut scene of a position it goes on to (all fours), and whether his eyes were on air before it. */
+  private intro: SessionIntro | null = null;
+  private povBefore = false;
   /** W5: the position playing now (the request's; all fours after her question in the floor session). */
   private position: PositionId;
   /** W5: her "Want me on all fours?" in the floor session, or null. */
@@ -165,6 +169,15 @@ export class LeanSessionRun {
     const save = game.get().save;
     if (!save || game.get().paused) {
       input.endFrame();
+      return;
+    }
+    if (this.intro) {
+      if (!this.intro.frame(dt)) return;
+      this.intro = null;
+      this.player.pov = this.povBefore;
+      game.set({ phase: 'session' });
+      this.player.play(this.setupPart);
+      this.toAim();
       return;
     }
     this.phaseT += dt;
@@ -276,8 +289,18 @@ export class LeanSessionRun {
     this.phaseT = 0;
     this.publish(true);
     void q.run((set) => this.switchTo(set, 'all_fours')).then(() => {
-      if (this.phase === 'ask') this.toAim();
+      if (this.phase === 'ask' && !this.intro) this.toAim();
     });
+  }
+
+  /** The new position's cut scene (its set's `intro` part), then its bar; his eyes as they were. */
+  private playIntro(set: ClipSet): void {
+    const save = game.get().save;
+    if (!save || !hasIntro(set)) return;
+    this.povBefore = this.player.pov;
+    this.intro = new SessionIntro(this.player, set, this.girl.id, povAllowed(save.dress, 'session'));
+    game.set({ phase: 'cutscene', prompt: null });
+    this.intro.start();
   }
 
   /** E3A: the hooks' next question, if one is due (the bar waits); his answer's change applied. */
@@ -301,7 +324,7 @@ export class LeanSessionRun {
       }
       if (change?.kind === 'turns') this.turnEvery = 1;
       else if (change) await this.onChange?.(change);
-      if (this.phase === 'ask') this.toAim();
+      if (this.phase === 'ask' && !this.intro) this.toAim();
     });
     return true;
   }
@@ -320,6 +343,9 @@ export class LeanSessionRun {
     this.positions.add(position);
     this.setupPart = this.part('setup');
     this.player.play(this.setupPart);
+    // All fours is a move of both of them: its cut scene first (scene/foursIntroScene.ts).
+    if (position === 'all_fours') this.playIntro(set);
+    this.publish(true);
   }
 
   /** Under the dip to black: the Bare coverage's cameras from here (the part on air carries on; POV stays as it was). */

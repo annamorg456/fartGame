@@ -17,6 +17,19 @@ export const POSITION_LINES: LinePools = {
     competitive: ['Your funeral.', 'Brave. Let\'s go.', 'Now it gets serious.'],
     shy: ['Okay... hold still.', 'Okay. Here.', 'Okay... like this?'],
   },
+  // The cut scene into all fours: him half sitting against the couch (the rug) or the wall (the kitchen).
+  fours_couch: {
+    teaser: ['Back against the couch. I\'m coming to you.', 'Comfy there? Good. Hold still, I\'ll back up.', 'Head back on the couch. I\'ll do the rest.'],
+    chaotic: ['Couch. Sit. Incoming!', 'Don\'t move. Reversing. Beep, beep.', 'Lean back! This is going right in your face.'],
+    competitive: ['Back against the couch. Nowhere to go now.', 'No room to back off. Let\'s see you take it.', 'Couch behind you, me in front. Good luck.'],
+    shy: ['Um... lean back on the couch? I\'ll turn around.', 'Okay... don\'t look yet. I\'m coming closer.', 'Is it okay like this? I\'ll back up slowly.'],
+  },
+  fours_wall: {
+    teaser: ['Back against the wall. I\'m coming to you.', 'Head on the wall. Good. Now hold still.', 'Nowhere to go, is there? I\'ll back up.'],
+    chaotic: ['Wall. Sit. Incoming!', 'You\'re cornered. Reversing. Beep, beep.', 'Head on the wall! Here it comes.'],
+    competitive: ['Back against the wall. Literally.', 'Wall behind you, me in front. Good luck.', 'No way out. Let\'s see you take it.'],
+    shy: ['Um... lean on the wall? I\'ll turn around.', 'Okay... I\'m coming closer.', 'Is it okay here? I\'ll back up slowly.'],
+  },
   fours_no: {
     teaser: ['Fine. I like it here anyway.', 'Suit yourself.', 'Comfy where I am.'],
     chaotic: ['Boo. Fine.', 'Your loss.', 'Okay, staying put!'],

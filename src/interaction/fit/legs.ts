@@ -23,6 +23,8 @@ export interface LegTarget {
   foot: FootMode;
   /** The toes (ball) stay at or above this seat-space height: the foot turns up about the ankle when they would not. */
   toeMinY?: number;
+  /** Which way the toes point on the floor (seat space): a foot that points the other way is turned at the ankle first. */
+  toeDir?: Vec3;
 }
 
 /** Posed leg in seat space plus its measured lengths. */
@@ -254,7 +256,9 @@ export function kneelTarget(ctx: LegContext, baseHalfWidth: number, groundY: num
     // The foot flat on the surface right under the hip, the knee bent forward (not splayed out): a natural bent-over
     // stance when the hips are high, a squat with the heels down when they are low.
     const ankle: Vec3 = [x * 0.97, groundY + ctx.dims.ankleHeight, hip[2] - 0.04];
-    return { ankle, pole: [x * 1.1, hip[1] - 0.1, hip[2] + thigh], foot: 'flat' };
+    // The toes the way the knee bends, a little out (the kneeling clips rest the insteps on the floor, toes back: kept,
+    // the flat foot pointed behind her, sole up: the user's all fours, 2026-11-30).
+    return { ankle, pole: [x * 1.1, hip[1] - 0.1, hip[2] + thigh], foot: 'flat', toeDir: [sign * 0.22, 0, 1] };
   }
   const kneeZ = hip[2] + ahead;
   // W5: the ankle 1.15 shin radii up (0.9 put the tips of toes pointing back along the floor 2.2 cm under it).
@@ -266,7 +270,7 @@ export function kneelTarget(ctx: LegContext, baseHalfWidth: number, groundY: num
 export function blendTargets(a: LegTarget, b: LegTarget, w: number): LegTarget {
   const lerp = (p: Vec3, q: Vec3): Vec3 => [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w, p[2] + (q[2] - p[2]) * w];
   const near = w < 0.5 ? a : b;
-  return { ankle: lerp(a.ankle, b.ankle), pole: lerp(a.pole, b.pole), foot: near.foot, ...(near.toeMinY === undefined ? {} : { toeMinY: near.toeMinY }) };
+  return { ankle: lerp(a.ankle, b.ankle), pole: lerp(a.pole, b.pole), foot: near.foot, ...(near.toeMinY === undefined ? {} : { toeMinY: near.toeMinY }), ...(near.toeDir ? { toeDir: near.toeDir } : {}) };
 }
 
 // ── On characters ─────────────────────────────────────────────────────────────────────────────────────────────────

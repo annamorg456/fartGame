@@ -29,7 +29,7 @@ const CLOSET_EV = -1.4;
  * body elsewhere: the skinny one's head went 20 cm through the back wall, the built one's feet 14 cm through the foot
  * end; with these every body spans the closet's middle 1.42 m, 11 cm clear of each end).
  */
-export const CLOSET_FIT = { riderY: 0.25, ahead: -0.03, him: { normal: 0, skinny: 0.315, built: -0.245, fit: 0.02 } as Record<HisLook['body'], number> };
+export const CLOSET_FIT = { riderY: 0.25, ahead: -0.002, him: { normal: 0, skinny: 0.315, built: -0.245, fit: 0.02 } as Record<HisLook['body'], number> };
 
 /** Every attachment of a character (its own and its keys'), changed once each. */
 function eachAttachment(t: StageInput['t'], c: CharacterEntity, f: (a: Attachment) => void): void {
@@ -90,8 +90,9 @@ export function closetStage(o: StageInput): Stage {
   }
   pair.recline();
   t.expression(her, 'expr_smirk', 0.4, 2.4, 0.85);
-  // His eyes: just above them and back toward the wall, along her back (as dark as the closet's cameras; the big closet).
-  const pov = povCamera(t, man, her, { eyes: FACE, offset: [0, 0.03, -0.03], bone: 'spine_02', mm: 14 });
+  // His view: the film's (over his head, down her back to her head; as dark as the closet's cameras; the big closet). His
+  // feet are toward +Z here: 16 cm back toward the wall, 19 cm up (stages/floorFours.ts foursEyes).
+  const pov = povCamera(t, man, her, { eyes: FACE, offset: [0, 0.19, -0.16], bone: 'spine_03', frame: [0, 0.1], mm: 18 });
   t.exposure(pov, [[0, CLOSET_EV]]);
   const inIds = new Set([...cams.inside.map((c) => c.id), pov.id]);
   const frontIds = new Set(cams.atFront.map((c) => c.id));

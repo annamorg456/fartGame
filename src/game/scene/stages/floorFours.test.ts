@@ -1,22 +1,21 @@
-// Her on all fours over his face on the floor (W5): the stage routes by place, seats her on his face facing his feet
-// with the all-fours clip and kneeling legs, her hands on his belly; every lens stands inside its room, clear of the
-// furniture, and keeps the camera rule with Bare (on all fours a lens in front of her would see her chest).
+// Her on all fours, him half sitting behind her against the couch or the kitchen wall (the film's hide and seek pose): the
+// stage routes by place, reclines him there and kneels her on his spine's level frame facing his feet, her feet planted
+// (crouching) and her hands keyed on his knees; every lens stands inside its room, clear of the furniture, and keeps the
+// camera rule with Bare.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOOK } from '../../core/save.ts';
 import { bareSafe } from '../../session/bareSafe.ts';
 import { docs } from '../../../document/store.ts';
 import { bareShots, LiveSession } from '../session.ts';
-import { FLOOR_PLACES, placeAt } from './floorPlaces.ts';
-import { FOURS, foursLenses, foursY } from './floorFours.ts';
-import { stageFor } from './index.ts';
 import { closetStage } from './closet.ts';
-import { floorFoursStage } from './floorFours.ts';
+import { floorFoursStage, FOURS, FOURS_AT, FOURS_PLACES, foursAt, foursLenses, foursY } from './floorFours.ts';
+import { stageFor } from './index.ts';
 import { insideRect as inside, inTheWay, PLACE_ROOMS as ROOMS, roomPieces } from './roomPieces.ts';
 
 const session = (place: 'rug' | 'kitchen', dress: 'underwear' | 'bare'): LiveSession =>
   new LiveSession({ him: DEFAULT_LOOK, dress, preset: 'day', seed: 5, position: 'all_fours', girls: ['sophie'], place });
 
-describe('her on all fours on the floor', () => {
+describe('her on all fours, him half sitting behind her', () => {
   it('is the floor stage at the floor places and the closet elsewhere', () => {
     expect(stageFor('all_fours', [], 'rug')).toBe(floorFoursStage);
     expect(stageFor('all_fours', [], 'kitchen')).toBe(floorFoursStage);
@@ -24,38 +23,47 @@ describe('her on all fours on the floor', () => {
     expect(stageFor('all_fours')).toBe(closetStage);
   });
 
-  it('seats her on his face facing his feet, on all fours, her hands on his belly', () => {
+  it('reclines him on the sitting clip and kneels her on his spine, crouching, her hands on his knees', () => {
     const live = session('rug', 'underwear');
-    const her = live.her;
-    expect(her.attachment?.target).toEqual({ type: 'character', id: live.man.id });
-    expect(her.attachment?.autoFrame?.forward[1]).toBeLessThan(0);
+    const { man, her } = live;
+    const base = live.doc.timeline.tracks[man.id]?.layers?.base?.map((b) => b.clipId) ?? [];
+    expect(base).toContain('clip.sit_cross_legged');
+    expect(her.attachment?.target).toEqual({ type: 'character', id: man.id });
+    expect(her.attachment?.pose).toBe('kneel');
+    expect(her.attachment?.autoFrame?.bone).toBe('spine_01');
+    expect(her.attachment?.rotationDeg.pitch).toBe(FOURS.her.pitch);
     expect(her.pose.clipId).toBe('clip.all_fours');
-    expect(her.fit?.mode).toBe('kneeling');
-    expect(her.limbs?.rests.map((r) => [r.hand, r.target?.part])).toEqual([['l', FOURS.rest], ['r', FOURS.rest]]);
-    // The film look's bury pass took her 4 cm deeper than the seat (the settle caps her lift from there).
-    expect(live.stage.riderY).toBeCloseTo(foursY('normal') - 0.04, 4);
+    expect(her.fit?.mode).toBe('crouching');
+    expect(her.limbs?.rests.map((r) => [r.hand, r.target?.part])).toEqual([['l', 'knee_l'], ['r', 'knee_r']]);
+    expect(live.stage.riderY).toBeCloseTo(foursY('normal'), 4);
   }, 30_000);
+
+  it('sits him against the couch front on the rug, against the wall in the kitchen', () => {
+    // The couch's front is at z 2.06, the kitchen's south wall at z -0.82: what is behind him (pair-local) is there.
+    expect(foursAt(FOURS_PLACES.rug, [FOURS_PLACES.rug.behind.x, 0, 0])[2]).toBeCloseTo(2.06, 2);
+    expect(foursAt(FOURS_PLACES.kitchen, [FOURS_PLACES.kitchen.behind.x, 0, 0])[2]).toBeCloseTo(-0.82, 2);
+  });
 
   for (const place of ['rug', 'kitchen'] as const) {
     it(`puts every ${place} lens inside its room, clear of the furniture`, () => {
-      const p = FLOOR_PLACES[place];
+      const p = FOURS_PLACES[place];
       const live = session(place, 'underwear');
       const pieces = roomPieces(live.doc, p.cell);
       const room = ROOMS[place];
-      // What the lenses frame on all fours: her head over his belly, her hips on his face, his face, his knees, her knees.
-      const subjects = ([['her head', [0.62, 0.45, 0]], ['her hips', [0.05, 0.34, 0]], ['his face', [0, 0.22, 0]], ['his knees', [1.15, 0.15, 0]],
-        ['her knee', [0.2, 0.08, 0.2]]] as const).map(([name, at]) => ({ name, at: placeAt(p, [...at]) }));
+      const subjects = ([['his face', FOURS_AT.face], ['her hips', FOURS_AT.hips], ['her face', FOURS_AT.herFace]] as const).map(([name, at]) => ({ name, at: foursAt(p, [...at]) }));
       for (const [role, l] of Object.entries(foursLenses(p))) {
         const [x, y, z] = l.eye;
-        expect(inside(room, x, z, -0.05), `${role} inside the room`).toBe(true);
+        expect(inside(room, x, z, -0.02), `${role} inside the room`).toBe(true);
         expect(y, `${role} under the ceiling`).toBeLessThan(2.55);
-        for (const f of pieces) expect(inside(f.rect, x, z, 0.08) && y < f.top + 0.1, `${role} in ${f.name}`).toBe(false);
-        expect(inTheWay(l, pieces, subjects), role).toEqual([]);
+        // The couch is behind him: the lenses over its seat stand well over it.
+        for (const f of pieces) expect(inside(f.rect, x, z, 0.04) && y < f.top + 0.05, `${role} in ${f.name}`).toBe(false);
+        // (The couch and its pillows are what he leans on, behind his head: seen past him, looked at in the stills.)
+        expect(inTheWay(l, pieces.filter((f) => !['Couch', 'Throw pillows'].includes(f.name)), subjects), role).toEqual([]);
       }
     }, 30_000);
 
     it(`keeps the Bare camera rule on every ${place} lens and plays beats`, () => {
-      const p = FLOOR_PLACES[place];
+      const p = FOURS_PLACES[place];
       const live = session(place, 'bare');
       expect(Object.keys(bareShots(live.stage)).sort()).toEqual(Object.keys(live.stage.shots).sort());
       const her = live.stage.bare![0]!;

@@ -22,7 +22,7 @@ const PRIORITY: Record<HandTargetKind, number> = { shoulder: 0, body: 0, armrest
  */
 export const HAND_REST_PARTS = [
   'mouth', 'nose', 'cheek_l', 'cheek_r', 'chin', 'forehead', 'ear_l', 'ear_r', 'head',
-  'shoulder_l', 'shoulder_r', 'chest', 'belly', 'hand_l', 'hand_r',
+  'shoulder_l', 'shoulder_r', 'chest', 'belly', 'hand_l', 'hand_r', 'knee_l', 'knee_r',
 ] as const;
 export type HandRestPart = (typeof HAND_REST_PARTS)[number];
 

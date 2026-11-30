@@ -11,6 +11,8 @@ export type ScenarioId =
   | 'gas_mask' | 'duel' | 'contest' | 'guess_food' | 'two_girls'
   // E2A: the friends over (free roam with Kiki, Elena and Maya in the house).
   | 'friends_over'
+  // All fours on the floor (the film's hide and seek pose), against the couch or the kitchen wall.
+  | 'fours_couch' | 'fours_wall'
   // E2B: the real sit on the bed; E3A: the hip sniff; the games played on their screens.
   | 'real_sit' | 'hip_sniff' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
 
@@ -32,6 +34,8 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'bed_facesit', group: 'Sessions', title: 'Face-sit on the bed', detail: 'Bedtime: she climbs over you.', ready: true },
   { id: 'dutch_oven', group: 'Sessions', title: 'Dutch oven', detail: 'Under the duvet with her.', ready: true },
   { id: 'real_sit', group: 'Sessions', title: 'Real sit on the bed', detail: 'Across the bed, your head at its edge: she sits on your face like on a seat.', ready: true },
+  { id: 'fours_couch', group: 'Sessions', title: 'All fours, against the couch', detail: 'You half sit against the couch; she backs up into your face on all fours.', ready: true },
+  { id: 'fours_wall', group: 'Sessions', title: 'All fours, against the kitchen wall', detail: 'Your back to the kitchen wall, nowhere to go; she backs up on all fours.', ready: true },
   { id: 'fart_box', group: 'Sessions', title: 'The fart box', detail: 'Your head in the glass box. Weaker, but it builds up.', ready: true },
   { id: 'seat_box', group: 'Sessions', title: 'Seat box', detail: 'In the game room: your head in the seat box under her chair, your wrists cuffed under the bench.', ready: true },
   { id: 'dinner_chair', group: 'Sessions', title: 'Behind her chair at dinner', detail: 'She eats at the table, you are on all fours behind her chair.', ready: true },

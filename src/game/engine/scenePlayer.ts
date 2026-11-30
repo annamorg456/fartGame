@@ -168,8 +168,8 @@ export class ScenePlayer {
     this.w.focus.copy(hips);
     // W1: only the rooms the lens sees through the openings (from its room and from the stage's).
     this.w.house?.cullScene(cam, hips);
-    // His body hides behind his own eyes.
-    this.him.setVisible(!usePov);
+    // His body hides behind his own eyes (not in his view over his head: the all fours' `povBody`, his hair in the frame).
+    this.him.setVisible(!usePov || p.meta.povBody === true);
   }
 
   /** Her fit to the position (E3B), `k` of it (a walk-in's sit-down brings it in with the blend). */

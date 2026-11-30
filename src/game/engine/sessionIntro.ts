@@ -14,6 +14,7 @@ import { type ClipSet, clipOf } from './clips.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
 
 const LINE_FALLBACK = 'Lay down, I\'ve got a few for you.';
+const FALLBACKS: Readonly<Record<string, string>> = { fours_couch: 'Back against the couch. I\'m coming to you.', fours_wall: 'Back against the wall. I\'m coming to you.' };
 
 /** Whether the set has the intro (a set baked before W6 has none: the session starts at once). */
 export const hasIntro = (set: ClipSet): boolean => set.clips.has('intro/him') && set.clips.has('intro/camera') && !!set.meta['intro/him'];
@@ -52,7 +53,7 @@ export class SessionIntro {
       this.lineShown = true;
       const key = typeof meta.line === 'string' ? meta.line : 'lie_down';
       // Her own line first (Sophie: the user's words), else her personality's pool.
-      const text = (key === 'lie_down' ? INTRO_LINE_BY_GIRL[this.girl] : undefined) ?? lineFor(key, this.girl, LINE_FALLBACK);
+      const text = (key === 'lie_down' ? INTRO_LINE_BY_GIRL[this.girl] : undefined) ?? lineFor(key, this.girl, FALLBACKS[key] ?? LINE_FALLBACK);
       say(GIRL_LOOKS[this.girl].name, text, Math.max(1.2, Number(meta.lineEnd ?? 2.4) - lineAt));
     }
     // His eyes from the mark, with every dress level (Bare too).

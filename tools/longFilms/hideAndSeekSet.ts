@@ -76,7 +76,7 @@ const HIS_OFFSET: Vec3 = [0, -0.396, round(2 * RECLINE - 0.49)];
 /** His frame pitched so his heels come up to the closet floor (degrees). */
 const HIS_PITCH = -1.5;
 /** Her kneeling frame on his spine_01 (bone space; measured: up is the world's up, forward his feet, the point on the floor 11.5 cm past his nose). */
-const KNEEL = { position: [0.0207, -0.0168, -0.1044] as Vec3, normal: [-0.0876, 0.77144, 0.63029] as Vec3, forward: [0.07981, -0.62519, 0.77635] as Vec3 };
+export const KNEEL = { position: [0.0207, -0.0168, -0.1044] as Vec3, normal: [-0.0876, 0.77144, 0.63029] as Vec3, forward: [0.07981, -0.62519, 0.77635] as Vec3 };
 /** Her seat raised 28 cm so her hips are at his face (his nose 2 to 3 cm from her), and level. */
 export const RIDER_Y = 0.28;
 export const RIDER_PITCH = 0;

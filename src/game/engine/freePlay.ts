@@ -89,6 +89,12 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       void startSession({ situation: 'duel', position: 'floor_facesit', girls: ['sophie', 'kiki'], guys: ['luca'], mode: 'duel' });
       break;
     // W5: his head in the glass box in the bedroom; hide and seek, she finds him in the bedroom closet.
+    case 'fours_couch':
+      void startSession({ situation: 'want_more', position: 'all_fours', girls: ['sophie'], room: 'living' });
+      break;
+    case 'fours_wall':
+      void startSession({ situation: 'want_more', position: 'all_fours', girls: ['sophie'], room: 'kitchen' });
+      break;
     case 'fart_box':
       void startSession(BOX_REQUEST);
       break;

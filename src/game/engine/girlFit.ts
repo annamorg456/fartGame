@@ -25,7 +25,7 @@ const SKIN: Partial<Record<FartGirlId, Fit>> = {
 const DRESSED: Partial<Record<FartGirlId, Fit>> = {
   maya: {
     floor_facesit: { up: 0.018 }, couch_sit: { up: 0.006 }, real_sit: { up: 0.015 }, bed_facesit: { up: 0.022 },
-    behind_chair: { ahead: 0.012 }, all_fours: { up: 0.008, ahead: 0.014 },
+    behind_chair: { ahead: 0.012 }, all_fours: { up: 0.004, ahead: 0.027 },
   },
 };
 

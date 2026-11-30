@@ -7,7 +7,7 @@ import {
   blendTargets, chooseLegMode, type LegContext, legDims, type LegJoints, type LegTarget, legTarget, type Side,
 } from '../../interaction/fit/legs.ts';
 import type { SeatSpace, Support, Vec3 } from '../../interaction/fit/support.ts';
-import { flattenFoot, ikChain, jointsAt, liftToes, seatCapsules } from './fitRig.ts';
+import { faceFoot, flattenFoot, ikChain, jointsAt, liftToes, seatCapsules } from './fitRig.ts';
 
 /** Everything a part of the fit needs about one character at one frame. */
 export interface FitContext {
@@ -93,6 +93,7 @@ export function phaseOf(id: Id): number {
 /** IK of one leg onto a target (flat foot when asked; the toes turned up above `toeMinY` when given). */
 export function applyLegTarget(ctx: FitContext, side: Side, target: LegTarget, ankleHeight: number, weight = ctx.weight): void {
   ikChain(ctx.runtime, ctx.space, [`thigh_${side}`, `calf_${side}`, `foot_${side}`], target.ankle, target.pole, weight, target.foot);
+  if (target.toeDir) faceFoot(ctx.runtime, ctx.space, side, target.toeDir, weight);
   if (target.foot === 'flat') flattenFoot(ctx.runtime, ctx.space, side, ankleHeight - 0.025 * ctx.s, weight);
   if (target.toeMinY !== undefined) liftToes(ctx.runtime, ctx.space, side, target.toeMinY, weight);
 }

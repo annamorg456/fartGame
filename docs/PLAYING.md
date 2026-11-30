@@ -79,7 +79,8 @@ again). If every girl runs out of gas first he survived: feed them and try again
 Between farts a girl may ask something:
 
 - **Bare?** Once his stink passes 40 ("Keep them on" or "Take them off"; once more around 80; Settings turns it off).
-- **All fours?** On the floor, a few farts in: "Want me on all fours?" She goes on all fours over his face.
+- **All fours?** On the floor, a few farts in: "Want me on all fours?" Yes: a short cut scene, and he half sits with his back against
+  the couch (living room) or his head on the wall (kitchen) while she backs up into his face on all fours. Also in Free play.
 - **A change:** the fart box, the bed, a friend taking turns, a break (with Random events on).
 
 Two or more girls take turns, two farts each; on the living room rug the one waiting watches from the couch.

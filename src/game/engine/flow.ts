@@ -506,7 +506,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}): Pro
         else {
           // The intro cut scene first: the floor's lie-down with her line (W6 §3), the others' own (W4: the bed); his eyes
           // from its mark (Bare too).
-          const intro = pos.id === 'floor_facesit'
+          const intro = pos.id === 'floor_facesit' || pos.id === 'all_fours'
             ? new SessionIntro(player, set, req.girls[0] ?? 'sophie', povAllowed(save.dress, 'session'))
             : new PositionIntro(player, set, povAllowed(save.dress, 'session'), lead);
           game.set({ phase: 'cutscene', prompt: null, dialog: null });

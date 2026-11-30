@@ -1,5 +1,5 @@
-// Her on all fours over his face on the floor (W5): where the floor face-sit happens (the living room rug, the kitchen
-// floor: scene/stages/floorFours.ts, baked as session-fours-<body> and session-fours-kitchen-<body>). The floor
+// Her on all fours, him half sitting behind her against the couch (the living room) or the wall (the kitchen): the film's
+// hide and seek pose (scene/stages/floorFours.ts, baked as session-fours-<body> and session-fours-kitchen-<body>). The floor
 // session switches to it on her "Want me on all fours?" (engine/foursQuestion.ts); a request for all fours in those
 // rooms starts with it. Pure.
 import { floorPlaceOfRoom } from '../../scene/stages/floorPlaces.ts';

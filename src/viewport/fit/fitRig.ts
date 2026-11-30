@@ -210,6 +210,24 @@ export function flattenFoot(runtime: CharacterRuntime, space: SeatSpace, side: '
   swingToward(foot, dirToWorld(space, d), dirToWorld(space, want), w);
 }
 
+/**
+ * Turns a foot that points away from `heading` (seat space, along the floor) toward it, at the ankle: through straight
+ * down (the hinge's way, so the sole ends under it), then to the heading. One that points within 90 deg of it is left.
+ */
+export function faceFoot(runtime: CharacterRuntime, space: SeatSpace, side: 'l' | 'r', heading: Vec3, w: number): void {
+  const foot = runtime.boneWorld(`foot_${side}`);
+  const along = (): Vec3 | null => {
+    const a = jointAt(runtime, space, `foot_${side}`);
+    const b = jointAt(runtime, space, `ball_${side}`);
+    return a && b ? [b[0] - a[0], b[1] - a[1], b[2] - a[2]] : null;
+  };
+  const d = along();
+  if (!foot || !d || w <= 0 || d[0] * heading[0] + d[2] * heading[2] >= 0) return;
+  swingToward(foot, dirToWorld(space, d), dirToWorld(space, [0, -1, 0]), w);
+  const down = along();
+  if (down) swingToward(foot, dirToWorld(space, down), dirToWorld(space, [heading[0], -0.5, heading[2]]), w);
+}
+
 /** Turns a foot up about the ankle (keeping its heading) until the ball is at least at `minY` (seat space), by `w`. */
 export function liftToes(runtime: CharacterRuntime, space: SeatSpace, side: 'l' | 'r', minY: number, w: number): void {
   const foot = runtime.boneWorld(`foot_${side}`);
