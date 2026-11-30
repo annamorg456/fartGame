@@ -79,7 +79,7 @@ function flatten(g: BufferGeometry, k: number): void {
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) p.setY(i, y + (p.getY(i) - y) * k);
 }
-const SOFT = /:(fabric|throw_pillows_01|sheet|duvet|pillows|dining_chair_02)$/;
+const SOFT = /:(fabric|throw_pillows_01|sheet|duvet|pillows|dining_chair_02|upholstery)$/;
 
 export class LeanHouse {
   readonly group = new Group();
