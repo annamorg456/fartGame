@@ -3,6 +3,8 @@
 // before a faint) and whether she asks about going bare in a session (core/bareAsk.ts). The settings and the story's progress push them here (ui/logic/runtime.ts); the world reads them
 // each frame. Plain module state, no React.
 
+import type { LightingLook } from '../core/daylight.ts';
+
 export interface PlaySettings {
   /** Mouse sensitivity (1 = as built). */
   mouse: number;
@@ -11,13 +13,13 @@ export interface PlaySettings {
   autoBar: boolean;
   /** The smell clinic's training points (0–40): a fart's meter gain is divided by (100 + training) / 100. */
   training: number;
-  /** The house's light (the lean runtime reads it when the house loads). */
-  lighting: 'night' | 'evening' | 'day';
+  /** The house's light: the clock's, or one look held (core/daylight.ts). */
+  lighting: LightingLook;
   /** In a session she asks whether her underwear comes off (the setting "Ask about going bare"; on by default). */
   askBare: boolean;
 }
 
-let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'night', askBare: true };
+let current: PlaySettings = { mouse: 1, invertY: false, autoBar: false, training: 0, lighting: 'cycle', askBare: true };
 
 export const playSettings = (): PlaySettings => current;
 

@@ -14,10 +14,11 @@ import {
 import { acceleratedRaycast, computeBoundsTree, type MeshBVH } from 'three-mesh-bvh';
 import { NavGrid } from '../core/nav.ts';
 import type { RoomId } from '../core/contracts.ts';
+import { type HouseLight, type HousePeriod, held, mainPeriod, periodsOf } from '../core/daylight.ts';
 import { CEILING, type Level, LEVEL_Y, SEEN_THROUGH, STAIRWELL, THROUGH_STAIRWELL, UPPER_Y } from '../data/upstairs.ts';
 import { type HousePack, type LevelPack, loadGlb, loadKtx2, loadPack } from './assets.ts';
 import { type BackdropSide, closeBackdropRing, mirrorWrap } from './backdropRing.ts';
-import { roomMaterial, type RoomUniforms, WHITE } from './materials.ts';
+import { LIGHT, roomMaterial, type RoomUniforms, WHITE } from './materials.ts';
 import { holePortal, openingPortals, type Portal, visibleRooms } from './portals.ts';
 
 Mesh.prototype.raycast = acceleratedRaycast;
@@ -35,13 +36,20 @@ export interface RoomState {
   meshes: Mesh[];
 }
 
-/** The light the house is drawn with (settings `lighting`). */
-export type HousePeriod = 'night' | 'evening' | 'day';
+/** One period's light on a room: its lightmap (once loaded), level, mean and probe. */
+interface RoomLight {
+  map: Texture;
+  scale: number;
+  mean: number;
+  sh: Vector3[] | null;
+}
 
 /** The outside views' colour per period (× their day photo), and the plain sky's. */
 const OUTSIDE: Readonly<Record<HousePeriod, { view: number; sky: number }>> = {
   night: { view: 0x161d2e, sky: 0x0b1120 }, evening: { view: 0xffb877, sky: 0xe8a66a }, day: { view: 0xffffff, sky: 0x9cc3e6 },
 };
+/** A sunrise's warmth over the outside. */
+const DAWN = new Color(1, 0.78, 0.58);
 /** The baked period (pack.json house.day.periods) of each. */
 const BAKED: Readonly<Record<HousePeriod, string | null>> = { night: 'night', evening: 'golden', day: null };
 
@@ -49,6 +57,7 @@ const ray = new Raycaster();
 ray.firstHitOnly = true;
 const probe = new Sphere();
 const local = new Vector3();
+const outsideB = new Color();
 
 /** The storey a height is on (a point a little under the upper floor still counts as below it). */
 export const levelAtY = (y: number): Level => (y > UPPER_Y - 0.3 ? 1 : 0);
@@ -70,10 +79,14 @@ export class LeanHouse {
   pack: HousePack | null = null;
   /** The storey shown. */
   level: Level = 0;
-  /** The light it is drawn with (the day's when the period has no bake). */
-  period: HousePeriod = 'day';
-  /** The period's light per room (lightmap, scale, mean, probe), or null by day; each storey takes it as it loads. */
-  private lit: NonNullable<HousePack['periods']>[string]['rooms'] | null = null;
+  /** The light it is drawn with (core/daylight.ts: two baked periods and how far between them). */
+  light: HouseLight = held('day');
+  /** Each period's light per room, loaded (a storey's rooms as it loads, another period's when it is asked for). */
+  private readonly lights = new Map<HousePeriod, Map<string, RoomLight>>();
+  private readonly periodLoads = new Map<string, Promise<void>>();
+  /** The light asked for while its bakes load. */
+  private wanted: HouseLight | null = null;
+  private uploadTexture: ((t: Texture) => void) | undefined;
   private readonly navs = new Map<Level, NavGrid>();
   private readonly backdrops = new Map<Level, Object3D>();
   private shownMeshes: Mesh[] = [];
@@ -93,19 +106,17 @@ export class LeanHouse {
 
   /**
    * The house with its ground floor loaded (the walking grids and the openings of every storey: they are in the pack),
-   * with the light of `period`: the day bake's rooms, at night and in the evening with that period's lightmaps and probes
-   * (settings `lighting`, the night by default; the day's light where a room has no bake of it).
+   * with `light`: the day bake's rooms, at night and in the evening with that period's lightmaps and probes (the day's
+   * light where a room has no bake of it).
    */
-  static async load(period: HousePeriod = 'day'): Promise<LeanHouse> {
+  static async load(light: HouseLight = held('day')): Promise<LeanHouse> {
     const h = new LeanHouse();
     h.group.name = 'house';
     const pack = await loadPack();
     const house = pack.house?.day;
     if (!house) throw new Error('The baked house is missing: npm run pipeline -- game-pack house');
     h.pack = house;
-    const baked = BAKED[period];
-    h.lit = baked ? house.periods?.[baked]?.rooms ?? null : null;
-    h.period = h.lit ? period : 'day';
+    h.light = light;
     const levelOf = (room: { level?: number }): Level => (room.level === 1 ? 1 : 0);
     const portalRooms = Object.entries(house.rooms).map(([id, r]) => ({ id, rect: r.rect, y: LEVEL_Y[levelOf(r)], level: levelOf(r) }));
     for (const lv of levelsOf(house)) {
@@ -134,6 +145,7 @@ export class LeanHouse {
       }
     }
     h.setLevel(0);
+    h.applyLight();
     return h;
   }
 
@@ -167,13 +179,14 @@ export class LeanHouse {
 
   private async loadLevel(level: Level, upload?: (t: Texture) => void): Promise<void> {
     const house = this.pack!;
+    this.uploadTexture = upload ?? this.uploadTexture;
     const own = Object.entries(house.rooms).filter(([, r]) => (r.level === 1 ? 1 : 0) === level);
-    await Promise.all(own.map(async ([id, dayRoom]) => {
-      const room = { ...dayRoom, ...this.lit?.[id] };
-      const [gltf, lm] = await Promise.all([loadGlb(room.glb), room.lightmap ? loadKtx2(room.lightmap) : Promise.resolve(null)]);
+    const now = periodsOf(this.light);
+    await Promise.all(own.map(async ([id, room]) => {
+      const [gltf, ...lit] = await Promise.all([loadGlb(room.glb), ...now.map((p) => this.loadRoomLight(p, id))]);
       const object = gltf.scene;
       object.name = `room-${id}`;
-      const lightMap = lm ?? WHITE;
+      const lightMap = lit[0]?.map ?? WHITE;
       const meshes: Mesh[] = [];
       object.traverse((o) => {
         const mesh = o as Mesh;
@@ -184,20 +197,22 @@ export class LeanHouse {
         // hideBaked and liftBaked (W3).
         mesh.userData.material = src.name;
         mesh.userData.room = id;
-        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, room.lightScale ?? 1, alpha);
+        mesh.material = roomMaterial(src.map ?? null, src.color ?? new Color(1, 1, 1), lightMap, lit[0]?.scale ?? 1, alpha);
         if (upload && src.map) upload(src.map);
         mesh.matrixAutoUpdate = false;
         this.collide.push(mesh);
         meshes.push(mesh);
       });
-      if (upload && lm) upload(lm);
       object.updateMatrixWorld(true);
       // Hidden until its storey is shown (the culling and setLevel decide from then on).
       object.visible = level === this.level;
       this.group.add(object);
-      const sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
-      this.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: room.lightScale ?? 1, lightMean: room.lightMean ?? 0.2, meshes });
+      const sh = room.probe ? Array.from({ length: 9 }, () => new Vector3()) : null;
+      this.rooms.set(id, { id: id as RoomId, object, rect: room.rect, level, sh, lightScale: lit[0]?.scale ?? 1, lightMean: lit[0]?.mean ?? 0.2, meshes });
     }));
+    // The light may have moved on while it loaded.
+    for (const p of periodsOf(this.light)) if (!this.hasPeriod(p)) await this.ensurePeriod(p);
+    this.applyLight();
     const lv = levelsOf(house).find((l) => l.level === level);
     if (lv?.backdrops) {
       const b = await this.loadBackdrops(lv.backdrops, lv.backdropMaps);
@@ -226,10 +241,7 @@ export class LeanHouse {
       if (!mesh.isMesh) return;
       const side = /backdrop_(north|south|east|west)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1] as BackdropSide | undefined;
       const map = side ? textures[side] : undefined;
-      // The garden and sky outside the windows were photographed by day: at night they are dimmed to a dark blue, in the
-      // evening they take the low sun's colour.
-      const tint = OUTSIDE[this.period][map ? 'view' : 'sky'];
-      mesh.material = new MeshBasicMaterial({ map: map ?? null, color: tint, fog: false });
+      mesh.material = new MeshBasicMaterial({ map: map ?? null, color: this.outside(map ? 'view' : 'sky', new Color()), fog: false });
       if (side) planes[side] = mesh;
     });
     closeBackdropRing(planes);
@@ -237,45 +249,118 @@ export class LeanHouse {
     return gltf.scene;
   }
 
-  /**
-   * Another light on the rooms loaded (Settings, Lighting, at New game or Continue): their lightmaps, probes and the
-   * window views' colour; the storeys loaded later take it too.
-   */
-  async setPeriod(period: HousePeriod): Promise<void> {
-    const house = this.pack;
+  /** One room's light in a period (its lightmap loaded once, on the GPU when an upload is given). */
+  private async loadRoomLight(period: HousePeriod, id: string): Promise<RoomLight | null> {
+    const had = this.lights.get(period)?.get(id);
+    if (had) return had;
+    const house = this.pack!;
+    const day = house.rooms[id];
+    if (!day) return null;
     const baked = BAKED[period];
-    const lit = baked ? house?.periods?.[baked]?.rooms ?? null : null;
-    const now = lit ? period : 'day';
-    if (!house || now === this.period) return;
-    this.lit = lit;
-    this.period = now;
-    await Promise.all([...this.rooms.values()].map(async (r) => {
-      const dayRoom = house.rooms[r.id];
-      if (!dayRoom) return;
-      const room = { ...dayRoom, ...lit?.[r.id] };
-      const lm = room.lightmap ? await loadKtx2(room.lightmap) : WHITE;
+    const room = { ...day, ...(baked ? house.periods?.[baked]?.rooms[id] : undefined) };
+    const map = room.lightmap ? await loadKtx2(room.lightmap) : WHITE;
+    const raced = this.lights.get(period)?.get(id);
+    if (raced) return raced;
+    if (map !== WHITE) this.uploadTexture?.(map);
+    const sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
+    const light: RoomLight = { map, scale: room.lightScale ?? 1, mean: room.lightMean ?? 0.2, sh };
+    let rooms = this.lights.get(period);
+    if (!rooms) this.lights.set(period, (rooms = new Map()));
+    rooms.set(id, light);
+    return light;
+  }
+
+  /** A period's lightmaps on every room loaded (once a storey; in the background before the light gets there). */
+  ensurePeriod(period: HousePeriod): Promise<void> {
+    const ids = [...this.rooms.keys()];
+    const key = `${period}:${ids.length}`;
+    let p = this.periodLoads.get(key);
+    if (!p) {
+      // One room after the other: no burst of uploads in a frame of play.
+      p = (async () => {
+        for (const id of ids) await this.loadRoomLight(period, id);
+      })();
+      // A failed download is asked for again later.
+      p.catch(() => this.periodLoads.delete(key));
+      this.periodLoads.set(key, p);
+    }
+    return p;
+  }
+
+  private hasPeriod(period: HousePeriod): boolean {
+    const l = this.lights.get(period);
+    return !!l && [...this.rooms.keys()].every((id) => l.has(id));
+  }
+
+  /**
+   * The light of the moment (every frame in free roam: the clock's, core/daylight.ts). A bake it needs that is not
+   * loaded yet loads first; the light before it stays until then. Resolves once it shows.
+   */
+  async setLight(light: HouseLight): Promise<void> {
+    const l = this.light;
+    if (l.from === light.from && l.to === light.to && Math.abs(l.mix - light.mix) < 1e-3) {
+      this.wanted = null;
+      return;
+    }
+    this.wanted = light;
+    const missing = periodsOf(light).filter((p) => !this.hasPeriod(p));
+    if (missing.length) await Promise.all(missing.map((p) => this.ensurePeriod(p)));
+    if (this.wanted !== light) return;
+    this.wanted = null;
+    this.light = light;
+    this.applyLight();
+  }
+
+  /** The light it mostly is. */
+  get period(): HousePeriod {
+    return mainPeriod(this.light);
+  }
+
+  /** The light on every room loaded: lightmaps, levels, probes, the pieces the game moves, the outside of the windows. */
+  private applyLight(): void {
+    const { from, to } = this.light;
+    const mix = from === to ? 0 : this.light.mix;
+    LIGHT.mix.value = mix;
+    const A = this.lights.get(from);
+    const B = this.lights.get(to);
+    for (const r of this.rooms.values()) {
+      const a = A?.get(r.id) ?? B?.get(r.id);
+      const b = B?.get(r.id) ?? a;
+      if (!a || !b) continue;
       for (const m of r.meshes) {
         const u = (m.material as unknown as { uniforms: RoomUniforms }).uniforms;
-        u.lightMap.value = lm;
-        u.lightScale.value = room.lightScale ?? 1;
+        u.lightMap.value = a.map;
+        u.lightScale.value = a.scale;
+        u.lightMapB.value = b.map;
+        u.lightScaleB.value = b.scale;
       }
-      r.lightScale = room.lightScale ?? 1;
-      r.lightMean = room.lightMean ?? 0.2;
-      r.sh = room.probe ? Array.from({ length: 9 }, (_, k) => new Vector3(room.probe!.sh[k * 3]!, room.probe!.sh[k * 3 + 1]!, room.probe!.sh[k * 3 + 2]!)) : null;
-    }));
+      r.lightScale = a.scale + (b.scale - a.scale) * mix;
+      r.lightMean = a.mean + (b.mean - a.mean) * mix;
+      if (r.sh && a.sh && b.sh) for (let k = 0; k < 9; k++) r.sh[k]!.lerpVectors(a.sh[k]!, b.sh[k]!, mix);
+    }
     const living = this.rooms.get('living');
     for (const m of this.movable.values()) {
       m.object.traverse((o) => {
         const u = ((o as Mesh).material as unknown as { uniforms?: RoomUniforms } | undefined)?.uniforms;
-        if (u?.lightScale) u.lightScale.value = (living?.lightMean ?? 0.2) * 1.4;
+        if (u?.lightScale) u.lightScale.value = u.lightScaleB.value = (living?.lightMean ?? 0.2) * 1.4;
       });
     }
     for (const b of this.backdrops.values()) {
       b.traverse((o) => {
         const mat = (o as Mesh).material as MeshBasicMaterial | undefined;
-        if (mat?.isMeshBasicMaterial) mat.color.set(OUTSIDE[this.period][mat.map ? 'view' : 'sky']);
+        if (mat?.isMeshBasicMaterial) this.outside(mat.map ? 'view' : 'sky', mat.color);
       });
     }
+  }
+
+  /**
+   * The garden and sky outside the windows were photographed by day: at night they are dimmed to a dark blue, in the
+   * evening they take the low sun's colour, at dawn a little of it.
+   */
+  private outside(what: 'view' | 'sky', out: Color): Color {
+    const l = this.light;
+    out.set(OUTSIDE[l.from][what]).lerp(outsideB.set(OUTSIDE[l.to][what]), l.from === l.to ? 0 : l.mix);
+    return l.dawn > 0 ? out.lerp(outsideB.copy(out).multiply(DAWN), l.dawn) : out;
   }
 
   /** The walking grid of a storey (the ground floor's when it has none). */

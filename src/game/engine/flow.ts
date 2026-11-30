@@ -15,6 +15,7 @@ import type { FartGirlId, GirlId, RoomId, SessionHooks, SessionOutcome, SessionR
 import { povAllowed, type Stage } from '../core/dress.ts';
 import { SNIFF_MOOD, sniffGain, wantsMore } from '../core/farts.ts';
 import { restock, withGirl } from '../core/gas.ts';
+import { lightAt } from '../core/daylight.ts';
 import type { DressLevel, HisLook, SaveState } from '../core/types.ts';
 import type { CreatorResult } from '../ui/Creator.tsx';
 import { playSettings } from '../world/playSettings.ts';
@@ -172,8 +173,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
   game.set({ phase: 'loading', save, prompt: null, dialog: null, carrying: null, fridgeOpen: false });
   try {
     await w.loadHouse();
-    // The light picked in the settings (the house loads behind the title, before a change there).
-    await w.house!.setPeriod(playSettings().lighting);
+    // The light of the save's hour (the house loads behind the title, for another hour maybe).
+    await w.house!.setLight(lightAt(save.time, playSettings().lighting));
     const [him, himSet] = await Promise.all([ensureHim(save.him, save.dress, 'roam'), clipSet(himSets(save.him).roam)]);
     // Sophie in the roam dress (E1: Dressed is baked; another level falls back to it).
     const pack = await loadPack();
@@ -214,6 +215,8 @@ export async function enterRoam(start: SaveState): Promise<void> {
     void writeSlot(save);
     // His voices in the cut scenes and sessions, fetched and decoded in the background once play starts (not on the
     // first download, and not decoded in the middle of a scene).
+    // The other baked lights in the background, so that the light changes without a wait (the day and night cycle).
+    window.setTimeout(() => void w.loadLights(), 4000);
     window.setTimeout(() => void preloadSounds(['lib.mmm_m', 'lib.cough_m', 'lib.gag_m', 'lib.disgust_m', 'lib.gasp_m'], 1).catch(() => undefined), 1500);
   } catch (error) {
     fail(error);
