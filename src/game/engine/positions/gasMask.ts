@@ -9,6 +9,7 @@
 // a small cloud stays at her hips (most of it goes into the hose). No React.
 import { Box3, Matrix4, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { LeanCharacter } from '../character.ts';
+import type { ScenePlayer } from '../scenePlayer.ts';
 import type { LeanWorld } from '../world.ts';
 import { HoseTube } from './hoseTube.ts';
 import { StageProps } from './props.ts';
@@ -66,7 +67,7 @@ export class GasMaskRig {
   private readonly hips: Vector3;
   private readonly timers: number[] = [];
 
-  constructor(private readonly world: LeanWorld, private readonly props: StageProps, private readonly him: LeanCharacter, private readonly her: LeanCharacter, readonly meta: MaskMeta) {
+  constructor(private readonly world: LeanWorld, private readonly props: StageProps, private readonly him: LeanCharacter, private readonly player: ScenePlayer, readonly meta: MaskMeta) {
     this.face = faceFrame(him, meta.clearance, meta.scale);
     this.port = new Vector3(...(meta.port as [number, number, number]));
     this.portDir = new Vector3(...(meta.portDir as [number, number, number])).normalize();
@@ -91,10 +92,12 @@ export class GasMaskRig {
     m4.decompose(mask.position, mask.quaternion, mask.scale);
     mask.updateMatrixWorld(true);
     // The end: her pelvis plus the offset, turned like her.
-    const pelvis = this.her.boneOf('pelvis');
-    this.her.root.getWorldQuaternion(q);
+    // (The girl on now: taking turns, the end goes on the next one's hips.)
+    const her = this.player.herNow;
+    const pelvis = her.boneOf('pelvis');
+    her.root.getWorldQuaternion(q);
     if (pelvis) pelvis.bone.getWorldPosition(p);
-    else this.her.hipsPosition(p);
+    else her.hipsPosition(p);
     end.position.copy(p).add(s.copy(this.hips).applyQuaternion(q));
     end.quaternion.copy(q);
     end.updateMatrixWorld(true);
@@ -108,8 +111,8 @@ export class GasMaskRig {
   /** Her fart: a small cloud at her hips, a bulge up the hose, a puff at the mask's port as it arrives. */
   fart(kind: string, size: number): void {
     const big = kind === 'deadly' || kind === 'long';
-    this.her.hipsPosition(p);
-    const back = new Vector3(0, 0, -1).applyQuaternion(this.her.root.getWorldQuaternion(q));
+    this.player.herNow.hipsPosition(p);
+    const back = new Vector3(0, 0, -1).applyQuaternion(this.player.herNow.root.getWorldQuaternion(q));
     back.y = 0;
     back.normalize();
     this.world.clouds.burst(p.clone(), back, kind, size * 0.35);
@@ -138,12 +141,12 @@ export const gasMask: LeanPosition = {
   after: { at: { x: 0.9, z: 4.0, yaw: -90 }, activity: 'phone' },
   async enter({ world, set, player }): Promise<PositionStage | null> {
     const meta = set.meta['setup/him']?.mask as MaskMeta | undefined;
-    if (!meta || !world.him || !world.sophie) {
+    if (!meta || !world.him) {
       console.warn(`${set.name}: no gas mask baked (npm run pipeline -- game-pack anims --only session:gas_mask)`);
       return null;
     }
     const props = await StageProps.load(world, meta.glb);
-    const rig = new GasMaskRig(world, props, world.him, world.sophie, meta);
+    const rig = new GasMaskRig(world, props, world.him, player, meta);
     player.fartCloud = (kind, size) => rig.fart(kind, size);
     rig.frame(0);
     return {

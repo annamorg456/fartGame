@@ -25,6 +25,9 @@ import { leanHost } from './host.ts';
 /** The games the lean runtime plays (free play's ids; each also a request id but the contest's). */
 export type LeanGame = 'contest' | 'guess_food' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
 
+/** Contest training: up to this many girls. */
+const CONTEST_GIRLS = 3;
+
 /** The request each game counts as for the story (core/story: `req:<id>`). */
 const REQUEST_OF: Record<LeanGame, RequestId | 'contest_training'> = {
   contest: 'contest_training', guess_food: 'guess_food', sniff_rounds: 'sniff_challenge', clinic: 'smell_clinic', roulette: 'box_roulette', truth_dare: 'truth_dare',
@@ -90,7 +93,9 @@ export async function playGame(which: LeanGame, girl: FartGirlId = 'sophie'): Pr
   let girls: FartGirlId[] = [girl];
   switch (which) {
     case 'contest': {
-      // Her acts live on her face-sit (a rated round: single acts, no runs), then he rates each.
+      // The girls' acts live on the floor face-sit (a rated round: single acts, no runs; E3A: each girl her own, taking
+      // turns), then he rates each. Free play: three of them, at home or not.
+      girls = game.get().freePlay ? groupFor(girl, homeGirls(), CONTEST_GIRLS) : groupFor(girl, homeGirls(), Math.min(CONTEST_GIRLS, Math.max(1, homeGirls().length)));
       const farts: RequestFart[] = [];
       await startSession({ situation: 'contest', position: 'floor_facesit', girls, mode: 'rate', room: 'living' }, { onFart: (f) => void farts.push({ ...f, kind: asKind(f.kind) }) });
       const acts = farts.length ? farts : drawRound(girls.map(sourceOf), 2, r);

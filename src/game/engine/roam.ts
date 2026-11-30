@@ -3,7 +3,7 @@
 // slide, never through her), the roam camera (world/gameCamera.ts: over his shoulder, pulled in by the house's BVH,
 // inside his room), Sophie's day (sophie.ts), the game clock (one game minute a second: digestion, regen, his meter's
 // drain, the fridge's morning), her farts during an activity (core/farts.ts: the cloud, a deep sound, a smirk, the
-// Sniff prompt for 4.2 s), and E: the fridge, giving her the food, talking. Same prompts and labels as the studio
+// Sniff prompt for SNIFF_WINDOW), and E: the fridge, giving her the food, talking. Same prompts and labels as the studio
 // runtime's world/interact.ts (the smoke check waits for them). W1: the upstairs. He is on a storey (`level`); E at the
 // stairs takes him to the other one (engine/stairs.ts: a fade); the walking grid, the camera's floor and ceiling and
 // the rooms it keeps inside are that storey's. Sophie lives on the ground floor: upstairs she is hidden (unless her
@@ -13,7 +13,7 @@ import { MINUTES_PER_SECOND } from '../core/clock.ts';
 import type { FartGirlId, GirlId } from '../core/contracts.ts';
 import { povAllowed } from '../core/dress.ts';
 import { afterRoamFart, rollFart } from '../core/farts.ts';
-import { advance, restock, withGirl } from '../core/gas.ts';
+import { advance, dayRestock, restock, withGirl } from '../core/gas.ts';
 import { kindFor } from '../core/bar.ts';
 import { rand, type Rand } from '../core/random.ts';
 import type { HitZone } from '../core/stink.ts';
@@ -33,6 +33,7 @@ import { setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
 import { playFart } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
+import { TRAIL_LIFE } from './clouds.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { LeanGirl } from './girl.ts';
 import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
@@ -42,9 +43,10 @@ import type { LeanWorld } from './world.ts';
 
 // The user: "keep that line of stink coming from the back hips for a while, and i can still click stink on it" (GAME_FEEDBACK 4):
 // the Sniff prompt stays this long; she waits standing (held) meanwhile.
-export const SNIFF_WINDOW = 10;
-/** Seconds between the cloud's puffs while a fart sounds. */
-const PUFF_EVERY = 0.5;
+export const SNIFF_WINDOW = 14;
+/** Seconds between the cloud's puffs while a fart sounds, and between the wisps of the trail after it. */
+const PUFF_EVERY = 0.6;
+const WISP_EVERY = 0.09;
 /** The clock's speed while T is held (one game hour in five seconds). */
 const FAST_FORWARD = 12;
 /** The longest "Wait for gas" skip, in game minutes. */
@@ -53,6 +55,7 @@ const FRIDGE = { x: -7.42, z: -4.25 };
 const NEAR_FRIDGE = 1.3;
 const NEAR_HER = 1.7;
 const EAT_SECONDS = 6;
+const RESTOCKED = ['Someone went shopping. The fridge is full again.', 'A delivery. The fridge is full again.', 'The fridge is full again.'];
 /** How much free space the roam camera's lens wants around it (m): less than the 0.15 m it keeps from the walls. */
 const LENS_ROOM = 0.1;
 /**
@@ -70,6 +73,8 @@ export interface LastFart {
   spot?: string | null;
   /** She had got up from her seat for it (the Sniff cut scene's standing couch staging). */
   stood?: boolean;
+  /** Its kind: a deadly one makes him cough in the Sniff (GAME_FEEDBACK 6). */
+  kind?: string;
   at: number;
   activity: string;
   x: number;
@@ -114,7 +119,7 @@ export class LeanRoam {
     this.girls = new RoamGirls(w, {
       time: () => game.get().save?.time ?? 0,
       him: () => ({ x: this.player.x, z: this.player.z }),
-      sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey }),
+      sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey, shown: !!w.sophie?.group.visible }),
     }, save.seed);
     this.sophie.spotTaken = (key) => this.girls.household.taken(key);
     this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);
@@ -141,7 +146,7 @@ export class LeanRoam {
     }
     let skipped = 0;
     while (skipped < WAIT_MAX && save.girls.sophie.gas < STORM_GAS) {
-      save = advance(save, 10);
+      save = dayRestock(advance(save, 10), save.time).save;
       skipped += 10;
     }
     game.set({ save });
@@ -153,16 +158,20 @@ export class LeanRoam {
       : `${WAIT_MAX / 60} hours later and still no gas: she needs food. The fridge (E).`, 4.5);
   }
 
-  /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound). */
+  /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound), then the stink trail. */
   private keepPuffing(seconds: number, kind: string, src: FartSource): void {
     // Through the sound, then a thinner trail from her hips while his Sniff prompt lasts (GAME_FEEDBACK 4).
-    const puffs = Math.floor(Math.max(0, Math.max(seconds, SNIFF_WINDOW - 1) - 0.4) / PUFF_EVERY);
+    const here = (): boolean => src.c.group.visible && this.active && game.get().phase === 'roam';
+    const puffs = Math.floor(Math.max(0, seconds - 0.4) / PUFF_EVERY);
     for (let i = 1; i <= puffs; i++) {
-      const t = 0.35 + i * PUFF_EVERY;
       window.setTimeout(() => {
-        if (!src.c.group.visible || !this.active || game.get().phase !== 'roam') return;
-        if (t > seconds && game.get().prompt?.kind !== 'sniff') return;
-        this.w.clouds.burst(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind, t > seconds ? 0.3 : 0.55, 0);
+        if (here()) this.w.clouds.burst(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind, 0.5, 0);
+      }, (0.35 + i * PUFF_EVERY) * 1000);
+    }
+    // The last wisp goes out as the prompt does: the trail shows as long as he can sniff it.
+    for (let t = 0.8; t < SNIFF_WINDOW - TRAIL_LIFE * 0.7; t += WISP_EVERY) {
+      window.setTimeout(() => {
+        if (here() && game.get().prompt?.kind === 'sniff') this.w.clouds.trail(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind);
       }, t * 1000);
     }
   }
@@ -253,7 +262,7 @@ export class LeanRoam {
     const minutes = Math.floor(this.carry);
     if (minutes >= 1) {
       this.carry -= minutes;
-      game.patchSave((s) => restock(advance(s, minutes)));
+      this.pass(minutes);
       this.maybeFart(minutes);
     }
     const prompt = game.get().prompt;
@@ -263,6 +272,16 @@ export class LeanRoam {
     }
     const toast = game.get().toast;
     if (toast && performance.now() / 1000 > toast.until) game.set({ toast: null });
+  }
+
+  /** Game minutes pass: digestion, the morning's fridge, and (GAME_FEEDBACK 5) its restocks during the day, with a toast. */
+  private pass(minutes: number): void {
+    const before = game.get().save;
+    if (!before) return;
+    const next = restock(advance(before, minutes));
+    const day = this.calm ? { save: next, restocked: false } : dayRestock(next, before.time);
+    game.set({ save: day.save });
+    if (day.restocked) game.toast(RESTOCKED[Math.floor(this.r() * RESTOCKED.length)]!, 3.5);
   }
 
   private maybeFart(minutes: number): void {
@@ -340,7 +359,7 @@ export class LeanRoam {
     void playFart(kind === 'long' || kind === 'deadly', run, 0.35).then((seconds) => this.keepPuffing(seconds, kind, src));
     src.c.addFaces([{ expr: 'expr_smirk', start: 0.75, length: 2.6, weight: 0.75 }]);
     game.patchSave((s) => withGirl(s, src.id, afterRoamFart));
-    this.lastFart = { girl: src.id, spot: src.spot, at: performance.now() / 1000, activity: src.activity, x: src.x, z: src.z, yaw: src.yaw, stood: src.stood };
+    this.lastFart = { girl: src.id, spot: src.spot, at: performance.now() / 1000, activity: src.activity, x: src.x, z: src.z, yaw: src.yaw, stood: src.stood, kind };
     this.sniffLeft = SNIFF_WINDOW;
     game.set({ prompt: { kind: 'sniff', label: 'Sniff', until: performance.now() / 1000 + SNIFF_WINDOW } });
   }

@@ -13,8 +13,19 @@ describe('his answer follows his meter (GAME_PLAN 7.2)', () => {
     const low = new Set(Array.from({ length: 200 }, () => answerFor(20, r)));
     expect([...low].every((a) => ['enjoy', 'sniff', 'none'].includes(a))).toBe(true);
     const high = new Set(Array.from({ length: 200 }, () => answerFor(85, r)));
-    expect([...high].every((a) => ['gag', 'protest'].includes(a))).toBe(true);
+    expect([...high].every((a) => a === 'gag')).toBe(true);
     expect(answerFor(100, r)).toBe('tapout');
+  });
+
+  it('a deadly one makes him cough, a high meter gags and coughs together, the rest stays mild (GAME_FEEDBACK 6)', () => {
+    const r = rand(10);
+    const all = (meter: number, zone: 'deadly' | 'strong' | 'weak') => new Set(Array.from({ length: 200 }, () => answerFor(meter, r, zone)));
+    expect([...all(25, 'deadly')]).toEqual(['cough']);
+    expect([...all(60, 'deadly')]).toEqual(['cough']);
+    for (const zone of ['weak', 'strong', 'deadly'] as const) expect([...all(72, zone)]).toEqual(['gag']);
+    const mid = [...all(55, 'strong')];
+    expect(mid.every((a) => ['sniff', 'enjoy', 'protest'].includes(a))).toBe(true);
+    expect(answerFor(100, r, 'deadly')).toBe('tapout');
   });
 });
 

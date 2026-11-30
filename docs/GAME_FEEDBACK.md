@@ -7,12 +7,12 @@ screenshots like everything else. Content rules (`CLAUDE.md`) hold for all of th
 
 | # | Item | Status |
 |---|---|---|
-| 1 | The walk: less arm swing | OPEN |
+| 1 | The walk: less arm swing | DONE (2026-11-29, in chat and E3A): engine/walkCalm.ts keeps 40 to 60% of the arms' swing in every roam set's walk and sneak (engine/clips.ts: his, Sophie's and every other girl's), with a test |
 | 2 | Talk replies that fit what she says | DONE (2026-11-29, in chat, 21c4789): his replies per kind of line (data/lines/replies.ts), her answers per reply (data/lines/talk.ts), core/talk.ts with tests |
 | 3 | No farts sitting on the couch in free roam: she stands up first | DONE (2026-11-29, E2A): every girl gets up from any seat with her baked rise (roam-<girl> `rise:`, Sophie's couch too), turns to the Sniff staging's facing (world/sniffSpots.ts), farts standing, sits back down with the baked `sit:` |
-| 4 | Bigger, longer clouds; a lingering stink trail; Sniff available while it lasts | OPEN |
-| 5 | The fridge also restocks on its own during the day | OPEN |
-| 6 | His reactions: cough on DEADLY, gag + cough when his meter is high | OPEN |
+| 4 | Bigger, longer clouds; a lingering stink trail; Sniff available while it lasts | DONE (2026-11-29, E3A): engine/clouds.ts bursts 2.4 times wider hanging 8 to 12 s everywhere the lean runtime farts; `trail`, a line of wisps rising from her hips while the Sniff prompt is up (SNIFF_WINDOW 14 s, engine/roam.ts) |
+| 5 | The fridge also restocks on its own during the day | DONE (2026-11-29, E3A): core/gas.ts dayRestocks (one or two a day between 10:00 and 20:00, up to six different foods), a toast (engine/roam.ts `pass`), tested |
+| 6 | His reactions: cough on DEADLY, gag + cough when his meter is high | DONE (2026-11-29, E3A): core/session.ts answerFor (DEADLY: 'cough'; from 70: 'gag', always with the cough; else mild), core/reaction.ts over the baked beats (the voices, the coughs' nods), a deadly roam fart's Sniff coughs; tests for the three cases |
 | 7 | Going bare in a session: her question once his meter passes 40 | DONE (2026-11-29, W6): the girl on him asks in the dialog box the first time his meter passes 40 (once more around 80 if he keeps them on; core/bareAsk.ts, engine/bareQuestion.ts, lines per personality); "Take them off" makes her Bare for the rest of the session (her Bare outfit baked, every floor lens Bare-safe, POV off and V refused, her outfit back after); Settings: Ask about going bare |
 | 8 | Talk leads to a fart: a finished talk ends with her standing up and farting; "storm coming" lines and his replies | DONE (2026-11-29, in chat, 21c4789 + 13be4b6): the cycle opener -> reply -> answer -> "I have a storm coming" -> "Don't worry, I won't get mad at a bit of gas" and others -> she gets up and farts (lean); the studio runtime farts in place |
 

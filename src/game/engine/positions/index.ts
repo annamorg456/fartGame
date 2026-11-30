@@ -10,6 +10,7 @@ import { fartBoxPosition } from './fartBox.ts';
 import { floorFaceSit } from './floor.ts';
 import { floorFoursPosition, FOURS_ROOMS } from './floorFours.ts';
 import { gasMask } from './gasMask.ts';
+import { hipSniff } from './hipSniff.ts';
 import { realSit } from './realSit.ts';
 import { seatBox } from './seatBox.ts';
 import type { LeanPosition } from './types.ts';
@@ -25,6 +26,8 @@ export const LEAN_POSITIONS: Partial<Record<PositionId, LeanPosition>> = {
   real_sit: realSit,
   seat_box: seatBox,
   gas_mask: gasMask,
+  // E3A: the hip sniff.
+  hip_sniff: hipSniff,
   // W5: his head in the glass box; her on all fours in the closet (on the floor in the floor face-sit's rooms, below).
   fart_box: fartBoxPosition,
   all_fours: closetPosition,

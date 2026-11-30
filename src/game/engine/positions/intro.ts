@@ -4,6 +4,8 @@
 // side shot then), two seconds on the view after she sits, then the session. W6's SessionIntro (engine/sessionIntro.ts
 // on its branch) plays the same parts with the dialog box: after the merge one of the two stays. No React.
 import { input } from '../../world/input.ts';
+import type { FartGirlId } from '../../core/contracts.ts';
+import { GIRLS } from '../../data/girls.ts';
 import { game } from '../../world/store.ts';
 import { lineFor } from '../../world/talk.ts';
 import { type ClipSet, clipOf } from '../clips.ts';
@@ -19,7 +21,7 @@ export class PositionIntro {
   private lineShown = false;
 
   /** `povOk`: his eyes may go on air from the mark (not Bare). */
-  constructor(private readonly player: ScenePlayer, set: ClipSet, private readonly povOk: boolean) {
+  constructor(private readonly player: ScenePlayer, set: ClipSet, private readonly povOk: boolean, private readonly girl: FartGirlId = 'sophie') {
     this.part = {
       name: 'intro', him: clipOf(set, 'intro/him'), her: clipOf(set, 'intro/her'), camera: clipOf(set, 'intro/camera'),
       pov: set.clips.get('intro/pov') ?? null, meta: set.meta['intro/him']!,
@@ -43,7 +45,7 @@ export class PositionIntro {
     if (!this.lineShown && p.t >= lineAt) {
       this.lineShown = true;
       const key = typeof meta.line === 'string' ? meta.line : 'bed_climb';
-      game.toast(`Sophie: "${lineFor(key, 'sophie', FALLBACK)}"`, Math.max(1.6, Number(meta.lineEnd ?? 2.4) - lineAt + 0.8));
+      game.toast(`${GIRLS[this.girl].name}: "${lineFor(key, this.girl, FALLBACK)}"`, Math.max(1.6, Number(meta.lineEnd ?? 2.4) - lineAt + 0.8));
     }
     p.pov = this.povOk && !!this.part.pov && p.t >= Number(meta.povAt ?? Infinity);
     p.update(dt);

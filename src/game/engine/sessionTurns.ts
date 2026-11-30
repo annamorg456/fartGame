@@ -3,7 +3,7 @@
 // when the session run says it is the next girl's turn (engine/session.ts onTurn), a dip to black swaps them: the next
 // girl takes the same baked part in the session's dress (Bare if the session went Bare), the other sits down to watch.
 // Every rider plays the set's baked part (D6 in game-runner/notes/E2A.md). No React.
-import type { FartGirlId, GirlId } from '../core/contracts.ts';
+import type { FartGirlId, GirlId, PositionId } from '../core/contracts.ts';
 import type { DressLevel } from '../core/types.ts';
 import { GIRLS } from '../data/girls.ts';
 import { game } from '../world/store.ts';
@@ -17,6 +17,9 @@ import type { ScenePlayer } from './scenePlayer.ts';
 
 const DIP = 0.35;
 
+/** Whether the couch is free and in the shot's room to watch from (the floor's positions; elsewhere the watcher is out of the shot). */
+export const couchFree = (p: PositionId): boolean => p === 'floor_facesit' || p === 'all_fours' || p === 'hip_sniff' || p === 'passing';
+
 interface Bencher {
   id: FartGirlId;
   c: LeanCharacter;
@@ -29,6 +32,8 @@ export interface Bench {
   rider: FartGirlId;
   /** The next girl's turn (the session run's onTurn). */
   turn: (id: FartGirlId) => Promise<void>;
+  /** E3A: the session moved to another position: the watchers come back to the couch or leave the shot. */
+  moved: (position: PositionId) => void;
   /** One frame: the watching girls' clips. */
   tick: (dt: number) => void;
   /** The rider when she is not Sophie (the flow puts her outfit back after), else null. */
@@ -42,17 +47,20 @@ export interface Bench {
 export async function makeBench(o: {
   girls: readonly FartGirlId[]; roam: LeanRoam; sophie: LeanCharacter; pack: GamePack; dress: DressLevel; time: number;
   player: ScenePlayer; bare: () => boolean;
+  /** E3A: the position playing (the watchers sit on the couch only for the living room floor's). */
+  position?: () => PositionId;
 }): Promise<Bench | null> {
   if (o.girls.length < 2) return null;
   const seats = new Map<FartGirlId, Bencher>();
+  const couch = (): boolean => couchFree(o.position?.() ?? 'floor_facesit');
   for (const id of o.girls) {
     if (id === 'sophie') {
       seats.set(id, {
         id, c: o.sophie,
         watch: async () => {
           await o.sophie.setParts(girlParts(o.pack, 'sophie', o.dress, 'roam'));
-          o.roam.sophie.place('tv', game.get().save?.time ?? o.time, 60);
-          o.sophie.setVisible(true);
+          o.roam.sophie.place(couch() ? 'tv' : 'cook', game.get().save?.time ?? o.time, 60);
+          o.sophie.setVisible(couch());
         },
       });
       continue;
@@ -64,7 +72,7 @@ export async function makeBench(o: {
       watch: async () => {
         await g.c.setParts(girlParts(o.pack, id, o.dress, 'roam'));
         if (!g.settle(o.roam.girls.household.world(), 'tv', (game.get().save?.time ?? o.time) + 120)) g.settle(o.roam.girls.household.world(), 'phone', o.time + 120);
-        g.c.setVisible(true);
+        g.c.setVisible(couch());
       },
     });
   }
@@ -94,6 +102,9 @@ export async function makeBench(o: {
       } finally {
         await fadeTo(0, DIP);
       }
+    },
+    moved(): void {
+      for (const s of seats.values()) if (s.id !== rider) void s.watch();
     },
     tick(dt: number): void {
       for (const s of seats.values()) if (s.id !== rider) s.c.update(dt);

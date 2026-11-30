@@ -8,14 +8,21 @@ import type { FartGirlId, SessionMode } from './contracts.ts';
 import { moodDelta } from './director/people.ts';
 import type { SaveState } from './types.ts';
 
-export type Answer = 'none' | 'sniff' | 'enjoy' | 'gag' | 'protest' | 'tapout';
+export type Answer = 'none' | 'sniff' | 'enjoy' | 'cough' | 'gag' | 'protest' | 'tapout';
 
-/** His answer to a fart that will bring his meter to `meterAfter`. */
-export function answerFor(meterAfter: number, r: Rand): Answer {
+/** From this meter every answer is the gag with the cough (docs/GAME_FEEDBACK.md 6). */
+export const GAG_FROM = 70;
+
+/**
+ * His answer to a fart of `zone` that will bring his meter to `meterAfter` (docs/GAME_FEEDBACK.md 6: from GAG_FROM a gag
+ * and a cough together, 'gag'; a DEADLY one below it a cough; the others by the meter: he enjoys it, sniffs, winces).
+ */
+export function answerFor(meterAfter: number, r: Rand, zone: HitZone | null = null): Answer {
   if (meterAfter >= FAINT_AT - 1e-6) return 'tapout';
   const x = r();
-  if (meterAfter >= 70) return x < 0.6 ? 'gag' : 'protest';
-  if (meterAfter >= 40) return x < 0.4 ? 'sniff' : x < 0.75 ? 'gag' : 'protest';
+  if (meterAfter >= GAG_FROM) return 'gag';
+  if (zone === 'deadly') return 'cough';
+  if (meterAfter >= 40) return x < 0.5 ? 'sniff' : x < 0.65 ? 'enjoy' : 'protest';
   return x < 0.4 ? 'enjoy' : x < 0.8 ? 'sniff' : 'none';
 }
 

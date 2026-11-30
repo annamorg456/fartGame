@@ -6,6 +6,7 @@
 // session, her on all fours). Never in the tutorial or in free play (its screen starts these scenarios). No React.
 import { hourOf } from '../core/clock.ts';
 import type { SessionRequest } from '../core/contracts.ts';
+import { clearOffers, noteOffer, offeredToday } from '../world/offerLedger.ts';
 import { game } from '../world/store.ts';
 import { lineFor } from '../world/talk.ts';
 import { say } from './bareQuestion.ts';
@@ -76,6 +77,7 @@ let carry = 0;
 export const hideOfferDay = (): number | null => offeredDay;
 export function forgetHideOffer(): void {
   offeredDay = null;
+  clearOffers();
 }
 
 /** Hide and seek in free roam (installed once: a frame hook on the world that only acts while free roam is quiet). */
@@ -91,8 +93,9 @@ export function installRoamOffers(w: LeanWorld, o: { roam: () => LeanRoam | null
     carry += dt;
     if (carry < 1) return;
     carry -= 1;
-    if (!hideFits(save.time, save.girls.sophie.gas, offeredDay) || Math.random() >= OFFER_CHANCE.hidePerMinute) return;
+    if (!hideFits(save.time, save.girls.sophie.gas, offeredDay) || offeredToday('hide_seek', save.time) || Math.random() >= OFFER_CHANCE.hidePerMinute) return;
     offeredDay = Math.floor(save.time / 1440);
+    noteOffer('hide_seek', save.time);
     game.set({
       dialog: {
         speaker: 'Sophie',

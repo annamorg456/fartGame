@@ -71,6 +71,36 @@ export function advance(save: SaveState, minutes: number): SaveState {
   return restock(next);
 }
 
+/** Restocks during the day (docs/GAME_FEEDBACK.md 5): one or two a day between these hours, up to this many foods. */
+export const DAY_RESTOCK_HOURS = [10, 20] as const;
+export const FRIDGE_MAX = 6;
+
+/** The minutes of `day` someone fills the fridge again (one or two, at least two hours apart; the same for the same day). */
+export function dayRestocks(day: number, seed: number): number[] {
+  const r = rand(seedOf('restock', day, seed));
+  const [from, to] = [DAY_RESTOCK_HOURS[0] * 60, DAY_RESTOCK_HOURS[1] * 60];
+  const first = Math.round(from + r() * (to - from));
+  if (r() < 0.5) return [first];
+  const second = first - from >= to - first ? from + Math.round(r() * (first - from - 120)) : first + 120 + Math.round(r() * (to - first - 120));
+  return [first, second].sort((a, b) => a - b);
+}
+
+/** The fridge filled up again when a restock of the day falls in (`from`, now]: foods it does not hold yet, to FRIDGE_MAX at most. */
+export function dayRestock(save: SaveState, from: number): { save: SaveState; restocked: boolean } {
+  const day = dayOf(save.time);
+  const due = dayRestocks(day, save.seed).some((m) => {
+    const at = (day - 1) * DAY + m;
+    return at > from && at <= save.time;
+  });
+  if (!due || save.fridge.length >= FRIDGE_MAX) return { save, restocked: false };
+  const r = rand(seedOf('restocked', Math.floor(save.time), save.seed));
+  const pool = FOOD_IDS.filter((f) => !save.fridge.includes(f));
+  const want = Math.min(FRIDGE_MAX, Math.max(4 + Math.floor(r() * 3), save.fridge.length + 2));
+  const fridge = [...save.fridge];
+  while (fridge.length < want && pool.length) fridge.push(pool.splice(Math.floor(r() * pool.length), 1)[0]!);
+  return fridge.length > save.fridge.length ? { save: { ...save, fridge }, restocked: true } : { save, restocked: false };
+}
+
 /** One girl's state changed (a new save object). */
 export function withGirl(save: SaveState, id: GirlId, patch: (g: GirlState) => GirlState): SaveState {
   return { ...save, girls: { ...save.girls, [id]: patch(save.girls[id]) } };

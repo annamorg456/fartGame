@@ -10,12 +10,13 @@
 // W5: the request's own position (its library, its stink strength and build-up); a faint the build-up brings between
 // beats ends it as a predicted one; the floor's "Want me on all fours?" (foursQuestion.ts) switches to all fours.
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
-import type { FartGirlId, PositionId, SessionHooks, SessionRequest } from '../core/contracts.ts';
+import type { FartGirlId, PositionId, SessionChange, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { withSignature } from '../core/director/people.ts';
 import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
-import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
+import { BEAT_OF } from '../core/reaction.ts';
+import { type Answer, answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
 import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import { AutoBar } from '../world/autoBar.ts';
@@ -26,6 +27,7 @@ import { type BarPhase, useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import type { ClipMeta } from './assets.ts';
 import { BareQuestion, goBare } from './bareQuestion.ts';
+import { BREAK_SECONDS, EscalationAsk } from './sessionAsk.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { FoursQuestion } from './foursQuestion.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
@@ -43,10 +45,11 @@ const FREEZE_HOLD = 2.6;
 
 /** E2A: farts a girl gives before the next takes her turn (two girls taking turns), and the swap's break (s). */
 const TURN_FARTS = 2;
+/** E3A: the least gas a girl brings to a rated round (two acts of hers are judged whatever she ate). */
+const RATE_GAS = 36;
+/** E3A: the most a rated round brings his meter to. */
+const RATE_METER = 97;
 const TURN_BREAK = 2.2;
-
-/** The baked beats by his answer (tools/gamePack/anims.ts BEATS order). */
-const BEAT_OF: Record<string, number> = { sniff: 0, enjoy: 1, none: 2, gag: 3, protest: 4, tapout: 5 };
 
 interface Pending { reachAt: number; stink: number }
 
@@ -72,6 +75,13 @@ export class LeanSessionRun {
   /** E2A: the girls taking turns on him (one: no turns), their gas, and the current turn's farts. */
   private readonly turns: Array<{ id: FartGirlId; gas: number; used: number }>;
   private turnFarts = 0;
+  /** E3A: farts a girl gives before the next one's turn ("Take turns? One each": one). */
+  private turnEvery = TURN_FARTS;
+  /** E3A: the escalation questions (sessionAsk.ts), and the world's part of an answer (flow.ts: a position, a room, a join). */
+  private readonly escalation: EscalationAsk;
+  onChange: ((change: SessionChange) => Promise<void>) | null = null;
+  /** E3A: every position it played in (the story counts each). */
+  readonly positions = new Set<PositionId>();
   /** E2A: the next girl takes her turn (the world swaps the rider under a dip); set by the flow for two girls. */
   onTurn: ((id: FartGirlId) => void) | null = null;
   private setupPart: ScenePart;
@@ -79,7 +89,7 @@ export class LeanSessionRun {
   private readonly bareQ: BareQuestion;
   private beatAt = -10;
   /** The beat that held the best fart so far (the card's replay plays it again). */
-  private bestBeat: { part: ScenePart; kind: string } | null = null;
+  private bestBeat: { part: ScenePart; kind: string; answer: Answer } | null = null;
   /** W5: the position playing now (the request's; all fours after her question in the floor session). */
   private position: PositionId;
   /** W5: her "Want me on all fours?" in the floor session, or null. */
@@ -89,18 +99,22 @@ export class LeanSessionRun {
   readonly modes: SessionModes;
 
   /** `canBare`: her Bare outfit and the set's Bare coverage are baked (she may ask); `fours` (W5): the floor's question. */
-  constructor(private readonly player: ScenePlayer, private set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean; fours?: FoursQuestion | null } = {}) {
+  constructor(private readonly player: ScenePlayer, private set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number, o: { canBare?: boolean; fours?: FoursQuestion | null; canChange?: (c: SessionChange) => boolean } = {}) {
     const save = game.get().save!;
     this.r = rand(seed);
     this.meter = freshMeter(save.meter);
     const id = req.girls[0] ?? 'sophie';
-    this.turns = (req.girls.length ? req.girls : [id]).map((g) => ({ id: g, gas: save.girls[g].gas, used: 0 }));
+    this.modes = new SessionModes(req);
+    // A rated round: every girl has enough for her acts (core/requests/farts.ts draws them the same).
+    const least = this.modes.mode === 'rate' ? RATE_GAS : 0;
+    this.turns = (req.girls.length ? req.girls : [id]).map((g) => ({ id: g, gas: Math.max(least, save.girls[g].gas), used: 0 }));
     this.girl = this.turns[0]!;
     this.bareQ = new BareQuestion(save.dress === 'bare', o.canBare ?? false, id);
     this.position = req.position;
     this.fours = o.fours ?? null;
     this.setupPart = this.part('setup');
-    this.modes = new SessionModes(req);
+    this.positions.add(req.position);
+    this.escalation = new EscalationAsk(hooks, (c) => o.canChange?.(c) ?? false);
   }
 
   /** A part of the set (with Bare, the camera of the set's Bare coverage when it has its own). */
@@ -116,6 +130,19 @@ export class LeanSessionRun {
   /** She is Bare now (the dress level, or she took them off). */
   get bare(): boolean {
     return this.bareQ.bare;
+  }
+
+  /** E3A: the girl on him now, every girl of the session, the position playing. */
+  get girlNow(): FartGirlId {
+    return this.girl.id;
+  }
+
+  get girlIds(): FartGirlId[] {
+    return this.turns.map((t) => t.id);
+  }
+
+  get positionNow(): PositionId {
+    return this.position;
   }
 
   get farts(): number {
@@ -152,6 +179,8 @@ export class LeanSessionRun {
       this.pending.splice(this.pending.indexOf(p), 1);
       this.meter = addFart(this.meter, p.stink, POSITION_STINK[this.position], save.tolerance);
     }
+    // E3A: a rated round is for rating, not for fainting (GAME_PLAN 8): every girl gets to do her acts.
+    if (this.modes.mode === 'rate') this.meter = { ...this.meter, meter: Math.min(RATE_METER, this.meter.meter) };
     if (this.faintPredicted && this.faintBeat && this.player.t >= (this.player.part?.meta.reachAt ?? 0)) this.meter = { ...this.meter, meter: FAINT_AT };
     else if (this.phase === 'break') this.meter = { ...tickMeter(this.meter, dt), meter: Math.max(0, this.meter.meter - BREAK_DRAIN * dt) };
     else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
@@ -180,11 +209,12 @@ export class LeanSessionRun {
       case 'playing':
         if (fainted(this.meter) && this.faintPredicted) this.toFaint();
         else if (fainted(this.meter) && this.pending.length === 0) this.buildUpFaint();
-        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && !this.nextTurn()) this.nextBar();
+        else if (this.clock - this.beatAt >= BEAT_PLAYS && this.pending.length === 0 && (this.modes.roundOver || !this.nextTurn())) this.nextBar();
         break;
       case 'break':
         this.breakLeft -= dt;
-        if (this.breakLeft <= 0) this.toAim();
+        // (A turn's swap is also between beats: her questions may come here.)
+        if (this.breakLeft <= 0) this.nextBar();
         break;
       case 'faint':
         this.faintFrame(dt);
@@ -227,8 +257,8 @@ export class LeanSessionRun {
     }
     const due = this.bareQ.due(this.meter.meter, this.rec.farts, this.faintPredicted);
     if (!due) {
-      if (this.fours?.due(this.meter.meter, this.rec.farts, this.faintPredicted)) this.askFours(this.fours);
-      else this.toAim();
+      if (this.position === 'floor_facesit' && this.fours?.due(this.meter.meter, this.rec.farts, this.faintPredicted)) this.askFours(this.fours);
+      else if (!this.askEscalation()) this.toAim();
       return;
     }
     this.phase = 'ask';
@@ -250,10 +280,44 @@ export class LeanSessionRun {
     });
   }
 
+  /** E3A: the hooks' next question, if one is due (the bar waits); his answer's change applied. */
+  private askEscalation(): boolean {
+    if (this.faintPredicted || fainted(this.meter)) return false;
+    const moods = game.get().save?.girls;
+    const q = this.escalation.next({
+      situation: this.req.situation, position: this.position, mode: this.modes.mode,
+      girls: [this.girl, ...this.turns.filter((t) => t !== this.girl)].map((t) => ({ id: t.id, gas: t.gas, mood: moods?.[t.id].mood ?? 50 })),
+      meter: this.meter.meter, farts: this.rec.farts, seconds: this.clock,
+    });
+    if (!q) return false;
+    this.phase = 'ask';
+    this.phaseT = 0;
+    this.publish(true);
+    void this.escalation.ask(q).then(async (choice) => {
+      const change = choice.change;
+      if (change?.kind === 'break') {
+        if (this.phase === 'ask') this.takeBreak(Math.min(BREAK_SECONDS, change.seconds));
+        return;
+      }
+      if (change?.kind === 'turns') this.turnEvery = 1;
+      else if (change) await this.onChange?.(change);
+      if (this.phase === 'ask') this.toAim();
+    });
+    return true;
+  }
+
+  /** E3A: a friend joins (the world has her on the bench): her own gas, her turns. */
+  join(id: FartGirlId): void {
+    const gas = game.get().save?.girls[id].gas ?? 0;
+    if (!this.turns.some((t) => t.id === id)) this.turns.push({ id, gas, used: 0 });
+    this.turnFarts = this.turnEvery;
+  }
+
   /** W5: another position's library from here (the floor's all fours): its setup on air, its stink strength. */
   switchTo(set: ClipSet, position: PositionId): void {
     this.set = set;
     this.position = position;
+    this.positions.add(position);
     this.setupPart = this.part('setup');
     this.player.play(this.setupPart);
   }
@@ -264,7 +328,7 @@ export class LeanSessionRun {
     const cur = this.player.part;
     if (!cur) return;
     const next = cur.name === 'setup' ? this.setupPart : this.part(cur.name);
-    this.player.play(next, { from: this.player.t, kind: this.player.kind, run: this.player.run });
+    this.player.play(next, { from: this.player.t, kind: this.player.kind, run: this.player.run, answer: this.player.answer });
   }
 
   private toPlaying(): void {
@@ -277,7 +341,7 @@ export class LeanSessionRun {
    * her place: a short break while the world swaps the rider (onTurn). False when nobody else can.
    */
   private nextTurn(force = false): boolean {
-    if (this.turns.length < 2 || !this.onTurn || (!force && this.turnFarts < TURN_FARTS)) return false;
+    if (this.turns.length < 2 || !this.onTurn || (!force && this.turnFarts < this.turnEvery)) return false;
     const i = this.turns.indexOf(this.girl);
     for (let k = 1; k < this.turns.length; k++) {
       const next = this.turns[(i + k) % this.turns.length]!;
@@ -317,7 +381,7 @@ export class LeanSessionRun {
     const felt = trained(stink);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
-    const answer = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    const answer = this.faintPredicted ? 'none' : answerFor(this.modes.mode === 'rate' ? Math.min(RATE_METER, after) : after, this.r, zone);
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     let reachAt: number;
@@ -325,13 +389,13 @@ export class LeanSessionRun {
     // a faint cut that never came and the session froze at 100).
     if (runIndex === 1 || answer === 'tapout') {
       this.turnFarts++;
-      const beat = this.part(`beat${BEAT_OF[answer] ?? 0}`);
-      this.player.play(beat, { kind, run: 1 });
+      const beat = this.part(`beat${BEAT_OF[answer]}`);
+      this.player.play(beat, { kind, run: 1, answer });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
       reachAt = this.clock + ((beat.meta.reachAt as number | undefined) ?? fartAt + 1.4);
       const bestBefore = this.rec.bestStink;
       this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, this.clock + fartAt);
-      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind };
+      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind, answer };
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
       this.faintBeat = answer === 'tapout';
@@ -366,7 +430,7 @@ export class LeanSessionRun {
     if (this.player.part?.meta.faintCutAt === undefined) {
       const tap = this.part(`beat${BEAT_OF.tapout}`);
       const cut = Number(tap.meta.faintCutAt ?? 0);
-      this.player.play(tap, { from: Math.max(0, cut - FAINT_LEAD), silentFarts: true, kind: this.player.kind });
+      this.player.play(tap, { from: Math.max(0, cut - FAINT_LEAD), silentFarts: true, kind: this.player.kind, answer: 'tapout' });
     }
   }
 
@@ -398,7 +462,7 @@ export class LeanSessionRun {
   replayBest(): Promise<void> {
     const best = this.bestBeat;
     if (!best) return Promise.resolve();
-    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind });
+    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind, answer: best.answer });
     return new Promise((done) => window.setTimeout(done, 5600));
   }
 

@@ -12,7 +12,8 @@ import { withSignature } from '../core/director/people.ts';
 import { povAllowed } from '../core/dress.ts';
 import { POSITION_STINK } from '../core/positions.ts';
 import { rand, type Rand } from '../core/random.ts';
-import { answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
+import { BEAT_OF } from '../core/reaction.ts';
+import { type Answer, answerFor, applySession, emptyRecord, recordFart, type SessionRecord, type SessionResult } from '../core/session.ts';
 import { addFart, FAINT_AT, fainted, freshMeter, HITS, type HitZone, type MeterState, RECOVER_AFTER, sessionGain, stinkOf, tickMeter } from '../core/stink.ts';
 import { FOODS } from '../data/foods.ts';
 import { AutoBar } from '../world/autoBar.ts';
@@ -30,7 +31,6 @@ const RUN_GAP = 0.95;
 const FREEZE_AFTER_CUT = 1.0;
 const FAINT_LEAD = 0.4;
 const FREEZE_HOLD = 2.6;
-const BEAT_OF: Record<string, number> = { sniff: 0, enjoy: 1, none: 2, gag: 3, protest: 4, tapout: 5 };
 /** The extra people of the board set (tools/gamePack/boardGameSet.ts). */
 export const BOARD_EXTRAS = ['luca', 'girl2'] as const;
 
@@ -71,7 +71,7 @@ export class LeanBoardRun {
   private readonly auto = new AutoBar();
   private readonly girls: [Girl, Girl];
   private readonly setupPart: ScenePart;
-  private bestBeat: { part: ScenePart; kind: string } | null = null;
+  private bestBeat: { part: ScenePart; kind: string; answer: Answer } | null = null;
   onDone: ((result: SessionResult) => void) | null = null;
 
   constructor(private readonly player: ScenePlayer, private readonly set: ClipSet, readonly req: SessionRequest, readonly hooks: SessionHooks, seed: number) {
@@ -235,23 +235,23 @@ export class LeanBoardRun {
     const felt = trained(onHim ? raw : raw * NEIGHBOUR_SHARE);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
-    const his = this.faintPredicted ? 'none' : answerFor(after, this.r);
+    const his = this.faintPredicted ? 'none' : answerFor(after, this.r, zone);
     // Luca's answer by his meter (outside the duel he lasts: no tap-out for him).
     const lucaAfter = this.lucaMeter.meter + sessionGain(raw, this.modes.rival ? this.modes.rivalTolerance : 'tough');
-    let lucas = answerFor(lucaAfter, this.r);
-    if (!this.modes.rival && lucas === 'tapout') lucas = 'protest';
+    let lucas = answerFor(lucaAfter, this.r, zone);
+    if (!this.modes.rival && lucas === 'tapout') lucas = 'gag';
     const answer = onHim ? his : lucas;
     girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
     girl.used += HITS[zone].gas;
     let reachAt: number;
     if (runIndex === 1 || (onHim && answer === 'tapout')) {
-      const beat = this.part(`${onHim ? '' : 'luca.'}beat${BEAT_OF[answer] ?? 0}`);
-      this.player.play(beat, { kind, run: 1 });
+      const beat = this.part(`${onHim ? '' : 'luca.'}beat${BEAT_OF[answer]}`);
+      this.player.play(beat, { kind, run: 1, answer, victim: onHim ? 'him' : 'luca' });
       const fartAt = Number(beat.meta.fartAt ?? 1.5);
       reachAt = this.clock + Number(beat.meta.reachAt ?? fartAt + 1.4);
       const bestBefore = this.rec.bestStink;
       this.rec = recordFart(this.rec, zone, kind, raw, runIndex, HITS[zone].gas, this.clock + fartAt);
-      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind };
+      if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind, answer };
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
       this.faintBeat = onHim && answer === 'tapout';
@@ -285,7 +285,7 @@ export class LeanBoardRun {
     this.rec = { ...this.rec, faintAt: this.clock };
     if (this.player.part?.meta.faintCutAt === undefined) {
       const tap = this.part(`beat${BEAT_OF.tapout}`);
-      this.player.play(tap, { from: Math.max(0, Number(tap.meta.faintCutAt ?? 0) - FAINT_LEAD), silentFarts: true, kind: this.player.kind });
+      this.player.play(tap, { from: Math.max(0, Number(tap.meta.faintCutAt ?? 0) - FAINT_LEAD), silentFarts: true, kind: this.player.kind, answer: 'tapout' });
     }
   }
 
@@ -314,7 +314,7 @@ export class LeanBoardRun {
   replayBest(): Promise<void> {
     const best = this.bestBeat;
     if (!best) return Promise.resolve();
-    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind });
+    this.player.play(this.part(best.part.name), { from: 0.3, kind: best.kind, answer: best.answer, victim: best.part.name.startsWith('luca.') ? 'luca' : 'him' });
     return new Promise((done) => window.setTimeout(done, 5600));
   }
 

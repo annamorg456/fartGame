@@ -10,6 +10,7 @@ import { rareById, rareCast } from '../core/director/rares.ts';
 import { rand, type Rand, seedOf } from '../core/random.ts';
 import type { FoodId } from '../core/types.ts';
 import { GIRLS } from '../data/girls.ts';
+import { noteOffer, offeredToday, offerKind } from './offerLedger.ts';
 
 export interface DirectorLinks {
   host: SceneHost;
@@ -119,6 +120,8 @@ export class WorldDirector {
         await this.situation(ev.request, ev.ask, view, r);
         return;
       case 'request':
+        if (offeredToday(offerKind(ev.request), view.time)) return;
+        noteOffer(offerKind(ev.request), view.time);
         if (this.links.runRequest) await this.links.runRequest(ev.request, ev.girl, view);
         return;
       case 'visit': {
@@ -143,6 +146,10 @@ export class WorldDirector {
   private async situation(req: SessionRequest, ask: boolean, view: WorldView, r: Rand): Promise<void> {
     const host = this.links.host;
     const lead = req.girls[0]!;
+    // The same thing is never offered twice on a day (free roam's own offers count too).
+    const kind = offerKind(req.situation);
+    if (offeredToday(kind, view.time)) return;
+    noteOffer(kind, view.time);
     if (ask) {
       const key = req.position === 'fart_box' ? 'ask_fart_box' : req.position === 'gas_mask' ? 'ask_gas_mask' : req.girls.length >= 3 ? 'ask_trio'
         : req.situation === 'movie_night' && req.girls.length === 2 ? 'ask_seat_war' : `ask_${req.situation}`;
@@ -178,6 +185,9 @@ export class WorldDirector {
     const who = rareCast(rare, lead, fart[1]?.id ?? null);
     const scene: TalkScene = { room: view.girls.find((g) => g.id === lead)?.room ?? 'living', cast: [lead, 'him'], lines: rare.intro.map((l) => ({ who: who(l.who), text: l.text })) };
     const then = rare.then;
+    const kind = then.kind === 'session' ? offerKind(then.situation) : then.kind === 'request' ? offerKind(then.request) : null;
+    if (offeredToday(kind, view.time)) return;
+    noteOffer(kind, view.time);
     if (then.kind === 'effect') {
       await this.links.host.playTalk(scene);
       this.links.applyEffect?.(then.effect, view);
