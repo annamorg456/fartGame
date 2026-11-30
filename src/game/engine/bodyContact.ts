@@ -58,6 +58,8 @@ export class BodyContact {
   readonly capsules: Capsule[] = [];
   /** The undersides of the feet (heel and ball): where they touch the floor. */
   readonly soles: Array<{ side: 'l' | 'r'; bone: number; local: Vector3; at: Vector3 }> = [];
+  /** The fronts of the knees (over and under the cap): where a kneel touches the floor. */
+  readonly knees: Array<{ side: 'l' | 'r'; bone: number; local: Vector3; at: Vector3 }> = [];
 
   /** `bindFrame`: the group's world matrix when the meshes were bound (the skeleton's inverses are of that moment). */
   constructor(private readonly skeleton: Skeleton, skin: readonly SkinnedMesh[], cards: readonly SkinnedMesh[], eyes: readonly SkinnedMesh[], private readonly bindFrame: Matrix4, wantHead: boolean) {
@@ -137,6 +139,13 @@ export class BodyContact {
       const tip = at(`middle_03_${s}`);
       if (knuckle >= 0 && tip >= 0) seg('fingers', new RegExp(`^(middle|index|ring)_0[23]_${s}$`), P(`middle_01_${s}`), P(`middle_03_${s}`), knuckle, tip, 0.5);
       for (const c of this.rig.slice(from)) c.side = s;
+      const knee = P(`calf_${s}`).y;
+      for (const bone of [`calf_${s}`, `thigh_${s}`]) {
+        const pts = byBone(new RegExp(`^${bone.replace(`_${s}`, '')}.*_${s}$`)).filter((p) => Math.abs(p.y - knee) < 0.06);
+        if (!pts.length) continue;
+        const front = pts.reduce((p, q) => (q.z > p.z ? q : p));
+        this.knees.push({ side: s, bone: at(bone), local: front.clone().applyMatrix4(new Matrix4().copy(skeleton.boneInverses[at(bone)]!).multiply(bindFrame)), at: new Vector3() });
+      }
       for (const bone of [`foot_${s}`, `ball_${s}`]) {
         const pts = byBone(new RegExp(`^${bone}$`));
         if (!pts.length) continue;
@@ -220,7 +229,7 @@ export class BodyContact {
       out.a.copy(c.a).applyMatrix4(this.skeleton.bones[c.bone]!.matrixWorld);
       out.b.copy(c.b).applyMatrix4(this.skeleton.bones[c.boneB]!.matrixWorld);
     });
-    for (const s of this.soles) s.at.copy(s.local).applyMatrix4(this.skeleton.bones[s.bone]!.matrixWorld);
+    for (const s of [...this.soles, ...this.knees]) s.at.copy(s.local).applyMatrix4(this.skeleton.bones[s.bone]!.matrixWorld);
   }
 
   /** World to head space (the outline's). */

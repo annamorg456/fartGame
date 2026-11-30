@@ -11,7 +11,7 @@ import { playFart, playVoice } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { CLOUD_FRAME, type FartFrom, type FillBox } from './clouds.ts';
 import type { ContactShift } from './contactFit.ts';
-import { catchLimbs } from './limbNet.ts';
+import { catchLimbs, ground } from './limbNet.ts';
 import type { LeanWorld } from './world.ts';
 
 export interface ScenePart {
@@ -67,6 +67,8 @@ export class ScenePlayer {
   lens: { eye: Vector3; target: Vector3; fov: number } | null = null;
   /** The safety net under the poses (the checker turns it off to see them bare). */
   net = true;
+  /** He kneels on the floor in this (put on it by his knees). */
+  kneels: () => boolean = () => false;
   /** Farts in this part make no sound (the cut scene's opening cloud). */
   silentFarts = false;
   /** The beat's fart kind (the cloud's tint and the recording's length). */
@@ -164,6 +166,7 @@ export class ScenePlayer {
       if (this.fit && key.startsWith('girl')) this.fitTo(c, 1);
       c.poseAt(clip, this.t);
     }
+    if (this.net && this.kneels()) ground(this.him, 0);
     // The limbs put right where the pose has them in the floor or in the other (engine/limbNet.ts).
     if (this.net) catchLimbs(this.him, this.herFree ? [] : [this.her, ...[...this.cast].filter(([k]) => k.startsWith('girl')).map(([, c]) => c)], 0);
     if (this.plan) (this.cast.get(this.victim) ?? this.him).jolt(coughNod(this.t, this.plan.coughs));

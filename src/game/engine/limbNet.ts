@@ -26,10 +26,14 @@ const PRESS = 0.016;
 const HELD = 0.007;
 /** The furthest an arm is turned out of the way (radians): away from its own body, and in towards it. */
 /** A trunk on its back is wider low down than its capsules: feet beside it keep this much more. */
-const BESIDE = 0.02;
+const BESIDE = 0.035;
 const OUT_MOST = 0.75;
 const IN_MOST = 0.3;
 const LIFT_MOST = 0.5;
+/** One whose hips are this high stands (m). */
+const STANDS = 0.7;
+/** A body this far in or over the floor is put on it (m: less is how its knees are measured). */
+const SUNK = 0.025;
 const TURN = 0.035;
 
 /**
@@ -42,6 +46,7 @@ export const SOLIDS: ReadonlyArray<{ rect: readonly [number, number, number, num
 ];
 
 const TRUNK: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'thigh', 'neck', 'shoulders']);
+const BODY: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'shoulders']);
 const UNDER: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'neck', 'shoulders', 'upperarm', 'head']);
 const ANY: ReadonlySet<Part> = new Set<Part>(['chest', 'belly', 'hips', 'thigh', 'shin', 'neck', 'shoulders']);
 const LEGS: ReadonlySet<Part> = new Set<Part>(['thigh', 'shin', 'foot', 'hips']);
@@ -64,12 +69,13 @@ export function inCapsule(p: Vector3, r: number, c: Seg, out: Vector3): number {
   return d;
 }
 
-/** The deepest of some balls in some capsules. */
-export function deepest(balls: ReadonlyArray<{ p: Vector3; r: number }>, caps: ReadonlyArray<Capsule>, parts: ReadonlySet<Part>): number {
+/** The deepest of some balls in some capsules (a trunk `wide` wider than its capsules: one on its back or front is, low down). */
+export function deepest(balls: ReadonlyArray<{ p: Vector3; r: number }>, caps: ReadonlyArray<Capsule>, parts: ReadonlySet<Part>, wide = 0): number {
   let best = 0;
   for (const c of caps) {
     if (!parts.has(c.part)) continue;
-    for (const b of balls) best = Math.max(best, inCapsule(b.p, b.r, c, away));
+    const more = wide && BODY.has(c.part) ? wide : 0;
+    for (const b of balls) best = Math.max(best, inCapsule(b.p, b.r + more, c, away));
   }
   return best;
 }
@@ -118,16 +124,16 @@ function legsOut(c: LeanCharacter, other: LeanCharacter, along: Vector3): void {
     if (!pose || !shin || !foot.length) continue;
     const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
       ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (shin.ra + (shin.rb - shin.ra) * f) * 0.74 })),
-      ...foot.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r + BESIDE })),
+      ...foot.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r })),
     ];
-    const now = deepest(own(pose), caps, UNDER);
+    const now = deepest(own(pose), caps, UNDER, BESIDE);
     if (now <= PRESS) continue;
     const s = pose.root.clone().sub(mid).dot(side) >= 0 ? 1 : -1;
     const goal = (far: number): Vector3 => pose.end.clone().addScaledVector(side, s * far);
     const pole = (far: number): Vector3 => side.clone().multiplyScalar(s * far * 0.8);
     const at = (far: number): number => {
       const to = bendTwoBone(pose, goal(far), pole(far));
-      return to ? deepest(own(to), caps, UNDER) : 9;
+      return to ? deepest(own(to), caps, UNDER, BESIDE) : 9;
     };
     let best = 0;
     let depth = now;
@@ -166,6 +172,8 @@ function tighten(far: number, step: number, clear: (f: number) => boolean): numb
 function handsOut(c: LeanCharacter, other: LeanCharacter): void {
   const caps = other.contact?.capsules;
   if (!caps) return;
+  // (A trunk lying down is wider low down than its capsules.)
+  const wide = lying(other.contact!, new Vector3())?.flat ? 0.02 : 0;
   const memory = lastWay.get(c) ?? {};
   lastWay.set(c, memory);
   for (const limb of ARMS) {
@@ -178,14 +186,14 @@ function handsOut(c: LeanCharacter, other: LeanCharacter): void {
       ...palm.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r })),
       ...[0.3, 0.65].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (fore.ra + (fore.rb - fore.ra) * f) * 0.9 })),
     ];
-    const now = deepest(own(pose), caps, ANY);
+    const now = deepest(own(pose), caps, ANY, wide);
     if (now <= HELD + LEAST) {
       delete memory[limb];
       continue;
     }
     const at = (way: Vector3, far: number): number => {
       const to = bendTwoBone(pose, pose.end.clone().addScaledVector(way, far));
-      return to ? deepest(own(to), caps, ANY) : 9;
+      return to ? deepest(own(to), caps, ANY, wide) : 9;
     };
     let best: { way: number; far: number; d: number } | null = null;
     const order = memory[limb] === undefined ? WAYS.map((_, i) => i) : [memory[limb]!, ...WAYS.map((_, i) => i).filter((i) => i !== memory[limb])];
@@ -337,6 +345,38 @@ export function catchStill(c: LeanCharacter, floor: number): void {
   armsOver(c, floor);
 }
 
+/** One who stands on nothing (a pose made on longer legs): down onto the floor, body and all. */
+function standDown(c: LeanCharacter, floor: number): void {
+  const hips = c.contact?.capsules.find((k) => k.part === 'hips');
+  if (!hips || hips.a.y - floor < STANDS) return;
+  let low = 9;
+  for (const s of c.contact!.soles) low = Math.min(low, s.at.y);
+  const gap = low - floor;
+  if (gap < LEAST * 2 || gap > 0.09) return;
+  c.settle(-gap);
+}
+
+/**
+ * One on his knees put on the floor by them, body and all: a kneel blended into a stand sinks or floats on the bodies the
+ * kneel was not made for (the Sniff's get-up). As far as he kneels: not at all once his shins are up.
+ */
+export function ground(c: LeanCharacter, floor: number): void {
+  if (!c.contact) return;
+  c.group.updateMatrixWorld(true);
+  c.contact.update();
+  let low = 9;
+  let kneels = 0;
+  for (const k of c.contact.capsules) {
+    if (k.part !== 'shin') continue;
+    const w = Math.max(0, Math.min(1, (0.25 - (k.a.y - k.b.y)) / 0.25));
+    kneels = Math.max(kneels, w);
+    if (w > 0) for (const n of c.contact.knees) if (n.side === k.side) low = Math.min(low, n.at.y);
+  }
+  const d = low - floor;
+  if (!kneels || (d > -SUNK && d < SUNK) || Math.abs(d) > 0.35) return;
+  c.settle(-(d > 0 ? d - SUNK / 2 : d + SUNK / 2) * kneels);
+}
+
 /** Puts the limbs right after a scene's pose: him and the girls on him, on a floor at `floor` (null: no floor under them). */
 export function catchLimbs(him: LeanCharacter | null, girls: readonly LeanCharacter[], floor: number | null): void {
   const all = [...(him ? [him] : []), ...girls];
@@ -344,6 +384,7 @@ export function catchLimbs(him: LeanCharacter | null, girls: readonly LeanCharac
     c.group.updateMatrixWorld(true);
     c.contact?.update();
   }
+  if (floor !== null) for (const g of girls) standDown(g, floor);
   const along = new Vector3();
   if (him?.contact) for (const g of girls) {
     if (!g.contact) continue;

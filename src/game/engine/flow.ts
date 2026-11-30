@@ -301,6 +301,7 @@ export async function startSniff(): Promise<void> {
     player = new ScenePlayer(w, w.him!, w.sophie!);
     player.fit = (her) => contactShift(`sniff:${staging}`, her, save.him.body);
     player.fitWhen = sniffWindow(part.meta);
+    player.kneels = () => true;
     w.him!.setVisible(true);
     w.sophie!.setVisible(true);
     w.him!.clearFaces();
@@ -346,6 +347,7 @@ async function startGirlSniff(girl: FartGirlId): Promise<void> {
     player = new ScenePlayer(w, w.him!, g.c);
     player.fit = (her) => contactShift(`sniff:spot:${last.spot ?? ''}`, her, save.him.body);
     player.fitWhen = sniffWindow(part.meta);
+    player.kneels = () => true;
     w.him!.setVisible(true);
     g.c.setVisible(true);
     w.him!.clearFaces();
@@ -463,6 +465,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
         // E2A: two girls taking turns (the other watches from the couch; engine/sessionTurns.ts).
         const p0 = player;
         // E3B: every girl's own fit to the position of the moment (the parts are baked on Sophie).
+        if (!board) player.kneels = () => (run instanceof LeanSessionRun ? run.positionNow : pos.id) === 'hip_sniff';
         if (!board) player.fit = (girl) => run instanceof LeanSessionRun && run.together ? null : contactShift(fitKey(run instanceof LeanSessionRun ? run.positionNow : pos.id, req.room), girl, save.him.body);
         let bench: Bench | null = board ? null : await makeBench({
           girls: req.girls, roam, sophie: w.sophie!, pack, dress: save.dress, time: save.time, player: p0, bare: () => run?.bare ?? false, position: () => (run instanceof LeanSessionRun ? run.positionNow : pos.id),

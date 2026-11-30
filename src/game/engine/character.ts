@@ -258,6 +258,14 @@ export class LeanCharacter {
     }
   }
 
+  /** The posed body moved up or down (taken off again before the next pose, as the shift is). */
+  settle(dy: number): void {
+    this.shifted.y += dy;
+    this.group.position.y += dy;
+    this.group.updateMatrixWorld(true);
+    this.contact?.update();
+  }
+
   private poseClip(clip: AnimationClip, time: number): void {
     if (this.clip !== clip || !this.action) {
       this.mixer.stopAllAction();
