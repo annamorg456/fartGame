@@ -231,6 +231,8 @@ export class LeanCharacter {
   readonly shift = new Vector3();
   /** Moved, the feet (and the hands) stay where the clip has them: the legs and arms bend. */
   readonly plant = { feet: true, hands: false };
+  /** Where it stood the frame before (engine/world.ts: whether it walks). */
+  readonly stood = new Vector3();
   /** How far the trunk leans forward over the clip's (degrees: a kneeling man at a shorter girl's hips). */
   lean = 0;
   readonly limbs = new Limbs();

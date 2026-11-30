@@ -10,9 +10,9 @@ export interface LimbPose {
 
 /**
  * The limb with its end at `goal` (as near as it reaches), its middle joint in the plane it is in now, turned towards `pole`
- * (an offset of the middle joint); null for a straight limb with no plane.
+ * (an offset of the middle joint), a straight one towards `spare`; null for a straight limb with no plane.
  */
-export function bendTwoBone(p: LimbPose, goal: Vector3, pole?: Vector3): LimbPose | null {
+export function bendTwoBone(p: LimbPose, goal: Vector3, pole?: Vector3, spare?: Vector3): LimbPose | null {
   const l1 = p.mid.distanceTo(p.root);
   const l2 = p.end.distanceTo(p.mid);
   const dir = goal.clone().sub(p.root);
@@ -21,6 +21,8 @@ export function bendTwoBone(p: LimbPose, goal: Vector3, pole?: Vector3): LimbPos
   const out = p.mid.clone().sub(p.root);
   if (pole) out.add(pole);
   out.addScaledVector(dir, -out.dot(dir));
+  // (Nearly straight: the way a knee goes.)
+  if (spare && out.lengthSq() < 4e-4) out.copy(spare).addScaledVector(dir, -spare.dot(dir));
   if (out.lengthSq() < 1e-8) return null;
   out.normalize();
   const cos = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));

@@ -29,6 +29,7 @@ const HELD = 0.007;
 const BESIDE = 0.02;
 const OUT_MOST = 0.75;
 const IN_MOST = 0.3;
+const LIFT_MOST = 0.5;
 const TURN = 0.035;
 
 /**
@@ -116,7 +117,7 @@ function legsOut(c: LeanCharacter, other: LeanCharacter, along: Vector3): void {
     const foot = balls(c.limbs.capsule(limb, 'foot'), [0, 0.5, 1]);
     if (!pose || !shin || !foot.length) continue;
     const own = (p: LimbPose): Array<{ p: Vector3; r: number }> => [
-      ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (shin.ra + (shin.rb - shin.ra) * f) * 0.8 })),
+      ...[0.2, 0.4, 0.6, 0.8, 1].map((f) => ({ p: p.mid.clone().lerp(p.end, f), r: (shin.ra + (shin.rb - shin.ra) * f) * 0.74 })),
       ...foot.map((b) => ({ p: b.p.clone().add(p.end).sub(pose.end), r: b.r + BESIDE })),
     ];
     const now = deepest(own(pose), caps, UNDER);
@@ -214,7 +215,7 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
   for (const limb of ARMS) {
     const root = c.limbs.root(limb);
     if (!root) continue;
-    const own = [...balls(c.limbs.capsule(limb, 'upperarm'), [0.45, 0.75, 1], 0.85), ...balls(c.limbs.capsule(limb, 'forearm'), [0.5, 1], 0.85), ...balls(c.limbs.capsule(limb, 'hand'), [0.8], 0.8)];
+    const own = [...balls(c.limbs.capsule(limb, 'upperarm'), [0.45, 0.75, 1], 1), ...balls(c.limbs.capsule(limb, 'forearm'), [0.25, 0.5, 0.75, 1], 1), ...balls(c.limbs.capsule(limb, 'hand'), [0.8], 0.9)];
     if (!own.length) continue;
     const deep = (angle: number): number => {
       if (!angle) return deepest(own, caps, LEGS);
@@ -222,7 +223,7 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
       return deepest(own.map((b) => ({ p: b.p.clone().sub(root).applyQuaternion(q).add(root), r: b.r })), caps, LEGS);
     };
     const now = deep(0);
-    if (now <= PRESS + 0.006) continue;
+    if (now <= HELD + LEAST) continue;
     // Away from his own body first: the turn that takes the elbow off the middle.
     const side = new Vector3(along.z, 0, -along.x);
     const s = Math.sign(own[2]!.p.clone().sub(root).dot(side)) || 1;
@@ -235,18 +236,36 @@ function slideArms(c: LeanCharacter, other: LeanCharacter, along: Vector3): void
         depth = d;
         best = outTurn * a;
       }
-      if (d <= PRESS) break;
+      if (d <= HELD) break;
     }
-    if (depth > PRESS) for (let a = TURN; a <= IN_MOST; a += TURN) {
+    if (depth > HELD) for (let a = TURN; a <= IN_MOST; a += TURN) {
       const d = deep(-outTurn * a);
       if (d < depth - 0.004) {
         depth = d;
         best = -outTurn * a;
       }
-      if (d <= PRESS) break;
+      if (d <= HELD) break;
     }
-    if (best && depth <= PRESS) best = Math.sign(best) * tighten(Math.abs(best), TURN, (x) => deep(Math.sign(best) * x) <= PRESS);
+    if (best && depth <= HELD) best = Math.sign(best) * tighten(Math.abs(best), TURN, (x) => deep(Math.sign(best) * x) <= HELD);
     if (best) c.limbs.turn(limb, q.setFromAxisAngle(UP, best));
+    if (depth <= HELD + LEAST) continue;
+    // Nowhere to slide to (an arm laid over her legs): up onto them.
+    const arm = [...balls(c.limbs.capsule(limb, 'upperarm'), [0.45, 0.75, 1], 1), ...balls(c.limbs.capsule(limb, 'forearm'), [0.25, 0.5, 0.75, 1], 1), ...balls(c.limbs.capsule(limb, 'hand'), [0.8], 0.8)];
+    const way = arm[2]!.p.clone().sub(root).setY(0).normalize();
+    const axis = new Vector3().crossVectors(way, UP).normalize();
+    const lifted = (a: number): number => {
+      q.setFromAxisAngle(axis, a);
+      return deepest(arm.map((b) => ({ p: b.p.clone().sub(root).applyQuaternion(q).add(root), r: b.r })), caps, LEGS);
+    };
+    let up = 0;
+    for (let a = TURN; a <= LIFT_MOST; a += TURN) {
+      const d = lifted(a);
+      if (d >= depth - 0.002) continue;
+      depth = d;
+      up = a;
+      if (d <= HELD) break;
+    }
+    if (up) c.limbs.turn(limb, q.setFromAxisAngle(axis, up));
   }
 }
 
@@ -287,18 +306,35 @@ function armsOver(c: LeanCharacter, floor: number | null): void {
     const fore = c.limbs.capsule(limb, 'forearm');
     const pose = c.limbs.pose(limb);
     if (!hand || !fore || !pose) continue;
-    const ends = [...balls(hand, [0, 1], 0.8), ...balls(fore, [0, 0.3, 0.6], 0.9), ...balls(c.limbs.capsule(limb, 'fingers'), [0.5, 1])];
-    const move = new Vector3();
-    for (const { p, r } of ends) {
-      const low = floor === null ? 0 : floor - (p.y - r);
-      if (low > move.y && low < 0.2) move.y = low;
-      for (const s of SOLIDS) {
-        const out = outOfSolid(p, r, s);
-        if (out && out.length() < HAND_MOST && out.lengthSq() > move.lengthSq()) move.copy(out);
+    const out = (ends: ReadonlyArray<{ p: Vector3; r: number }>): Vector3 => {
+      const move = new Vector3();
+      for (const { p, r } of ends) {
+        const low = floor === null ? 0 : floor - (p.y - r);
+        if (low > move.y && low < 0.2) move.y = low;
+        for (const s of SOLIDS) {
+          const way = outOfSolid(p, r, s);
+          if (way && way.length() < HAND_MOST && way.lengthSq() > move.lengthSq()) move.copy(way);
+        }
       }
+      return move;
+    };
+    // The elbow's end first (the hand stays), then the hand's.
+    const elbow = out(balls(fore, [0, 0.3], 1.1));
+    if (elbow.length() >= LEAST) {
+      c.limbs.swing(limb, elbow.multiplyScalar(1.1));
+      c.limbs.bend(limb, pose.end);
     }
-    if (move.length() >= LEAST) c.limbs.bend(limb, pose.end.add(move), move.clone().multiplyScalar(1.5));
+    const end = out([...balls(c.limbs.capsule(limb, 'hand'), [0, 1], 0.8), ...balls(c.limbs.capsule(limb, 'forearm'), [0.6], 0.9), ...balls(c.limbs.capsule(limb, 'fingers'), [0.5, 1])]);
+    if (end.length() >= LEAST) c.limbs.bend(limb, pose.end.add(end), end.clone().multiplyScalar(1.5));
   }
+}
+
+/** Free roam: one who is still (a seat, a stove, a table): feet on her floor, arms over and out of the furniture. */
+export function catchStill(c: LeanCharacter, floor: number): void {
+  c.group.updateMatrixWorld(true);
+  c.contact?.update();
+  feetUp(c, floor);
+  armsOver(c, floor);
 }
 
 /** Puts the limbs right after a scene's pose: him and the girls on him, on a floor at `floor` (null: no floor under them). */

@@ -11,6 +11,8 @@ import { Clouds } from './clouds.ts';
 import { type HousePeriod, lightAt } from '../core/daylight.ts';
 import { LeanHouse, levelAtY } from './house.ts';
 import { LIGHT } from './materials.ts';
+import { UPPER_Y } from '../data/upstairs.ts';
+import { catchStill } from './limbNet.ts';
 import { dentFurniture, pressBodies } from './press.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
@@ -110,12 +112,22 @@ export class LeanWorld {
     requestAnimationFrame(loop);
   }
 
+  /** A girl who is not walking in free roam: her feet and arms out of the floor and the furniture (engine/limbNet.ts). */
+  private still(c: LeanCharacter, him: boolean): void {
+    const moved = c.group.position.distanceToSquared(c.stood) > 1e-7;
+    c.stood.copy(c.group.position);
+    if (him || moved) return;
+    const floor = c.group.position.y > UPPER_Y / 2 ? UPPER_Y : 0;
+    if (Math.abs(c.group.position.y - floor) < 0.03) catchStill(c, floor);
+  }
+
   /** Soft contact for this frame's poses (engine/press.ts): flesh in scenes and sessions, the soft furniture always. */
   contacts(): void {
     const here = [...CHARACTERS].filter((c) => c.group.parent && c.group.visible);
     for (const c of here) c.group.updateMatrixWorld();
     const phase = game.get().phase;
     const him = this.him?.group.parent ? this.him : null;
+    if (phase === 'roam') for (const c of here) this.still(c, c === him);
     if (him && !him.group.visible) him.group.updateMatrixWorld();
     pressBodies(him, here.filter((c) => c !== him), phase === 'session' || phase === 'cutscene' || phase === 'result');
     dentFurniture(him && !him.group.visible && phase !== 'roam' ? [him, ...here] : here);

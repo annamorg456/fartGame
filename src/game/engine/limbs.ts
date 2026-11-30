@@ -11,6 +11,7 @@ export class Limbs {
   private readonly bent: Array<{ bone: Bone; rest: Quaternion }> = [];
   private contact: BodyContact | null = null;
   private spine: Bone[] = [];
+  private readonly toes: Partial<Record<LimbId, Bone>> = {};
 
   /** The body it bends (character.ts setParts). */
   rig(skeleton: Skeleton, contact: BodyContact): void {
@@ -22,6 +23,8 @@ export class Limbs {
       const names = limb.startsWith('leg') ? [`thigh_${s}`, `calf_${s}`, `foot_${s}`] : [`upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`];
       const found = names.map((n) => skeleton.bones.find((b) => b.name === n));
       if (found.every(Boolean)) this.bones[limb] = found as [Bone, Bone, Bone];
+      const toe = limb.startsWith('leg') ? skeleton.bones.find((b) => b.name === `ball_${s}`) : undefined;
+      if (toe) this.toes[limb] = toe;
     }
   }
 
@@ -50,7 +53,8 @@ export class Limbs {
   bend(limb: LimbId, goal: Vector3, pole?: Vector3): void {
     const bones = this.bones[limb];
     const now = this.pose(limb);
-    const to = now && bendTwoBone(now, goal, pole);
+    const toe = this.toes[limb]?.getWorldPosition(new Vector3()).sub(now?.end ?? goal);
+    const to = now && bendTwoBone(now, goal, pole, toe);
     if (!bones || !now || !to) return;
     const [a, b, c] = bones;
     const turn = c.getWorldQuaternion(new Quaternion());

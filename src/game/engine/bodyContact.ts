@@ -26,6 +26,26 @@ interface CapsuleRig {
   rb: number;
 }
 
+/** Limbs whose flesh lies off the bone (a calf, a thigh): their capsule runs through the flesh's middle. */
+const FLESHY: ReadonlySet<Capsule['part']> = new Set<Capsule['part']>(['thigh', 'shin', 'upperarm', 'forearm']);
+
+/** A limb's line through the middle of its flesh: the bone's, moved at each half by how far off it the skin's middle is. */
+export function fleshAxis(pts: readonly Vector3[], a: Vector3, b: Vector3): [Vector3, Vector3] {
+  const ab = b.clone().sub(a);
+  const len2 = ab.lengthSq() || 1e-6;
+  const off = [new Vector3(), new Vector3()];
+  const n = [0, 0];
+  for (const p of pts) {
+    const d = p.clone().sub(a);
+    const h = d.dot(ab) / len2;
+    if (h < 0.05 || h > 0.95) continue;
+    const k = h < 0.5 ? 0 : 1;
+    off[k]!.add(d.addScaledVector(ab, -h));
+    n[k]!++;
+  }
+  return [a.clone().add(off[0]!.multiplyScalar(1 / Math.max(1, n[0]!))), b.clone().add(off[1]!.multiplyScalar(1 / Math.max(1, n[1]!)))];
+}
+
 const tmpM = new Matrix4();
 const tmpV = new Vector3();
 
@@ -63,9 +83,10 @@ export class BodyContact {
       }
     }
     const byBone = (re: RegExp): Vector3[] => points.filter((q) => re.test(names[q.bone] ?? '')).map((q) => q.p);
-    const seg = (part: Capsule['part'], re: RegExp, a: Vector3, b: Vector3, boneA: number, boneB: number, q = 0.8, grow = 0): void => {
+    const seg = (part: Capsule['part'], re: RegExp, boneEnd: Vector3, boneTip: Vector3, boneA: number, boneB: number, q = 0.8, grow = 0): void => {
       const pts = byBone(re);
       if (!pts.length || boneA < 0) return;
+      const [a, b] = FLESHY.has(part) ? fleshAxis(pts, boneEnd, boneTip) : [boneEnd, boneTip];
       const ab = b.clone().sub(a);
       const len2 = ab.lengthSq() || 1e-6;
       const near: number[] = [];
@@ -107,7 +128,7 @@ export class BodyContact {
     for (const s of ['l', 'r'] as const) {
       const from = this.rig.length;
       seg('thigh', new RegExp(`^thigh.*_${s}$`), P(`thigh_${s}`), P(`calf_${s}`), at(`thigh_${s}`), at(`calf_${s}`), 0.7);
-      seg('shin', new RegExp(`^calf.*_${s}$`), P(`calf_${s}`), P(`foot_${s}`), at(`calf_${s}`), at(`foot_${s}`), 0.72);
+      seg('shin', new RegExp(`^calf.*_${s}$`), P(`calf_${s}`), P(`foot_${s}`), at(`calf_${s}`), at(`foot_${s}`), 0.88);
       seg('foot', new RegExp(`^(foot|ball)_${s}$`), P(`foot_${s}`), P(`ball_${s}`), at(`foot_${s}`), at(`ball_${s}`) >= 0 ? at(`ball_${s}`) : at(`foot_${s}`), 0.5);
       seg('upperarm', new RegExp(`^upperarm.*_${s}$`), P(`upperarm_${s}`), P(`lowerarm_${s}`), at(`upperarm_${s}`), at(`lowerarm_${s}`), 0.6);
       seg('forearm', new RegExp(`^lowerarm.*_${s}$`), P(`lowerarm_${s}`), P(`hand_${s}`), at(`lowerarm_${s}`), at(`hand_${s}`), 0.6);
@@ -119,10 +140,9 @@ export class BodyContact {
       for (const bone of [`foot_${s}`, `ball_${s}`]) {
         const pts = byBone(new RegExp(`^${bone}$`));
         if (!pts.length) continue;
-        const low = pts.reduce((x, y) => (y.y < x.y ? y : x));
-        // The ball and the tip of the toes; under the heel and its back edge.
-        const ahead = bone.startsWith('ball') ? 1 : -1;
-        for (const p of [low, pts.reduce((x, y) => (y.z * ahead - y.y > x.z * ahead - x.y ? y : x))]) {
+        // The lowest of it in five ways (flat, on the toes, on the heel, on either edge).
+        const under = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, z]) => pts.reduce((p, q) => (q.x * x! + q.z * z! - q.y > p.x * x! + p.z * z! - p.y ? q : p)));
+        for (const p of new Set(under)) {
           this.soles.push({ side: s, bone: at(bone), local: p.clone().applyMatrix4(new Matrix4().copy(skeleton.boneInverses[at(bone)]!).multiply(bindFrame)), at: new Vector3() });
         }
       }
