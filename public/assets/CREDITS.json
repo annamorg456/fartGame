@@ -3325,13 +3325,6 @@
           "usedFor": "Kneel"
         },
         {
-          "title": "Universal Animation Library 1 (Standard): Fixing_Kneeling",
-          "author": "Quaternius",
-          "license": "CC0-1.0",
-          "url": "https://opengameart.org/node/174563",
-          "usedFor": "Kneel, leaning in to sniff"
-        },
-        {
           "title": "Universal Animation Library 1 (Standard): Idle_Loop",
           "author": "Quaternius",
           "license": "CC0-1.0",
@@ -3883,6 +3876,13 @@
           "license": "CC0-1.0",
           "url": "https://opengameart.org/node/174563",
           "usedFor": "Kneel, leaning in to sniff"
+        },
+        {
+          "title": "Universal Animation Library 1 (Standard): Idle_Loop",
+          "author": "Quaternius",
+          "license": "CC0-1.0",
+          "url": "https://opengameart.org/node/174563",
+          "usedFor": "Kneel, leaning in: three sniffs"
         },
         {
           "title": "Universal Animation Library 1 (Standard): Idle_Loop",

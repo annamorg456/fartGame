@@ -31,7 +31,7 @@ export interface InsideBox {
 }
 
 /** The exposure while the lens is inside the closet (the films expose its inside under the room's). */
-export const INSIDE_EXPOSURE = 0.72;
+export const INSIDE_EXPOSURE = 0.55;
 
 /** Where the lens is for the props' `show`: inside the closet's volume, and at its front (its doorway side). */
 export function lensPlace(p: { x: number; y: number; z: number }, box: InsideBox | null): { inside: boolean; atFront: boolean } {

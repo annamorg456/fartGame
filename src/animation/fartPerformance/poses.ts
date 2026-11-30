@@ -140,6 +140,15 @@ export function cheekLift(s: Side): PerfPose {
   }, { pelvis: [-0.03 * g, 0.015, 0] });
 }
 
+/**
+ * Seated: the leg on the lifted cheek's side comes up off the floor, knee up and out, the shin hanging (the game's fart in
+ * her seat; the user, 2026-11-30: "she lifts a leg while seated").
+ */
+export function seatLegLift(s: Side): PerfPose {
+  const g = sign(s);
+  return pose({ [`thigh_${s}`]: [-20, 0, 12 * g], [`calf_${s}`]: [12, 0, 0], [`foot_${s}`]: [10, 0, 0] }, { free: s === 'l' ? { l: 1, r: 0 } : { l: 0, r: 1 } });
+}
+
 /** Seated: rocks forward (pelvis and back tip toward the knees). */
 export const rockForward = (): PerfPose => pose({
   pelvis: [4, 0, 0], ...both('thigh', [-4, 0, 0]), spine_01: [7, 0, 0], spine_02: [6, 0, 0], spine_03: [3, 0, 0], head: [-8, 0, 0],
@@ -220,7 +229,7 @@ export function stylePoses(style: FartStyle, family: PoseFamily, s: Side, legBac
       return { brace: compose([inhale(), 0.6]), action, release: compose([exhale(), 0.35], [lean(s), 0.4]) };
     }
     case 'proud': {
-      const action = family === 'sit' ? compose([cheekLift(s), 1], [smugChest(s), 0.8])
+      const action = family === 'sit' ? compose([cheekLift(s), 1.15], [seatLegLift(s), 1], [smugChest(s), 0.8])
         : family === 'lie_back' ? compose([kneeUp(s), 1], [hipLift(), 0.6])
         : family === 'lie_front' ? compose([feetUp(), 1], [frontArch(), 0.6])
         : family === 'lie_side' ? compose([sideTuck(), 0.5], [smugChest(s), 0.4])

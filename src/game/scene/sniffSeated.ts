@@ -7,7 +7,7 @@ import type { CharacterEntity, Vec3 } from '../../document/types.ts';
 import { pose } from '../../../tools/boxFilmBuilder.ts';
 import { floorKneel } from '../../../tools/partyFilm/attach.ts';
 import type { LongFilm } from '../../../tools/longFilms/kit.ts';
-import { add, type Cam, DEG, dressActivity, frame, type SniffInput, sniffAndReact, type StageResult, up, walkStart } from './sniffKit.ts';
+import { add, type Cam, DEG, dressActivity, frame, type SniffInput, sniffAndReact, type StageResult, startStanding, up, walkStart } from './sniffKit.ts';
 
 const round2 = (v: number): number => Math.round(v * 100) / 100;
 
@@ -25,6 +25,7 @@ export function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
   const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: 0 });
   const sit = round2(walkEnd + 0.45);
+  startStanding(t, man, o, from, approach);
   t.attachAt(man, sit, t.seatOn('Couch', next, 'clip.sit_couch'), pose(approach, 0), 'clip.sit_couch');
   const sniff = sit + 1.6;
   const react = sniff + 2.4;
@@ -34,7 +35,7 @@ export function couch(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o
   t.lookAt(man, [herX, 0.55, 1.62]);
   // He leans in toward her (the sniff body), she looks at him. `dir`: the way from him to her along the couch.
   const dir = herX > hisX ? 1 : -1;
-  sniffAndReact(t, man, sniff, react, o.enjoy, 'sit');
+  sniffAndReact(t, man, sniff, react, o.enjoy, { family: 'sit', lean: 1.1 });
   t.lookAt(her, man);
   t.expression(her, 'expr_smirk', sniff + 0.9, 3.0, 0.95);
   const mid: Vec3 = [(herX + hisX) / 2, 0, 1.75];
@@ -82,13 +83,14 @@ export function seatedChair(t: LongFilm, man: CharacterEntity, her: CharacterEnt
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
   const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: faceYaw });
   const kneel = round2(walkEnd + 0.45);
+  startStanding(t, man, o, from, approach);
   t.attachAt(man, kneel, floorKneel(kneelAt, [-toHim[0], 0, -toHim[2]], 'clip.kneel'), pose(approach, faceYaw), 'clip.kneel');
   const sniff = kneel + 1.2;
   const react = sniff + 2.4;
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, faceYaw), 'clip.idle_breathing');
   t.lookAt(man, up(chair.at, 0.55));
-  sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
+  sniffAndReact(t, man, sniff, react, o.enjoy, { family: 'kneel', lean: 0.6 });
   // She looks down at him (the look-at turns her head), then back to her screen or her plate.
   t.lookAt(her, man);
   t.expression(her, 'expr_smirk', sniff + 0.8, 3.0, 0.95);
@@ -131,6 +133,7 @@ export function onBed(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
   const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: faceYaw });
   const kneel = round2(walkEnd + 0.45);
+  startStanding(t, man, o, from, approach);
   const his = t.seatOn('Bed', 'kneel_foot', 'clip.cov_kneel_foot_search', { offset: [-0.62, 0, -1.07], yaw: -90 });
   t.attachAt(man, kneel, his, pose(approach, faceYaw), 'clip.cov_kneel_foot_search');
   const sniff = kneel + 1.4;
@@ -138,7 +141,7 @@ export function onBed(t: LongFilm, man: CharacterEntity, her: CharacterEntity, o
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, faceYaw), 'clip.idle_breathing');
   t.lookAt(man, hips);
-  sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel');
+  sniffAndReact(t, man, sniff, react, o.enjoy, { family: 'kneel', lean: 0.6 });
   t.lookAt(her, man);
   t.expression(her, 'expr_smirk', sniff + 0.8, 3.0, 0.95);
   const opening = cam('Sniff · bed · the bed', [2.6, 1.7, 4.6], [-0.4, 0.6, 2.95], 20);

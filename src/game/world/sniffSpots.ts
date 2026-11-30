@@ -34,6 +34,8 @@ export interface SpotSniff {
 
 /** Activities nobody farts at in free roam: the fridge (not staged), asleep. */
 const NO_FART = new Set<ActivityId>(['fridge', 'sleep', 'away']);
+/** Spots with no room for the cameras: the entrance (W1's staircase stands where they would). */
+const NO_STAGE = new Set(['entrance']);
 /** First a straight or slightly turned kneel (with a step aside at a seat), then wider angles. */
 const NEAR_ANGLES = [0, 30, -30];
 const WIDE_ANGLES = [55, -55, 80, -80];
@@ -72,7 +74,7 @@ function openSide(nav: NavGrid, x: number, z: number, yaw: number): 1 | -1 {
 
 /** The staging at a spot, or null when no facing and angle leave him a clear way in. */
 export function planSpotSniff(activity: ActivityId, spot: ActivitySpot, nav: NavGrid): SpotSniff | null {
-  if (NO_FART.has(activity)) return null;
+  if (NO_FART.has(activity) || NO_STAGE.has(spot.key)) return null;
   const [x, , z] = spot.stand.at;
   const stoodUp = !!spot.seat;
   const facings = stoodUp ? [spot.stand.yaw + 180, spot.stand.yaw, spot.stand.yaw + 90, spot.stand.yaw - 90] : [spot.stand.yaw];

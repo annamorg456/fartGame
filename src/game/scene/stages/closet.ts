@@ -29,7 +29,7 @@ const CLOSET_EV = -1.4;
  * body elsewhere: the skinny one's head went 20 cm through the back wall, the built one's feet 14 cm through the foot
  * end; with these every body spans the closet's middle 1.42 m, 11 cm clear of each end).
  */
-export const CLOSET_FIT = { riderY: 0.25, ahead: -0.002, him: { normal: 0, skinny: 0.315, built: -0.245, fit: 0.02 } as Record<HisLook['body'], number> };
+export const CLOSET_FIT = { riderY: 0.218, ahead: -0.046, him: { normal: 0, skinny: 0.315, built: -0.245, fit: 0.02 } as Record<HisLook['body'], number> };
 
 /** Every attachment of a character (its own and its keys'), changed once each. */
 function eachAttachment(t: StageInput['t'], c: CharacterEntity, f: (a: Attachment) => void): void {

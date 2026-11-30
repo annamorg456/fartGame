@@ -164,6 +164,7 @@ export class LeanGirl {
   /** Busy with something else (a cut scene, a session, a talk scene): the schedule waits until `resume`. */
   hold(): void {
     if (this.mode === 'away') return;
+    this.gesturing = null;
     this.mode = 'busy';
     this.eating = 0;
     this.rising = null;
@@ -205,6 +206,43 @@ export class LeanGirl {
     this.play(clip, { fade: 0.35 });
   }
 
+  /** A baked way of farting where she is (engine/roamFart.ts). */
+  private gesturing: { t: number; at: number; end: number; ready: (() => void) | null } | null = null;
+
+  /** At her activity, free to fart. */
+  get free(): boolean {
+    return this.mode === 'doing' && !this.gesturing;
+  }
+
+  /** Whether a way of farting is baked at her spot. */
+  hasWay(way: string): boolean {
+    return !!this.clip(`fart:${this.key()}:${way}`);
+  }
+
+  /** A baked way of farting where she is (seated she stays in her seat): `ready` at the fart. False when it is not baked. */
+  gesture(way: string, ready: () => void): boolean {
+    const name = `fart:${this.key()}:${way}`;
+    const clip = this.clip(name);
+    if (!clip || !this.free) return false;
+    this.gesturing = { t: 0, at: (this.set.meta[name]?.fartAt as number | undefined) ?? 1.3, end: clip.duration - 0.35, ready };
+    this.play(clip, { fade: 0.35, loop: false });
+    return true;
+  }
+
+  private gestureOn(dt: number): void {
+    const g = this.gesturing!;
+    g.t += dt;
+    if (g.ready && g.t >= g.at) {
+      const ready = g.ready;
+      g.ready = null;
+      ready();
+    }
+    if (g.t >= g.end) {
+      this.gesturing = null;
+      this.loop(0.4);
+    }
+  }
+
   /**
    * Her fart in free roam (GAME_FEEDBACK 3): standing, she farts where she is (`onStand` at once); seated or lying, she
    * gets up first (the baked rise), turns to face the seat, farts standing (`onStand`), stands while he may sniff, turns
@@ -212,6 +250,7 @@ export class LeanGirl {
    */
   fartStanding(onStand: () => void): boolean {
     if (this.mode !== 'doing' || !this.spot) return false;
+    this.gesturing = null;
     if (!this.spot.seat) {
       this.stoodUp = false;
       this.mode = 'farting';
@@ -251,7 +290,8 @@ export class LeanGirl {
         break;
       case 'farting': this.farting(dt); break;
       case 'doing':
-        if (w.time >= this.until && !this.held) this.endActivity(w);
+        if (this.gesturing) this.gestureOn(dt);
+        else if (w.time >= this.until && !this.held) this.endActivity(w);
         break;
       case 'busy':
         if (this.eating > 0) {

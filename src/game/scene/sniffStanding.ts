@@ -10,7 +10,7 @@ import { pose } from '../../../tools/boxFilmBuilder.ts';
 import { floorKneel } from '../../../tools/partyFilm/attach.ts';
 import type { LongFilm } from '../../../tools/longFilms/kit.ts';
 import type { SniffStaging } from '../core/contracts.ts';
-import { add, type Cam, dressActivity, frame, type SniffInput, sniffAndReact, type StageResult, up, walkStart } from './sniffKit.ts';
+import { add, type Cam, dressActivity, frame, type SniffInput, sniffAndReact, type StageResult, startStanding, up, walkStart } from './sniffKit.ts';
 
 interface Move {
   /** Which shot moves. */
@@ -41,17 +41,17 @@ const STANDING: readonly SniffStaging[] = ['stove', 'fridge', 'sink', 'mirror', 
  * and looking at HIPS_Y, his nose is at the middle of her bottom, 2 to 3 cm off her shorts, his face forward and a
  * little up; the lean in dips his forehead to her shorts' hem for a moment, never into her.
  */
-const KNEEL_BACK = 0.29;
+const KNEEL_BACK = 0.203;
+/** Turned round her (the island, a counter behind her): her hip is nearer than the middle of her bottom (m closer). */
+const ANGLED = 0.04;
 /** Where his walk in ends, behind her stand point (m): one step before he gets down. */
 const APPROACH_BACK = 0.7;
 /** Where his face is at the sniff, behind her stand point (m: the face camera's mark). */
 const FACE_BACK = 0.2;
-/** The height he looks at (m): at 1.5 his face tipped steeply up, at 0.95 down into her. */
-const HIPS_Y = 1.28;
 /** His pose at her hips: kneeling, the torso leaning in, the neck and head tipped back a little. */
 const HIS_CLIP = 'clip.kneel_sniff';
-/** The sniff's lean in (the smell body's scale): it brings his head down from her waistband to the middle of her bottom. */
-const SNIFF_LEAN = 1.5;
+/** The sniff itself: he leans in from the hips, three sniffs, back (2.6 s). */
+const SNIFF_CLIP = 'clip.kneel_sniff_in';
 /** Her glance back over her shoulder after his answer (degrees: a small turn, not round to face him). */
 const GLANCE = 35;
 export const isStanding = (s: SniffStaging): boolean => STANDING.includes(s);
@@ -73,13 +73,14 @@ export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity
   her.transform.rotationDeg = [0, herYaw, 0];
   her.pose.clipId = s.seat ? 'clip.stand_hips_back' : s.clip;
   if (!o.stoodUp) dressActivity(her, o);
-  // The built body kneels taller and deeper: 2 cm closer keeps his nose at her as the others (tools/sniffProbe.ts).
-  const kneelBack = (o.angle ? KNEEL_BACK - 0.04 : KNEEL_BACK) - (o.him.body === 'built' ? 0.02 : 0);
+  // The built body leans in a little further: 1 cm back keeps his nose clear of her as the others (tools/sniffCut.mjs --min).
+  const kneelBack = (o.angle ? KNEEL_BACK - ANGLED : KNEEL_BACK) + (o.him.body === 'built' ? 0.012 : 0);
   const kneelAt = add(herAt, back, kneelBack);
   const approach = add(herAt, back, APPROACH_BACK);
   const from = walkStart([o.himAt.x, 0, o.himAt.z], approach);
-  const walkEnd = t.walkPath(man, [from, approach], 0.5, { clipId: 'clip.walk_happy', clipSpeed: 0.85, speed: 1.42, faceAfter: hisYaw });
+  const walkEnd = t.walkPath(man, [from, approach], 0.5, { speed: 1.3, clipSpeed: 1.13, faceAfter: hisYaw });
   const kneel = Math.round((walkEnd + 0.45) * 100) / 100;
+  startStanding(t, man, o, from, approach);
   t.attachAt(man, kneel, floorKneel(kneelAt, f, HIS_CLIP), pose(approach, hisYaw), HIS_CLIP);
   const sniff = kneel + 1.2;
   // Her look back gets its own beat (about 1.3 s on screen) before his reaction.
@@ -87,12 +88,12 @@ export function standing(t: LongFilm, man: CharacterEntity, her: CharacterEntity
   const getUp = react + 2.0;
   t.attachAt(man, getUp, null, pose(approach, hisYaw), 'clip.idle_breathing');
   const faceAt = add(herAt, back, FACE_BACK);
-  t.lookAt(man, up(add(herAt, back, 0.12), HIPS_Y));
   // She invites him in (the user: "she bends a little to invite him closer, especially while cooking, or checking the
   // fridge"): her hips go back as he kneels, held through his sniff and answer, then she straightens. A very light quick
   // wiggle runs on the bent pose (clip.stand_hips_back_shake; the user: "she has to do a VERY LIGHT shake").
   t.block(her, 'base', 'clip.stand_hips_back_shake', Math.max(0, kneel - 0.5), getUp - kneel + 0.3, { loop: true, blendIn: 0.6, blendOut: 0.6 });
-  sniffAndReact(t, man, sniff, react, o.enjoy, 'kneel', SNIFF_LEAN);
+  t.block(man, 'base', SNIFF_CLIP, sniff, 2.6, { blendIn: 0.15, blendOut: 0.25 });
+  sniffAndReact(t, man, sniff, react, o.enjoy);
   // She keeps still while he sniffs (the user: "right as he tries to sniff, she turns around ... thats wrong"); once he
   // has answered she glances back over her shoulder on the cameras' side (a small turn and the head's look-at) with a
   // smirk, and faces her way again as he gets up.

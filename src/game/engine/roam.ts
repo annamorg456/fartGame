@@ -31,11 +31,12 @@ import { playSettings } from '../world/playSettings.ts';
 import { game } from '../world/store.ts';
 import { setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
-import { playFart } from './audio.ts';
+import { playFart, playSound } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
 import { TRAIL_LIFE } from './clouds.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { LeanGirl } from './girl.ts';
+import { type FartPerformer, hipPuff, RoamFarts } from './roamFart.ts';
 import { type FartSource, giveFood, RoamGirls } from './roamGirls.ts';
 import { LeanSophie } from './sophie.ts';
 import { StairsTransit } from './stairs.ts';
@@ -104,6 +105,8 @@ export class LeanRoam {
   /** The storey he is on (0 the ground floor, 1 upstairs). */
   level: Level = 0;
   readonly stairs: StairsTransit;
+  /** Her random farts: what she says first, one of the ways she has, her getting up for his nose. */
+  readonly farts: RoamFarts;
   /** Seconds of free roam so far (the upper floor loads after UPSTAIRS_AFTER, or sooner near the stairs). */
   private played = 0;
   private upstairsAsked = false;
@@ -121,6 +124,12 @@ export class LeanRoam {
       him: () => ({ x: this.player.x, z: this.player.z }),
       sophie: () => ({ x: this.sophie.x, z: this.sophie.z, spot: this.sophie.spotKey, shown: !!w.sophie?.group.visible }),
     }, save.seed);
+    this.farts = new RoamFarts({
+      r: this.r,
+      release: (src, quiet) => this.release(src, 'normal', quiet),
+      free: () => this.active && this.level === 0 && !this.stairs.busy && !game.get().dialog && !game.get().fridgeOpen && game.get().phase === 'roam',
+      puff: (src) => hipPuff(src, (at, dir) => this.w.clouds.trail(at, dir, 'puff')),
+    });
     this.sophie.spotTaken = (key) => this.girls.household.taken(key);
     this.stairs = new StairsTransit(() => w.renderer.canvas.parentElement ?? document.body);
     // A new game or Continue starts on the ground floor (the house may still show the upper floor from before).
@@ -228,7 +237,8 @@ export class LeanRoam {
     this.him.group.rotation.set(0, p.yaw, 0);
     this.him.setVisible(this.camera.mode !== 'pov');
     this.clock(dt);
-    const held = !!game.get().dialog || game.get().prompt?.kind === 'sniff';
+    this.farts.tick(dt);
+    const held = !!game.get().dialog || game.get().prompt?.kind === 'sniff' || this.farts.busy;
     this.sophie.held = held;
     // Her walks are on the ground floor: upstairs he is never in her way.
     this.sophie.tick(dt, game.get().save?.time ?? 0, house.nav, downstairs ? { x: p.x, z: p.z } : { x: 1e4, z: 1e4 });
@@ -287,17 +297,45 @@ export class LeanRoam {
   private maybeFart(minutes: number): void {
     const save = game.get().save;
     // Upstairs (or on the stairs) he would neither see nor smell it: she keeps her gas for later.
-    if (!save || this.calm || this.level !== 0 || this.stairs.busy || game.get().prompt?.kind === 'sniff') return;
-    if (this.sophie.mode !== 'doing' || !rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) {
+    if (!save || this.calm || this.farts.busy || this.level !== 0 || this.stairs.busy || game.get().dialog || game.get().prompt?.kind === 'sniff') return;
+    if (!this.sophie.free || !rollFart(save.girls.sophie.gas, minutes, save.time - this.lastFartTime, this.r)) {
       // The other girls in the house (E2A): one of them may let one go instead.
-      this.girls.roll(minutes, (g, zone) => this.fartGirl(g, zone));
+      this.girls.roll(minutes, (g) => void this.farts.start(this.performerOf(g)));
       return;
     }
-    // Never seated (docs/GAME_FEEDBACK.md 3): on the couch she gets up first.
-    if (this.sophie.seated) {
-      this.lastFartTime = save.time;
-      this.sophie.standToFart(this.player, () => this.fart('normal'));
-    } else this.fart('normal');
+    this.lastFartTime = save.time;
+    this.farts.start(this.sophiePerformer());
+  }
+
+  /** Sophie as one who farts where she is (engine/roamFart.ts). */
+  sophiePerformer(): FartPerformer {
+    const s = this.sophie;
+    return {
+      id: 'sophie', ready: () => s.free, seated: () => s.seated, has: (w) => s.hasWay(w),
+      gesture: (w, f) => s.gesture(w, f), stand: (f) => s.standToFart(this.player, f), source: () => this.sophieSource(),
+    };
+  }
+
+  private performerOf(g: LeanGirl): FartPerformer {
+    return {
+      id: g.id as FartGirlId, ready: () => g.free, seated: () => g.seated, has: (w) => g.hasWay(w),
+      gesture: (w, f) => g.gesture(w, f), stand: (f) => g.fartStanding(f), source: () => this.girls.source(g),
+    };
+  }
+
+  /**
+   * He sniffs a fart she let go in her seat: she gets up first, the stink still on her hips, then `ready` (the cut scene).
+   * False when she is not in her seat (she farted standing).
+   */
+  riseForSniff(ready: () => void): boolean {
+    const last = this.lastFart;
+    if (!last || last.stood) return false;
+    const friend = last.girl && last.girl !== 'sophie' ? this.girls.here(last.girl) : null;
+    if (last.girl && last.girl !== 'sophie' && !friend) return false;
+    return this.farts.rise(friend ? this.performerOf(friend) : this.sophiePerformer(), () => {
+      if (this.lastFart) this.lastFart = { ...this.lastFart, stood: true };
+      ready();
+    });
   }
 
   /** The end of a talk (world/talk.ts): she gets up, turns her back to him and farts; the Sniff prompt follows. */
@@ -333,7 +371,7 @@ export class LeanRoam {
   /** Sophie as a fart source (her hips, her back, her activity's spot). */
   private sophieSource(): FartSource {
     return {
-      id: 'sophie', c: this.w.sophie!, back: (out) => this.sophie.back(out), activity: this.sophie.activity, spot: this.sophie.spotKey,
+      id: 'sophie', c: this.w.sophie!, back: (out) => (this.sophie.seated ? out.set(0, 0.7, 0) : this.sophie.back(out)), activity: this.sophie.activity, spot: this.sophie.spotKey,
       x: this.sophie.x, z: this.sophie.z, yaw: this.sophie.yaw, stood: this.sophie.mode === 'standing',
     };
   }
@@ -345,7 +383,7 @@ export class LeanRoam {
   }
 
   /** A girl's fart (Sophie, or E2A another): the cloud at her hips, a deep sound (sometimes a run), a smirk, the Sniff prompt. */
-  release(src: FartSource, zone: HitZone = 'normal'): void {
+  release(src: FartSource, zone: HitZone = 'normal', quiet = false): void {
     const save = game.get().save;
     // Upstairs, or on the stairs (the fade): nothing he could see or smell.
     if (!save || this.level !== 0 || this.stairs.busy) return;
@@ -356,7 +394,8 @@ export class LeanRoam {
     const hips = src.c.hipsPosition(new Vector3());
     this.w.clouds.burst(hips, src.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
     // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.
-    void playFart(kind === 'long' || kind === 'deadly', run, 0.35).then((seconds) => this.keepPuffing(seconds, kind, src));
+    // A sneaky one: one short, low.
+    void (quiet ? playSound('fart.short', 0.35, 0.4) : playFart(kind === 'long' || kind === 'deadly', run, 0.35)).then((seconds) => this.keepPuffing(Math.max(quiet ? 1.2 : 0, seconds), kind, src));
     src.c.addFaces([{ expr: 'expr_smirk', start: 0.75, length: 2.6, weight: 0.75 }]);
     game.patchSave((s) => withGirl(s, src.id, afterRoamFart));
     this.lastFart = { girl: src.id, spot: src.spot, at: performance.now() / 1000, activity: src.activity, x: src.x, z: src.z, yaw: src.yaw, stood: src.stood, kind };
@@ -453,6 +492,7 @@ export class LeanRoam {
 
   /** Back to free roam after a scene (always on the ground floor): him at `at` (degrees), the standard look. */
   resume(at: { x: number; z: number; yaw: number }): void {
+    this.farts.clear();
     this.toLevel(0);
     const p = this.player;
     p.x = at.x;

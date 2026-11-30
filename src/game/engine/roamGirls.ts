@@ -170,7 +170,7 @@ export class RoamGirls {
   source(g: LeanGirl): FartSource | null {
     if (!isFartGirl(g.id)) return null;
     return {
-      id: g.id, c: g.c, back: (out) => out.set(-Math.sin(g.yaw), 0, -Math.cos(g.yaw)),
+      id: g.id, c: g.c, back: (out) => (g.seated ? out.set(0, 0.7, 0) : out.set(-Math.sin(g.yaw), 0, -Math.cos(g.yaw))),
       activity: g.activity, spot: g.spot?.key ?? null, x: g.x, z: g.z, yaw: g.yaw, stood: g.stoodUp,
     };
   }

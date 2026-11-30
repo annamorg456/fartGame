@@ -50,8 +50,10 @@ ends in a faint, then the story goes on. Everyone in the game is 20 to 26. Surre
    the end card says a new game replaces it, and "Back to the title" keeps it.
 3. **Free roam (as him).** The house, one game minute per real second. Sophie (your girlfriend) and Chiara (your sister,
    just moved in) live there; Kiki, Elena and Maya drop by. Each girl lives her day: cooking, TV, reading, the desk, the
-   mirror, laundry, stretching, a phone call, the window. When one with gas lets one go (a seated girl gets up first), a
-   cloud and a green trail hang behind her and the **Sniff** button shows: press F and a cut scene plays (he goes over,
+   mirror, laundry, stretching, a phone call, the window. Before one with gas lets one go she often says so ("My tummy
+   hurts...", "Sorry, I need to let one go."); then it comes one of many ways: seated she may lift a leg, sneak it or
+   strain and stay in her seat, or get up; standing she pushes her hips out, kicks a leg up, goes on tiptoes. A cloud and a
+   green trail hang behind her (seated, she gets up for you only when you sniff, the stink still on her hips) and the **Sniff** button shows: press F and a cut scene plays (he goes over,
    sniffs first, then reacts; she smirks). After it she may ask "want more?": yes starts a session where you are.
 4. **Talking (E).** She opens with something, you pick a reply that fits it, and a talk may end in "I have a storm
    coming": tell her to let it out (she gets up and farts), tease her, or ask her to hold it. Compliments raise her mood.

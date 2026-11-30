@@ -1,6 +1,7 @@
 // Shared parts of the Sniff cut scene builders (scene/sniffScene.ts, sniffStanding.ts, sniffSeated.ts): the input and
 // result types, the floor maths, the walk in, her activity look, and his sniff and answer.
 import type { CameraEntity, CharacterEntity, SceneDoc, Vec3 } from '../../document/types.ts';
+import { pose } from '../../../tools/boxFilmBuilder.ts';
 import type { LongFilm } from '../../../tools/longFilms/kit.ts';
 import type { FartGirlId, GirlId } from '../core/contracts.ts';
 import type { DressLevel, HisLook } from '../core/types.ts';
@@ -84,12 +85,24 @@ export function dressActivity(her: CharacterEntity, o: SniffInput): void {
   if (o.spot.handProp) her.pose.handProp = o.spot.handProp;
 }
 
-/** He sniffs first (the face, the sound, a sniff body), then reacts by his meter. */
-export function sniffAndReact(t: LongFilm, man: CharacterEntity, sniff: number, react: number, enjoy: boolean, family: 'kneel' | 'sit', lean = 1.1): void {
+/**
+ * He stands where he is from the start: the first attach key holds backwards (without one at 0 he knelt or sat from second
+ * 0 and walked in floating, his walk played on the kneel's frame).
+ */
+export function startStanding(t: LongFilm, man: CharacterEntity, o: SniffInput, from: Vec3, to: Vec3): void {
+  const yaw = Math.hypot(to[0] - from[0], to[2] - from[2]) > 0.05 ? Math.atan2(to[0] - from[0], to[2] - from[2]) / DEG : o.himAt.yaw;
+  t.attachAt(man, 0, null, pose(from, yaw), 'clip.idle_breathing');
+}
+
+/**
+ * He sniffs first (the face and the sound), then reacts by his meter. `smell`: the sniff's body as a smell reaction (the
+ * seated stagings); kneeling he plays its own clip (clip.kneel_sniff_in: the smell body's lean bends the neck down).
+ */
+export function sniffAndReact(t: LongFilm, man: CharacterEntity, sniff: number, react: number, enjoy: boolean, smell?: { family: 'kneel' | 'sit'; lean: number }): void {
   t.expression(man, 'expr_sniff', sniff, 1.6, 0.9);
   t.voice(man, 'sniff', sniff + 0.25, 0.8);
   const event = Object.values(t.doc.timeline.tracks).flatMap((tr) => tr.events ?? [])[0];
-  if (event) t.smellBody(man, 'sniff', sniff, event, { family, scale: lean, length: 1.8 });
+  if (event && smell) t.smellBody(man, 'sniff', sniff, event, { family: smell.family, scale: smell.lean, length: 1.8 });
   if (enjoy) {
     t.expression(man, 'expr_relief', react, 1.8, 0.8);
     t.voice(man, 'mmm', react + 0.2, 0.7);

@@ -87,8 +87,10 @@ export const foursYaw = (p: FoursPlace): number => Math.round((Math.atan2(p.feet
  * type of his, how far he moves along (the recline's mix of two clips lands each body elsewhere) andher seat's height.
  */
 export const FOURS = {
-  him: { x: -0.2, z: 0.05, up: 0.054, back: r4(2 * RECLINE - 0.49), pitch: -1.5 },
-  her: { y: 0.21, ahead: -0.045, pitch: 4 },
+  // The weight of the sitting clip over the lying one (the film's 0.6: his trunk 52 deg up).
+  recline: { w: RECLINE },
+  him: { x: -0.2, z: 0.05, up: 0.054, back: -0.49, pitch: -1.5 },
+  her: { y: 0.187, ahead: -0.088, pitch: 4 },
   // With these every body's back meets the couch's front edge and every head's back is 2 cm from the wall.
   along: { normal: 0, skinny: 0.265, built: -0.178, fit: 0.075 } as Record<HisLook['body'], number>,
   // How far he is lifted (his lowest skin on the floor).
@@ -110,12 +112,12 @@ export const FOURS_AT = { face: [-0.63, 0.68, 0.035], hips: [-0.5, 0.72, 0.03], 
  */
 export const FOURS_LENSES: Readonly<Record<FoursLensRole, FoursLens>> = {
   wide: { name: 'The two of them · wide', eye: [-0.7, 1.35, 1.85], target: [-0.22, 0.52, 0], mm: 24 },
-  twoShot: { name: 'Side on', eye: [-0.3, 0.85, 1.75], target: [-0.22, 0.55, 0], mm: 30 },
+  twoShot: { name: 'At her side', eye: [-0.18, 0.98, 1.02], target: [-0.3, 0.62, 0.02], mm: 24 },
   profileR: { name: 'His profile', eye: [-0.58, 1.0, 0.85], target: [-0.56, 0.68, 0.03], mm: 28 },
   profileL: { name: 'His profile, other side', eye: [-0.58, 1.0, -0.8], target: [-0.56, 0.68, 0.03], mm: 28 },
   profileTight: { name: 'His profile, closer', eye: [-0.79, 1.05, 0.75], target: [-0.56, 0.68, 0.03], mm: 28 },
-  top: { name: 'From above', eye: [-0.1, 1.45, 0.9], target: [-0.42, 0.68, 0.03], mm: 24 },
-  overShoulder: { name: 'Behind her, from above', eye: [-0.82, 1.35, 0.5], target: [-0.22, 0.64, 0], mm: 22 },
+  top: { name: 'From above', eye: [-0.16, 1.24, 0.7], target: [-0.5, 0.68, 0.03], mm: 20 },
+  overShoulder: { name: 'Behind her, from above', eye: [-0.8, 1.3, 0.5], target: [-0.32, 0.62, 0.02], mm: 22 },
   herFace: { name: 'Her face, from the side', eye: [0.12, 1.0, 0.85], target: [0.16, 0.8, 0.03], mm: 35 },
 };
 
@@ -135,7 +137,7 @@ export const foursY = (body: HisLook['body']): number => r4(FOURS.her.y + (FOURS
 /** His half lying, half sitting placement at a place. */
 export function foursLie(p: FoursPlace, body: HisLook['body']): Attachment & { clipId: string } {
   const lie = floorLayBack(foursAt(p, [FOURS.him.x, 0, FOURS.him.z]), [...p.feet]);
-  lie.offset = [0, r4(FOURS.him.up + (FOURS.up[body] ?? 0)), r4(FOURS.him.back + (FOURS.along[body] ?? 0))];
+  lie.offset = [0, r4(FOURS.him.up + (FOURS.up[body] ?? 0)), r4(2 * FOURS.recline.w + FOURS.him.back + (FOURS.along[body] ?? 0))];
   lie.rotationDeg = { ...lie.rotationDeg, pitch: FOURS.him.pitch };
   return lie;
 }
@@ -161,7 +163,7 @@ export function reclineHim(t: LongFilm, p: FoursPlace, man: CharacterEntity, bod
   }
   t.attachAt(man, from, lie, pose(at, foursYaw(p)), 'clip.lie_back');
   t.block(man, 'upper', 'clip.lie_back', from, length, { loop: true, weight: ARMS, blendIn: 0, blendOut: 0 });
-  return { recline: () => void t.block(man, 'base', 'clip.sit_cross_legged', from, length, { loop: true, weight: RECLINE, blendIn: 0, blendOut: 0 }) };
+  return { recline: () => void t.block(man, 'base', 'clip.sit_cross_legged', from, length, { loop: true, weight: FOURS.recline.w, blendIn: 0, blendOut: 0 }) };
 }
 
 /** Her on all fours on him from `from` (her feet flat under her hips beside him, her hands on his raised knees). */

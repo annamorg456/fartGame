@@ -4,6 +4,7 @@ import { BARE_LINES } from './bare.ts';
 import { INTRO_LINES } from './intro.ts';
 import { BEDTIME_LINES } from './bedtime.ts';
 import { POSITION_LINES } from './positions.ts';
+import { ROAM_FART_LINES } from './roamFarts.ts';
 import { GIRL_LINES } from './girls.ts';
 import { SISTER_LINES } from './sister.ts';
 import { TALK_LINES } from './talk.ts';
@@ -15,6 +16,6 @@ function merged(...sets: LinePools[]): LinePools {
   return out;
 }
 
-export const LINES: LinePools = merged(GIRL_LINES, SISTER_LINES, ASK_LINES, TALK_LINES, BARE_LINES, INTRO_LINES, BEDTIME_LINES, POSITION_LINES);
+export const LINES: LinePools = merged(GIRL_LINES, SISTER_LINES, ASK_LINES, TALK_LINES, BARE_LINES, INTRO_LINES, BEDTIME_LINES, POSITION_LINES, ROAM_FART_LINES);
 
 export type { LinePool, LinePools } from './types.ts';

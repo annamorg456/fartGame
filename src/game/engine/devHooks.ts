@@ -11,7 +11,7 @@ import { setPlaySettings } from '../world/playSettings.ts';
 import { useSessionUi } from '../world/sessionUi.ts';
 import { game } from '../world/store.ts';
 import { loadStats } from './assets.ts';
-import { abortSession, enterRoam, roamNow, scenePlayer, sessionNow, startSession } from './flow.ts';
+import { abortSession, enterRoam, roamNow, scenePlayer, sessionNow, startSession, startSniff } from './flow.ts';
 import { leanHost } from './host.ts';
 import { STAGED } from './sophie.ts';
 import { leanWorld } from './world.ts';
@@ -87,6 +87,20 @@ export function installLeanDevHooks(): void {
         const src = r.girls.source(g);
         if (src) r.release(src, 'strong');
       }
+    },
+    /** The Sniff cut scene of a staging straight away (tools/sniffCut.mjs): Sophie's stove, couch, couch_up, or a friend's `spot:<key>`. */
+    async sniffCut(staging: string, answer: 'enjoy' | 'cough' = 'enjoy', girl: FartGirlId = 'kiki'): Promise<boolean> {
+      const r = roamNow();
+      if (!r) return false;
+      const spot = staging.startsWith('spot:') ? staging.slice(5) : undefined;
+      const id = spot ? girl : 'sophie';
+      if (spot && !r.girls.here(girl)) await api.bringIn(girl, 'phone');
+      r.lastFart = {
+        girl: id, spot, at: performance.now() / 1000, activity: staging === 'stove' ? 'cook' : staging === 'fridge' ? 'fridge' : 'phone',
+        x: r.player.x, z: r.player.z, yaw: 0, stood: staging === 'couch_up', kind: answer === 'cough' ? 'deadly' : 'strong',
+      } as NonNullable<typeof r.lastFart>;
+      await startSniff();
+      return game.get().phase === 'cutscene';
     },
     stock(food: FoodId): void {
       game.patchSave((s) => (s.fridge.includes(food) ? s : { ...s, fridge: [...s.fridge, food] }));

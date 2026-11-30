@@ -259,6 +259,8 @@ export async function startSniff(): Promise<void> {
   const w = leanWorld();
   const save = game.get().save;
   if (!w || !roam || !save || !roam.lastFart) return;
+  // She let it go in her seat: she gets up for him first, the stink still on her hips.
+  if (roam.riseForSniff(() => void startSniff())) return;
   // E2A: another girl's Sniff (her own baked part at her spot's staging).
   if (roam.lastFart.girl && roam.lastFart.girl !== 'sophie') {
     await startGirlSniff(roam.lastFart.girl);

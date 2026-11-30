@@ -17,9 +17,7 @@ const HER: Vec3 = [-3.3, 0, 3.6];
  * 50 cm from her: tools/seatedProbe.ts --position hip_sniff), per his body.
  */
 const HIS_CLIP = 'clip.kneel_sniff';
-export const KNEEL_BACK: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0.22, skinny: 0.22, built: 0.21, fit: 0.21 };
-/** The height he looks at (m). */
-const LOOK_Y = 1.2;
+export const KNEEL_BACK: Readonly<Record<StageInput['him']['body'], number>> = { normal: 0.142, skinny: 0.142, built: 0.154, fit: 0.142 };
 const WAIT: Vec3 = [-2.35, 0, 2.6];
 
 export function standingStage(o: StageInput): Stage {
@@ -33,7 +31,6 @@ export function standingStage(o: StageInput): Stage {
   man.pose.clipId = HIS_CLIP;
   man.transform.position = [...knees];
   t.attachAt(man, 0, kneel, pose(knees, 0), HIS_CLIP);
-  t.lookAt(man, [HER[0], LOOK_Y, HER[2]]);
   const standThere = (her: CharacterEntity, at: number): void => {
     if (at < 0.05) {
       her.attachment = null;

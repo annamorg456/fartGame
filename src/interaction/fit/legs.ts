@@ -235,6 +235,10 @@ export function legTarget(mode: LegMode, ctx: LegContext): LegTarget {
   }
 }
 
+/** Crouching: how straight the leg is wanted (of its length), and how far behind the hip the foot may go for it (m). */
+const TUCK_REACH = 0.88;
+const TUCK_BACK = 0.12;
+
 /**
  * Kneeling (follow-up #64): the knee down on the support at `groundY` (seat space), outside `baseHalfWidth` when it
  * kneels astride a character, a little ahead of the hip as far as the thigh reaches; the shin back along the support
@@ -255,7 +259,12 @@ export function kneelTarget(ctx: LegContext, baseHalfWidth: number, groundY: num
   if (tuck) {
     // The foot flat on the surface right under the hip, the knee bent forward (not splayed out): a natural bent-over
     // stance when the hips are high, a squat with the heels down when they are low.
-    const ankle: Vec3 = [x * 0.97, groundY + ctx.dims.ankleHeight, hip[2] - 0.04];
+    // Long legs for how low her hips are: the feet further back, so her thighs stand steep under her as the film's shorter
+    // legs do (under the hip the knees went far ahead and the thighs flattened her bottom).
+    const ankleY = groundY + ctx.dims.ankleHeight;
+    const want = TUCK_REACH * (thigh + shin);
+    const behind = Math.sqrt(Math.max(0, want * want - (hip[1] - ankleY) ** 2 - dx * dx));
+    const ankle: Vec3 = [x * 0.97, ankleY, hip[2] - Math.min(TUCK_BACK, Math.max(0.04, behind))];
     // The toes the way the knee bends, a little out (the kneeling clips rest the insteps on the floor, toes back: kept,
     // the flat foot pointed behind her, sole up: the user's all fours, 2026-11-30).
     return { ankle, pole: [x * 1.1, hip[1] - 0.1, hip[2] + thigh], foot: 'flat', toeDir: [sign * 0.22, 0, 1] };

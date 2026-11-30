@@ -62,6 +62,8 @@ export class LeanSophie {
   private lastHeld: AnimationClip | null = null;
   /** E2A: a spot another girl holds (Sophie picks another activity rather than share it). */
   spotTaken: ((spotKey: string) => boolean) | null = null;
+  /** A baked way of farting where she is (engine/roamFart.ts): its clip's time, the fart's, and what it starts. */
+  private gesturing: { t: number; at: number; end: number; ready: (() => void) | null } | null = null;
   /** Getting up to fart: rising, turning her back to him, holding; `ready` is the fart. */
   private stand: { phase: 'rise' | 'turn' | 'hold' | 'back' | 'sit'; t: number; face: number; ready: (() => void) | null; baked: boolean } | null = null;
 
@@ -122,6 +124,7 @@ export class LeanSophie {
     this.z = s.at[2];
     this.yaw = (s.yaw * Math.PI) / 180;
     this.mode = 'doing';
+    this.gesturing = null;
     this.path = [];
     const [lo, hi] = ACTIVITY_RULES[act].minutes;
     this.until = time + (minutes ?? Math.round(lo + this.r() * (hi - lo)));
@@ -133,6 +136,7 @@ export class LeanSophie {
     const act = STAGED.includes(a) ? a : this.pick(time);
     const s = this.standOf(act);
     this.wanted = act;
+    this.gesturing = null;
     const from = { x: this.x, z: this.z };
     const to = { x: s.at[0], z: s.at[2] };
     const found = nav?.findPath(nav.nearestWalkable(from.x, from.z) ?? from, nav.nearestWalkable(to.x, to.z) ?? to) ?? null;
@@ -171,7 +175,8 @@ export class LeanSophie {
   tick(dt: number, time: number, nav: NavGrid | null, him: { x: number; z: number }): void {
     switch (this.mode) {
       case 'doing':
-        if (time >= this.until && !this.held) this.goTo(this.pick(time), nav, time);
+        if (this.gesturing) this.gestureOn(dt);
+        else if (time >= this.until && !this.held) this.goTo(this.pick(time), nav, time);
         break;
       case 'standing': {
         const st = this.stand;
@@ -306,6 +311,40 @@ export class LeanSophie {
     return spotKeyOf(this.mode === 'walking' || this.mode === 'turning' ? (this.wanted ?? this.activity) : this.activity);
   }
 
+  /** At her activity, free to fart. */
+  get free(): boolean {
+    return this.mode === 'doing' && !this.gesturing;
+  }
+
+  /** Whether a way of farting is baked at her activity. */
+  hasWay(way: string): boolean {
+    return this.set.clips.has(`fart:${this.activity}:${way}`);
+  }
+
+  /** A baked way of farting where she is (seated she stays in her seat): `ready` at the fart. False when it is not baked. */
+  gesture(way: string, ready: () => void): boolean {
+    const name = `fart:${this.activity}:${way}`;
+    const clip = this.set.clips.get(name);
+    if (!clip || !this.free) return false;
+    this.gesturing = { t: 0, at: (this.set.meta[name]?.fartAt as number | undefined) ?? 1.3, end: clip.duration - 0.35, ready };
+    this.c.play(clip, { fade: 0.35, loop: false });
+    return true;
+  }
+
+  private gestureOn(dt: number): void {
+    const g = this.gesturing!;
+    g.t += dt;
+    if (g.ready && g.t >= g.at) {
+      const ready = g.ready;
+      g.ready = null;
+      ready();
+    }
+    if (g.t >= g.end) {
+      this.gesturing = null;
+      this.c.play(this.clip(this.activity), { fade: 0.4 });
+    }
+  }
+
   /** Whether her activity is a seated one (the couch). */
   get seated(): boolean {
     return this.mode === 'doing' && SEATED.includes(this.activity);
@@ -318,6 +357,7 @@ export class LeanSophie {
    */
   standToFart(him: { x: number; z: number }, ready: () => void): boolean {
     if (this.mode !== 'doing' && this.mode !== 'eating') return false;
+    this.gesturing = null;
     const seated = this.seated;
     if (this.mode === 'doing') {
       const s = this.standOf(this.activity);
