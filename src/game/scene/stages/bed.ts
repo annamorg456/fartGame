@@ -42,6 +42,21 @@ const WAIT: Vec3 = [1.35, 0, 3.75];
 const PRONE = { offset: [0.36, 0, -0.55] as Vec3, yaw: 50 };
 const HIP: Vec3 = [-0.37, 0.8, 3.18];
 const HER_SIDE_FACE: Vec3 = [-1.0, 0.74, 3.38];
+/**
+ * Under the duvet (the user, 2026-11-30: "there should be a camera INSIDE the blankets, pointing at him"): every close
+ * lens was outside and showed only the cloth. He lies with his cheek on her hip, his face turned to her legs (measured:
+ * his eyes at (-0.40, 1.03, 3.23), facing (0.52, 0, 0.85)), so the lenses stand over her thigh, 0.3 m from him, looking
+ * back at his face. She faces south: they are at her side or behind her line, more than 60 degrees off her front (the
+ * Bare rule, tested). The bake keeps the cloth clear of them (tools/gamePack/duvetBake.ts), so they are set here only.
+ */
+export const DUVET_LENSES = {
+  face: { name: 'Under the duvet · his face', eye: [-0.14, 1.12, 3.385] as Vec3, target: [-0.4, 0.89, 3.25] as Vec3, mm: 16 },
+  tight: { name: 'Under the duvet · his face, tight', eye: [-0.13, 1.1, 3.37] as Vec3, target: [-0.41, 0.93, 3.245] as Vec3, mm: 20 },
+  two: { name: 'Under the duvet · the two of them', eye: [0.03, 1.1, 3.36] as Vec3, target: [-0.5, 0.85, 3.28] as Vec3, mm: 15 },
+  legs: { name: 'Under the duvet · from her legs', eye: [-0.03, 1.04, 3.3] as Vec3, target: [-0.41, 0.93, 3.25] as Vec3, mm: 17 },
+} as const;
+/** The dutch oven's girl for the Bare rule: her hips under him, facing south, lying. */
+export const DUTCH_HER = { at: [-0.37, 0.72, 3.33] as Vec3, facing: [0, 0, 1] as Vec3, shoulderY: 0.72 };
 
 /**
  * His eyes on the bed, as the floor's (stages/floor.ts hisEyesAim): her seat covers his eyes, so the lens rides 13 cm
@@ -149,7 +164,8 @@ export function dutchOvenStage(o: StageInput): Stage {
   const her = girls[0]!;
   const hers = t.seatOn('Bed', 'lie_right', 'clip.lie_side');
   const his = t.seatOn('Bed', 'lie_left', 'clip.lay_front', PRONE);
-  for (const [c, a, clip, at] of [[her, hers, 'clip.cov_side_sleep', [-0.65, 0, 4.2]], [man, his, 'clip.prone_head_rest', [0.3, 0, 1.9]]] as const) {
+  // Her hand tucked in front of her (side_sleep's rests on the hip his face is on: it went through his nose).
+  for (const [c, a, clip, at] of [[her, hers, 'clip.dutch_side', [-0.65, 0, 4.2]], [man, his, 'clip.prone_head_rest', [0.3, 0, 1.9]]] as const) {
     c.attachment = structuredClone(a);
     c.pose.clipId = a.clipId;
     t.attachAt(c, 0, a, pose([...at], 180));
@@ -166,16 +182,25 @@ export function dutchOvenStage(o: StageInput): Stage {
   t.expression(man, 'expr_eyes_closed', 0.3, 2.4, 0.7);
   t.expression(her, 'expr_smirk', 0.6, 2.0, 0.8);
   const cam = (n: string, eye: Vec3, target: Vec3, mm: number): CameraEntity => cam16(t, n, eye, target, mm);
+  // A lens under the cloth, close to his hair: a near plane of 3 cm (the lean runtime's own).
+  const inside = (l: { name: string; eye: Vec3; target: Vec3; mm: number }): CameraEntity => {
+    const c = cam(l.name, l.eye, l.target, l.mm);
+    c.near = 0.03;
+    return c;
+  };
   const shots: ShotSet = {
     // North of the desk chair (from beyond it the chair's back filled a corner of the frame; W4: from the room's north-east
     // corner, the chair just out of the frame's left edge).
     wide: cam('Under the covers', [1.9, 1.95, 1.75], [-0.45, 0.62, 3.1], 22),
     herFace: cam('Her face', [-0.55, 1.0, 4.45], HER_SIDE_FACE, 40),
-    face: cam('His face on her hip', [-0.2, 1.05, 4.15], HIP, 34),
-    profileL: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),
+    // Under it (DUVET_LENSES): his face, the two of them. Outside: the wide, her face, the hem, the cloth's puff (the two
+    // shot and the one from above showed only cloth, so a deadly one could play without him on screen).
+    face: inside(DUVET_LENSES.face),
+    profileL: inside(DUVET_LENSES.legs),
+    profileTight: inside(DUVET_LENSES.tight),
+    feet: cam('The hip bump', [0.55, 1.15, 1.85], HIP, 32),
     front: cam('The hem', [0.1, 0.95, 4.35], [-0.37, 0.62, 3.8], 30),
-    twoShot: cam('Under the covers, closer', [0.05, 1.4, 4.25], [-0.37, 0.8, 3.2], 26),
-    top: cam('From above', [-0.2, 2.3, 2.9], [-0.4, 0.7, 3.1], 24),
+    twoShot: inside(DUVET_LENSES.two),
   };
   return {
     // His eyes, under the duvet: his cheek on her hip, up along her side to her head, the duvet over them (E3B: his body is

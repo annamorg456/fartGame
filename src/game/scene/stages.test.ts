@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { docs } from '../../document/store.ts';
 import { POSITION_LABEL, type GuyId, type PositionId } from '../core/contracts.ts';
 import { DEFAULT_LOOK } from '../core/save.ts';
+import { bareSafe, inFrontOf } from '../session/bareSafe.ts';
 import { LiveSession } from './session.ts';
+import { DUTCH_HER, DUVET_LENSES } from './stages/bed.ts';
 
 const POSITIONS = Object.keys(POSITION_LABEL) as PositionId[];
 
@@ -64,6 +66,28 @@ describe('the session stages', () => {
     }
     expect(warnings.filter((w) => w.includes('sees her front'))).toEqual([]);
   }, 60_000);
+
+  it('films the dutch oven from under the duvet too, never at her front', () => {
+    for (const l of Object.values(DUVET_LENSES)) {
+      expect(inFrontOf(l, DUTCH_HER)).toBe(false);
+      expect(bareSafe(l, DUTCH_HER)).toBe(true);
+    }
+    for (const dress of ['underwear', 'bare'] as const) {
+      const live = build('dutch_oven', dress);
+      docs.load(live.doc);
+      expect([live.shots.face, live.shots.profileL, live.shots.profileTight].map((c) => c?.name)).toEqual([DUVET_LENSES.face.name, DUVET_LENSES.legs.name, DUVET_LENSES.tight.name]);
+      for (const [i, kind] of (['puff', 'long', 'squeak', 'deadly'] as const).entries()) live.beat(5 + i * 10, kind, i % 2 ? 'enjoy' : 'gag');
+      const doc = docs.store.getState().doc;
+      const onAir = doc.timeline.cameraTrack.map((c) => doc.entities[c.cameraId]?.name ?? '');
+      expect(onAir.some((n) => !n.startsWith('Under the duvet'))).toBe(true);
+      // Every fart has him on screen under the duvet when the smell reaches him (a deadly one once played outside only).
+      const cuts = [...doc.timeline.cameraTrack].sort((a, b) => a.start - b.start).map((c) => ({ at: c.start, under: (doc.entities[c.cameraId]?.name ?? '').startsWith('Under the duvet') }));
+      [5, 15, 25, 35].forEach((t) => {
+        const window = cuts.filter((c, i) => c.under && c.at < t + 4 && (cuts[i + 1]?.at ?? 99) > t + 0.6);
+        expect(window.length, `the fart at ${t} s`).toBeGreaterThan(0);
+      });
+    }
+  }, 30_000);
 
   it('plays the board game when the floor face-sit has another guy', () => {
     const live = build('floor_facesit', 'underwear', ['luca']);
