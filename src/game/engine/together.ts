@@ -34,5 +34,5 @@ export const togetherGirls = (now: FartGirlId, all: readonly FartGirlId[]): Fart
 /** Their keys in the set's parts (the scene player's). */
 export const RIDER_KEYS = ['her', 'girl2', 'girl3'] as const;
 
-/** Each girl's share of the stink when they fart together: the first's whole, the others' a little less. */
-export const togetherShare = (index: number): number => (index === 0 ? 1 : 0.75);
+/** Each girl's share of the stink when they fart together: all of it (the user: "two at the same time ... double the stink"). */
+export const TOGETHER_SHARE = 1;

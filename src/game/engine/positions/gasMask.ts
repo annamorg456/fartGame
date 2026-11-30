@@ -9,6 +9,7 @@
 // a small cloud stays at her hips (most of it goes into the hose). No React.
 import { Box3, Matrix4, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { LeanCharacter } from '../character.ts';
+import { CLOUD_FRAME } from '../clouds.ts';
 import type { ScenePlayer } from '../scenePlayer.ts';
 import type { LeanWorld } from '../world.ts';
 import { HoseTube } from './hoseTube.ts';
@@ -111,11 +112,10 @@ export class GasMaskRig {
   /** Her fart: a small cloud at her hips, a bulge up the hose, a puff at the mask's port as it arrives. */
   fart(kind: string, size: number): void {
     const big = kind === 'deadly' || kind === 'long';
-    this.player.herNow.hipsPosition(p);
-    const back = new Vector3(0, 0, -1).applyQuaternion(this.player.herNow.root.getWorldQuaternion(q));
-    back.y = 0;
-    back.normalize();
-    this.world.clouds.burst(p.clone(), back, kind, size * 0.35);
+    const dir = new Vector3();
+    const side = new Vector3();
+    this.player.herNow.buttPosition(p, dir, side);
+    this.world.clouds.fart({ at: p.clone(), dir, side }, kind, size * 0.35);
     if (kind === 'silent') return;
     this.tube.pulse(this.transit, big ? 1.6 : 1.2);
     this.timers.push(window.setTimeout(() => {
@@ -124,6 +124,8 @@ export class GasMaskRig {
       const at = this.port.clone().applyMatrix4(mask.matrixWorld);
       const out = this.portDir.clone().transformDirection(mask.matrixWorld);
       this.world.clouds.burst(at, out, kind, big ? 0.35 : 0.22);
+      // In his own view: what came up the hose is at his eyes.
+      if (CLOUD_FRAME.pov.value > 0) this.world.clouds.atLens(at, this.world.camera, kind, big ? 1 : 0.6);
     }, this.transit * 1000));
   }
 

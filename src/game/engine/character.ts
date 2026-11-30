@@ -61,6 +61,7 @@ const PULL: Record<string, number> = { clothes: 0.006, cards: 0.02 };
 const KINDS: Record<string, CharKind> = { skin: 'skin', cards: 'cards', clothes: 'cloth', eyes: 'cloth' };
 const tmp = new Vector3();
 const ball = new Vector3();
+const cheek = new Vector3();
 
 export type LimbId = 'leg_l' | 'leg_r' | 'arm_l' | 'arm_r';
 
@@ -89,6 +90,8 @@ export class LeanCharacter {
   private head: Bone | null = null;
   private eyes: Bone[] = [];
   private hips: Bone | null = null;
+  /** The skin's rearmost point of each side of the bottom (the skin mesh, its vertices): where farts come out between. */
+  private butt: { mesh: SkinnedMesh; left: number; right: number } | null = null;
   private chest: Bone | null = null;
   /** Hand-set expression weights (0–1) on top of the envelopes. */
   readonly held: Record<string, number> = {};
@@ -189,6 +192,7 @@ export class LeanCharacter {
     this.eyes = bones.filter((b) => /^eye/.test(b.name));
     this.chest = bones.find((b) => b.name === 'spine_03') ?? null;
     this.hips = bones.find((b) => b.name === 'pelvis') ?? bones[0] ?? null;
+    this.butt = this.findButt();
     const clip = this.clip;
     this.clip = null;
     if (clip) this.play(clip, { fade: 0 });
@@ -493,6 +497,50 @@ export class LeanCharacter {
     if (this.hips) this.hips.getWorldPosition(out);
     else out.copy(this.group.position);
     return out;
+  }
+
+  /** The rearmost skin point each side of the pelvis, in its own frame at the bind pose (x to her left, y up, z ahead). */
+  private findButt(): { mesh: SkinnedMesh; left: number; right: number } | null {
+    const mesh = this.meshes[0];
+    const i = this.hips ? this.skeleton!.bones.indexOf(this.hips) : -1;
+    if (!mesh || i < 0) return null;
+    const pos = mesh.geometry.attributes.position!;
+    const into = new Matrix4().multiplyMatrices(this.skeleton!.boneInverses[i]!, mesh.bindMatrix);
+    const best = [0, 0];
+    const at = [-1, -1];
+    for (let v = 0; v < pos.count; v++) {
+      tmp.fromBufferAttribute(pos, v).applyMatrix4(into);
+      const x = Math.abs(tmp.x);
+      if (x < 0.03 || x > 0.11 || tmp.y > 0.04 || tmp.y < -0.14) continue;
+      const s = tmp.x > 0 ? 0 : 1;
+      if (tmp.z < best[s]!) {
+        best[s] = tmp.z;
+        at[s] = v;
+      }
+    }
+    return at[0]! < 0 || at[1]! < 0 ? null : { mesh, left: at[0]!, right: at[1]! };
+  }
+
+  /**
+   * Where her farts come out and which way (the user, 2026-11-30: the cloud "starts too far back"): between the two sides
+   * of her bottom, on the skin as it is posed now (standing, squatting, lying on her stomach), and her left-right axis for
+   * what is pressed out at the sides.
+   */
+  buttPosition(at: Vector3, dir = new Vector3(), side = new Vector3()): Vector3 {
+    this.hipsPosition(at);
+    if (!this.butt) {
+      dir.set(0, 0, -1).applyQuaternion(this.group.quaternion);
+      side.set(1, 0, 0).applyQuaternion(this.group.quaternion);
+      return at;
+    }
+    const { mesh, left, right } = this.butt;
+    mesh.getVertexPosition(left, cheek).applyMatrix4(mesh.matrixWorld);
+    mesh.getVertexPosition(right, side).applyMatrix4(mesh.matrixWorld);
+    dir.copy(at).negate();
+    at.addVectors(cheek, side).multiplyScalar(0.5);
+    dir.add(at).normalize();
+    side.subVectors(cheek, side).normalize();
+    return at;
   }
 
   get materials(): ShaderMaterial[] {

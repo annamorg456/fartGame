@@ -32,7 +32,7 @@ import { BREAK_SECONDS, EscalationAsk } from './sessionAsk.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { FoursQuestion } from './foursQuestion.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
-import { RIDER_KEYS, togetherShare } from './together.ts';
+import { RIDER_KEYS, TOGETHER_SHARE } from './together.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 
 const SETUP = 2.6;
@@ -449,7 +449,8 @@ export class LeanSessionRun {
     }
     this.presses++;
     const { zone, kind } = acts[0]!;
-    const felt = acts.reduce((sum, a, i) => sum + trained(a.stink) * togetherShare(i), 0);
+    // Each one's whole stink: two at once is double, three triple.
+    const felt = acts.reduce((sum, a, i) => sum + trained(a.stink) * (i ? TOGETHER_SHARE : 1), 0);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
     const answer = this.faintPredicted ? 'none' : answerFor(this.modes.mode === 'rate' ? Math.min(RATE_METER, after) : after, this.r, zone);
