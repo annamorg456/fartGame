@@ -47,8 +47,8 @@ export const UNDER_CLOTH = 0.62;
 const GAS_HALF: readonly [number, number, number] = [0.3, 0.18, 0.26];
 const GAS_UP = 0.06;
 /** The trapped puffs' opacity: thinner and many (the room's clouds' left hard contours on his shirt this close). */
-const GAS_OPACITY = 0.1;
-const GAS_TONE: readonly [number, number, number] = [0.8, 0.92, 0.42];
+const GAS_OPACITY = 0.22;
+const GAS_TONE: readonly [number, number, number] = [1, 1.04, 0.8];
 /** How long a fart's gas counts (s), and how many may hang there: past them no more is added (he stays readable). */
 const GAS_HANGS = 10;
 const GAS_FULL = 3;

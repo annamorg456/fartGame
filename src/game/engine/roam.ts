@@ -33,7 +33,6 @@ import { setTalkFartHook, talkTo } from '../world/talk.ts';
 import { reachScore } from '../world/reach.ts';
 import { playFart, playSound } from './audio.ts';
 import type { LeanCharacter } from './character.ts';
-import { TRAIL_LIFE } from './clouds.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { LeanGirl } from './girl.ts';
 import { type FartPerformer, hipPuff, RoamFarts } from './roamFart.ts';
@@ -45,9 +44,8 @@ import type { LeanWorld } from './world.ts';
 // The user: "keep that line of stink coming from the back hips for a while, and i can still click stink on it" (GAME_FEEDBACK 4):
 // the Sniff prompt stays this long; she waits standing (held) meanwhile.
 export const SNIFF_WINDOW = 14;
-/** Seconds between the cloud's puffs while a fart sounds, and between the wisps of the trail after it. */
+/** Seconds between the cloud's puffs while a fart sounds. */
 const PUFF_EVERY = 0.6;
-const WISP_EVERY = 0.09;
 /** The clock's speed while T is held (one game hour in five seconds). */
 const FAST_FORWARD = 12;
 /** The longest "Wait for gas" skip, in game minutes. */
@@ -167,21 +165,14 @@ export class LeanRoam {
       : `${WAIT_MAX / 60} hours later and still no gas: she needs food. The fridge (E).`, 4.5);
   }
 
-  /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound), then the stink trail. */
+  /** Puffs from her hips every PUFF_EVERY seconds for `seconds` (the length of the fart's sound). */
   private keepPuffing(seconds: number, kind: string, src: FartSource): void {
-    // Through the sound, then a thinner trail from her hips while his Sniff prompt lasts (GAME_FEEDBACK 4).
     const here = (): boolean => src.c.group.visible && this.active && game.get().phase === 'roam';
     const puffs = Math.floor(Math.max(0, seconds - 0.4) / PUFF_EVERY);
     for (let i = 1; i <= puffs; i++) {
       window.setTimeout(() => {
         if (here()) this.w.clouds.burst(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind, 0.5, 0);
       }, (0.35 + i * PUFF_EVERY) * 1000);
-    }
-    // The last wisp goes out as the prompt does: the trail shows as long as he can sniff it.
-    for (let t = 0.8; t < SNIFF_WINDOW - TRAIL_LIFE * 0.7; t += WISP_EVERY) {
-      window.setTimeout(() => {
-        if (here() && game.get().prompt?.kind === 'sniff') this.w.clouds.trail(src.c.hipsPosition(new Vector3()), src.back(new Vector3()), kind);
-      }, t * 1000);
     }
   }
 
@@ -393,6 +384,13 @@ export class LeanRoam {
     const run = this.r() < 0.25 ? 2 + (this.r() < 0.35 ? 1 : 0) : 1;
     const hips = src.c.hipsPosition(new Vector3());
     this.w.clouds.burst(hips, src.back(new Vector3()), kind, kind === 'deadly' || kind === 'long' ? 1.3 : 1, 0.35);
+    // Her hips smell for a while after it, his Sniff prompt and beyond: a wavy line of stink rising off them.
+    this.w.clouds.stink(src.id, (at, back) => {
+      if (!src.c.group.visible || !this.active || game.get().phase !== 'roam' || this.level !== 0) return false;
+      src.c.hipsPosition(at);
+      src.back(back);
+      return true;
+    }, kind);
     // The cloud keeps coming from her hips as long as the fart sounds (3 s and more), following her.
     // A sneaky one: one short, low.
     void (quiet ? playSound('fart.short', 0.35, 0.4) : playFart(kind === 'long' || kind === 'deadly', run, 0.35)).then((seconds) => this.keepPuffing(Math.max(quiet ? 1.2 : 0, seconds), kind, src));
