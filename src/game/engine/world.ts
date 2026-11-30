@@ -8,12 +8,16 @@ import { audioContext, preloadSounds } from './audio.ts';
 import { LeanCharacter } from './character.ts';
 import { type ClipSet, clipSet } from './clips.ts';
 import { Clouds } from './clouds.ts';
-import { type HousePeriod, LeanHouse, levelAtY } from './house.ts';
+import { type HousePeriod, lightAt } from '../core/daylight.ts';
+import { LeanHouse, levelAtY } from './house.ts';
 import { LIGHT } from './materials.ts';
 import { gpuTest, saveTier, savedTier } from './quality.ts';
 import { Renderer } from './renderer.ts';
 import { sophieParts } from './cast.ts';
 import { playSettings } from '../world/playSettings.ts';
+import { game } from '../world/store.ts';
+import { loadSlot } from '../world/saveSlot.ts';
+import { START_TIME } from '../core/save.ts';
 
 export type FrameHook = (dt: number) => void;
 
@@ -26,9 +30,14 @@ const KEY = 0.75;
  * than the day's (walls 169 against 114 in sRGB), so her skin went up into the tone curve's white shoulder (the user,
  * 2026-11-29: "sophie has almost the same color of the wall"). Night now reads a little dimmer than day.
  */
-const NIGHT_EXPOSURE = 0.6;
+const NIGHT_EXPOSURE = 0.42;
 /** Each period's exposure. */
-const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 0.8, day: 1.2 };
+const EXPOSURE: Readonly<Record<HousePeriod, number>> = { night: NIGHT_EXPOSURE, evening: 0.72, day: 2 };
+
+/** The hour the house is lit for behind the title: the saved game's (Continue), else a new game's morning. */
+async function startTime(): Promise<number> {
+  return (await loadSlot())?.time ?? START_TIME;
+}
 
 /** A neutral studio light for the creator (no room): soft from above, a little from the front. */
 const STUDIO_SH: number[] = [2.4, 2.35, 2.3, 0.9, 0.88, 0.86, 0.35, 0.34, 0.33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.1, -0.1, -0.1];
@@ -85,6 +94,7 @@ export class LeanWorld {
       for (const h of this.hooks) h(dt);
       this.clouds.setBodies(this.camera, this.him, this.rider ?? this.sophie);
       this.clouds.update(dt);
+      this.followClock();
       this.updateLight();
       this.renderer.render(this.scene, now);
       // The frame's work: the world's logic, the draw and (with ?benchSync) the GPU's finish (the perf gate's frame time).
@@ -98,7 +108,7 @@ export class LeanWorld {
   loadHouse(): Promise<void> {
     this.houseLoad ??= (async () => {
       const pack = await loadPack();
-      const [house, sophie, set] = await Promise.all([LeanHouse.load(playSettings().lighting), LeanCharacter.load('sophie', sophieParts(pack, 'dressed')), clipSet('roam-sophie')]);
+      const [house, sophie, set] = await Promise.all([LeanHouse.load(lightAt(await startTime(), playSettings().lighting)), LeanCharacter.load('sophie', sophieParts(pack, 'dressed')), clipSet('roam-sophie')]);
       this.house = house;
       this.sophie = sophie;
       this.sophieSet = set;
@@ -107,6 +117,19 @@ export class LeanWorld {
       void preloadSounds(['fart.short', 'fart.long', 'lib.sniff']).catch(() => undefined);
     })();
     return this.houseLoad;
+  }
+
+  /** The house's light by the game's clock (core/daylight.ts), or the look held in the settings. */
+  private followClock(): void {
+    const time = game.get().save?.time;
+    if (time === undefined || !this.house || this.creator) return;
+    void this.house.setLight(lightAt(time, playSettings().lighting)).catch(() => undefined);
+  }
+
+  /** Every baked light of the house loaded (one after the other, in the background), when the clock drives it. */
+  async loadLights(): Promise<void> {
+    if (!this.house || playSettings().lighting !== 'cycle') return;
+    for (const p of ['day', 'evening', 'night'] as const) await this.house.ensurePeriod(p).catch(() => undefined);
   }
 
   /** Every program the game draws compiles now, behind the loading screen (none is created during play). */
@@ -122,7 +145,8 @@ export class LeanWorld {
 
   /** The people's light: the probe of the room the focus is in (the creator: a studio light). */
   updateLight(): void {
-    LIGHT.exposure.value = (this.creator || !this.house ? 1 : EXPOSURE[this.house.period]) * LIGHT.dim.value;
+    const l = this.house?.light;
+    LIGHT.exposure.value = (this.creator || !l ? 1 : EXPOSURE[l.from] + (EXPOSURE[l.to] - EXPOSURE[l.from]) * (l.from === l.to ? 0 : l.mix)) * LIGHT.dim.value;
     const room = this.creator ? null : this.house?.roomAt(this.focus.x, this.focus.z, levelAtY(this.focus.y)) ?? null;
     const sh = room?.sh;
     // A single probe in the middle of a room sees mostly the dim floor and ceiling, so its light alone left faces
