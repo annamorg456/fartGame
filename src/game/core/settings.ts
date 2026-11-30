@@ -2,15 +2,15 @@
 // sensitivity, invert Y, Auto timing for the bar, tutorial hints, the director on or off, whether she asks about going
 // bare in a session (core/bareAsk.ts). Defaults, validation of a stored copy (a bad field falls back to its default,
 // never the whole set), and the key list. Pure.
+import type { LightingLook } from './daylight.ts';
 import type { DressLevel } from './types.ts';
 
+export type { LightingLook } from './daylight.ts';
 export type QualityLevel = 'low' | 'medium' | 'high';
-/** The house's light in free roam: the night with the lamps on (the default; the user, 2026-11-29: "make the default run
- * on night, not day"), the evening (a low golden sun and a few lamps) or daylight. */
-export type LightingLook = 'night' | 'evening' | 'day';
 
 export interface Settings {
-  version: 1;
+  /** 2: the house's light follows the clock (a version-1 copy held the night whatever the hour: it gets the cycle). */
+  version: 2;
   /** Applied to the save (core/dress.ts keeps Bare inside sessions only). */
   dress: DressLevel;
   quality: QualityLevel;
@@ -24,19 +24,20 @@ export interface Settings {
   hints: boolean;
   /** Random events in free roam (the director). */
   events: boolean;
+  /** The house's light: the clock's (core/daylight.ts; the user, 2026-11-30: "a day night cycle"), or one look held. */
   lighting: LightingLook;
   /** In a session, she asks once his meter passes 40 whether her underwear comes off (core/bareAsk.ts). */
   askBare: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1, dress: 'dressed', quality: 'medium', volume: 0.8, mouse: 1, invertY: false, autoBar: false, hints: true, events: true, lighting: 'night',
+  version: 2, dress: 'dressed', quality: 'medium', volume: 0.8, mouse: 1, invertY: false, autoBar: false, hints: true, events: true, lighting: 'cycle',
   askBare: true,
 };
 
 const DRESS: readonly DressLevel[] = ['dressed', 'underwear', 'bare'];
 const QUALITY: readonly QualityLevel[] = ['low', 'medium', 'high'];
-const LIGHTING: readonly LightingLook[] = ['night', 'evening', 'day'];
+const LIGHTING: readonly LightingLook[] = ['cycle', 'night', 'evening', 'day'];
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const num = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
@@ -46,7 +47,7 @@ export function parseSettings(raw: unknown): Settings {
   const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings, unknown>>;
   const d = DEFAULT_SETTINGS;
   return {
-    version: 1,
+    version: 2,
     dress: DRESS.includes(s.dress as DressLevel) ? (s.dress as DressLevel) : d.dress,
     quality: QUALITY.includes(s.quality as QualityLevel) ? (s.quality as QualityLevel) : d.quality,
     volume: num(s.volume, d.volume, 0, 1),
@@ -55,7 +56,7 @@ export function parseSettings(raw: unknown): Settings {
     autoBar: bool(s.autoBar, d.autoBar),
     hints: bool(s.hints, d.hints),
     events: bool(s.events, d.events),
-    lighting: LIGHTING.includes(s.lighting as LightingLook) ? (s.lighting as LightingLook) : d.lighting,
+    lighting: s.version === 2 && LIGHTING.includes(s.lighting as LightingLook) ? (s.lighting as LightingLook) : d.lighting,
     askBare: bool(s.askBare, d.askBare),
   };
 }

@@ -154,8 +154,8 @@ untouched).
 
 ## Settings (Esc, or Settings on the title)
 
-Dress level; quality (Low, Medium, High: the first start tests the graphics and picks one); lighting (Night with the lamps
-on, Evening sun, or Day; it changes when the house loads); volume; mouse sensitivity; invert Y; **Auto timing** (the bar
+Dress level; quality (Low, Medium, High: the first start tests the graphics and picks one); lighting (by the clock: dawn
+05:30 to 07:30, daylight, the golden evening from 16:30, night from 19:15 with the lamps on; or one of them all day); volume; mouse sensitivity; invert Y; **Auto timing** (the bar
 times itself, for watching); tutorial hints; random events; ask about going bare. Settings are kept in the browser; the
 game save (one slot) and the story's progress are in the browser's IndexedDB: clearing the site's data deletes them.
 

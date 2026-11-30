@@ -24,6 +24,8 @@ export const LIGHT = {
   dim: { value: 1 },
   /** The camera-side fill (a share of the key). */
   fill: { value: 0.3 },
+  /** How far the house's light has gone from one baked period to the next (the day and night cycle: house.ts setLight). */
+  mix: { value: 0 },
 };
 
 /**
@@ -59,8 +61,11 @@ void main() {
 const ROOM_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
 uniform sampler2D lightMap;
+uniform sampler2D lightMapB;
 uniform vec3 color;
 uniform float lightScale;
+uniform float lightScaleB;
+uniform float lightMix;
 uniform float lightFloor;
 uniform float exposure;
 uniform float alphaCut;
@@ -72,6 +77,11 @@ void main() {
 	// The hue in the colour, the level in the alpha, both as square roots (game-pack house encodeLightmap).
 	vec4 lm = texture2D( lightMap, vUv1 );
 	vec3 light = lm.rgb * lm.rgb * max( lm.a * lm.a * lightScale, lightFloor );
+	// The next period's bake while the light changes (a uniform branch: one lookup the rest of the day).
+	if ( lightMix > 0.001 ) {
+		vec4 lb = texture2D( lightMapB, vUv1 );
+		light = mix( light, lb.rgb * lb.rgb * max( lb.a * lb.a * lightScaleB, lightFloor ), lightMix );
+	}
 	gl_FragColor = vec4( albedo.rgb * light * exposure, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -86,8 +96,11 @@ export interface RoomUniforms {
   [key: string]: IUniform;
   map: IUniform<Texture>;
   lightMap: IUniform<Texture>;
+  lightMapB: IUniform<Texture>;
   color: IUniform<Color>;
   lightScale: IUniform<number>;
+  lightScaleB: IUniform<number>;
+  lightMix: IUniform<number>;
   lightFloor: IUniform<number>;
   exposure: IUniform<number>;
   alphaCut: IUniform<number>;
@@ -102,7 +115,8 @@ export function roomMaterial(map: Texture | null, color: Color, lightMap: Textur
     uvTransform.copy(map.matrix);
   }
   const uniforms: RoomUniforms = {
-    map: { value: map ?? WHITE }, lightMap: { value: lightMap }, color: { value: color.clone() }, lightScale: { value: lightScale },
+    map: { value: map ?? WHITE }, lightMap: { value: lightMap }, lightMapB: { value: lightMap }, color: { value: color.clone() },
+    lightScale: { value: lightScale }, lightScaleB: { value: lightScale }, lightMix: LIGHT.mix,
     lightFloor: { value: 0 }, exposure: LIGHT.exposure, alphaCut: { value: alphaCut }, uvTransform: { value: uvTransform },
   };
   const m = new ShaderMaterial({ name: 'room', uniforms, vertexShader: ROOM_VERTEX, fragmentShader: ROOM_FRAGMENT });

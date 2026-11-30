@@ -47,8 +47,8 @@ export function SettingsPanel() {
       <Row label="Quality" note="Lower is faster on a laptop.">
         <Choice<QualityLevel> id="quality" value={s.quality} onPick={(v) => set('quality', v)} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} />
       </Row>
-      <Row label="Lighting" note="The house at night with the lamps on, in the evening sun, or in daylight. Changes when the house loads (New game or Continue).">
-        <Choice<LightingLook> id="lighting" value={s.lighting} onPick={(v) => set('lighting', v)} options={[['night', 'Night'], ['evening', 'Evening'], ['day', 'Day']]} />
+      <Row label="Lighting" note="By the clock: daylight, the evening sun, the night with the lamps on. Or one of them all day.">
+        <Choice<LightingLook> id="lighting" value={s.lighting} onPick={(v) => set('lighting', v)} options={[['cycle', 'By the clock'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']]} />
       </Row>
       <Row label="Volume">
         <input type="range" min={0} max={1} step={0.05} value={s.volume} data-testid="set-volume" onChange={(e) => set('volume', Number(e.target.value))} />

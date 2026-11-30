@@ -44,11 +44,12 @@ describe('the phone app', () => {
     expect(new Set([m.pick, ...m.more]).size).toBe(4);
     expect(phoneMenu(4, 9)).toEqual(m);
   });
-  it('lights the house at night by default and keeps a stored Day', () => {
-    expect(DEFAULT_SETTINGS.lighting).toBe('night');
-    expect(parseSettings({}).lighting).toBe('night');
-    expect(parseSettings({ lighting: 'day' }).lighting).toBe('day');
-    expect(parseSettings({ lighting: 'evening' }).lighting).toBe('evening');
-    expect(parseSettings({ lighting: 'dusk' }).lighting).toBe('night');
+  it('lights the house by the clock by default and keeps a stored look; an old copy held the night: it gets the cycle', () => {
+    expect(DEFAULT_SETTINGS.lighting).toBe('cycle');
+    expect(parseSettings({}).lighting).toBe('cycle');
+    expect(parseSettings({ version: 1, lighting: 'night' }).lighting).toBe('cycle');
+    for (const look of ['night', 'evening', 'day', 'cycle'] as const) expect(parseSettings({ version: 2, lighting: look }).lighting).toBe(look);
+    expect(parseSettings({ version: 2, lighting: 'dusk' }).lighting).toBe('cycle');
+    expect(withSetting(DEFAULT_SETTINGS, 'lighting', 'day').lighting).toBe('day');
   });
 });
