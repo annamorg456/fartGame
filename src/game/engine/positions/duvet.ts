@@ -4,7 +4,10 @@
 // the root holds it still, the second bone under her hips lifts it when she farts (the studio's fart bump,
 // src/blanket/fartBump.ts: up in 0.3 s, held, down in 1.5 s); the trapped gas leaks out at the hems nearest her hips as
 // small clouds. While it shows, the bedroom's own baked duvet is hidden (the studio does the same: a blanket replaces
-// the bed's duvet). No React.
+// the bed's duvet). Under it (the user, 2026-11-30: "a camera INSIDE the blankets, pointing at him"): while the lens on
+// air (the stage's cameras under the duvet, or his eyes) is below the cloth, the cloth is darker (a thick cover from
+// inside) and the gas trapped with them shows (its own clouds, drawn only then: from outside the puffs would stand out past
+// the cloth's edge). No React.
 import {
   Bone, BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, type Mesh, type Object3D, RGBAFormat, type ShaderMaterial,
   Skeleton, SkinnedMesh, UnsignedByteType, Vector3,
@@ -12,6 +15,7 @@ import {
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BUMP_LIFE, bumpEnvelope } from '../../../blanket/fartBump.ts';
 import { loadGlb, loadPack } from '../assets.ts';
+import { Clouds, type FillBox } from '../clouds.ts';
 import { charMaterial } from '../materials.ts';
 import type { LeanWorld } from '../world.ts';
 
@@ -36,6 +40,41 @@ const OVER = 0.02;
 
 /** Her farts' bump sizes (the studio's event size: big ones swell more) and the leaks after them. */
 const BIG = new Set(['deadly', 'long']);
+
+/** Under the duvet: the cloth's share of its colour (a thick cover from inside), their skin as bright as in the room (dimmed whole, he read brown). */
+export const UNDER_CLOTH = 0.62;
+/** The room under the cloth round his face that the trapped gas fills (half sizes, m), and how far above the line from her hips to his eyes. */
+const GAS_HALF: readonly [number, number, number] = [0.3, 0.18, 0.26];
+const GAS_UP = 0.06;
+/** The trapped puffs' opacity: thinner and many (the room's clouds' left hard contours on his shirt this close). */
+const GAS_OPACITY = 0.1;
+const GAS_TONE: readonly [number, number, number] = [0.8, 0.92, 0.42];
+/** How long a fart's gas counts (s), and how many may hang there: past them no more is added (he stays readable). */
+const GAS_HANGS = 10;
+const GAS_FULL = 3;
+
+/** How many puffs' worth a fart adds under the duvet (fills), by how much already hangs there. */
+export function gasFills(hanging: number, big: boolean): number {
+  if (hanging >= GAS_FULL) return 0;
+  return big && hanging < 2 ? 2 : 1;
+}
+
+/** The cloth's height over a floor point: the highest grid point within `reach` of it (m), or null off the cloth. */
+export function clothTop(positions: ArrayLike<number>, x: number, z: number, reach = 0.09): number | null {
+  let top: number | null = null;
+  for (let i = 0; i + 2 < positions.length; i += 3) {
+    if (Math.abs(positions[i]! - x) > reach || Math.abs(positions[i + 2]! - z) > reach) continue;
+    const y = positions[i + 1]!;
+    if (top === null || y > top) top = y;
+  }
+  return top;
+}
+
+/** Whether a point is under the cloth (below it, on the bed's side of it). */
+export function underCloth(positions: ArrayLike<number>, p: { x: number; y: number; z: number }): boolean {
+  const top = clothTop(positions, p.x, p.z);
+  return top !== null && p.y < top - 0.005;
+}
 
 /** The bump bone's share of each point: a Gaussian round her hips on the floor plan (the studio's bump shape). */
 export function bumpWeights(positions: ArrayLike<number>, at: readonly [number, number, number], sigma: number): Float32Array {
@@ -116,6 +155,13 @@ export class Duvet {
   private hidden: Mesh[] = [];
   private readonly textures: DataTexture[] = [];
   private leakAt = 0;
+  /** The cloth's points (house space), and the gas under it. */
+  private cloth: ArrayLike<number> = [];
+  private readonly gas = new Clouds(GAS_TONE);
+  /** The fills hanging under it (their ages, s). */
+  private readonly fills: number[] = [];
+  private under = false;
+  private readonly tints: Array<{ value: Color; base: Color }> = [];
 
   private constructor(private readonly world: LeanWorld, readonly meta: DuvetMeta) {
     this.group.name = 'duvet';
@@ -140,6 +186,7 @@ export class Duvet {
     const skeleton = new Skeleton([d.root, d.bump]);
     const clothMesh = cloth;
     const pos = clothMesh.geometry.getAttribute('position');
+    d.cloth = pos.array;
     const [na, nw] = meta.grid;
     const row = nw + 1;
     // The fold shade (the studio's curvature occlusion) as a small texture on the grid, one texel per point.
@@ -170,14 +217,34 @@ export class Duvet {
     }
     d.hidden = own.filter((m) => m.visible);
     for (const m of d.hidden) m.visible = false;
-    world.scene.add(d.group);
+    d.gas.mesh.visible = false;
+    const gas = d.gas.mesh.material as ShaderMaterial;
+    gas.uniforms.opacity!.value = GAS_OPACITY;
+    // A haze over everything in there: cut by their bodies' depth, each flat puff left its outline on his shirt.
+    gas.depthTest = false;
+    d.group.traverse((o) => {
+      const tint = ((o as SkinnedMesh).material as ShaderMaterial | undefined)?.uniforms?.tint as { value: Color } | undefined;
+      if (tint) d.tints.push({ value: tint.value, base: tint.value.clone() });
+    });
+    world.scene.add(d.group, d.gas.mesh);
     return d;
   }
 
-  /** Her fart under it: the bump swells, then the gas leaks at the hems nearest her hips. */
+  /** Her fart under it: the bump swells, the gas fills the room round his face, then leaks at the hems nearest her hips. */
   fart(kind: string, size: number): void {
     const big = BIG.has(kind);
     this.farts.push({ age: 0, size: size * (big ? 1.2 : 0.85) });
+    const eyes = this.world.him?.eyePosition(new Vector3());
+    if (eyes) {
+      const [x, y, z] = this.meta.bump;
+      const box: FillBox = { at: [(x + eyes.x) / 2, (y + eyes.y) / 2 + GAS_UP, (z + eyes.z) / 2], half: GAS_HALF, yaw: 0 };
+      // Out of her seat at once, a big one again a moment later; it thickens fart by fart up to a full haze.
+      const n = gasFills(this.fills.length, big);
+      for (let k = 0; k < n; k++) {
+        this.gas.fill(new Vector3(x, y, z), box, kind, big ? 1.7 : 1.4, k * 0.7);
+        this.fills.push(-k * 0.7);
+      }
+    }
     const hems = this.meta.hems;
     if (!hems.length) return;
     const n = big ? 3 : 2;
@@ -194,15 +261,30 @@ export class Duvet {
 
   frame(dt: number): void {
     for (const f of this.farts) f.age += dt;
+    for (let i = 0; i < this.fills.length; i++) this.fills[i] = this.fills[i]! + dt;
+    while (this.fills.length && this.fills[0]! > GAS_HANGS) this.fills.shift();
     while (this.farts.length && this.farts[0]!.age > BUMP_LIFE) this.farts.shift();
     this.bump.position.y = this.meta.bump[1] + bumpLift(this.farts, this.meta.height);
+    const under = underCloth(this.cloth, this.world.camera.position);
+    if (under !== this.under) {
+      this.under = under;
+      for (const t of this.tints) t.value.copy(t.base).multiplyScalar(under ? UNDER_CLOTH : 1);
+      this.gas.mesh.visible = under;
+      this.world.clouds.mesh.visible = !under;
+    }
+    this.gas.setBodies(this.world.camera, this.world.him, this.world.rider ?? this.world.sophie);
+    this.gas.update(dt);
   }
 
   /** Back to the bedroom's own duvet. */
   remove(): void {
     for (const t of this.timers) window.clearTimeout(t);
     this.timers.length = 0;
-    this.world.scene.remove(this.group);
+    this.world.scene.remove(this.group, this.gas.mesh);
+    this.gas.mesh.geometry.dispose();
+    (this.gas.mesh.material as ShaderMaterial).dispose();
+    this.world.clouds.mesh.visible = true;
+    this.under = false;
     for (const m of this.hidden) m.visible = true;
     this.hidden = [];
     this.group.traverse((o) => {
