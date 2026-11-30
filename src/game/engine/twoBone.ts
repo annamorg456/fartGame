@@ -1,5 +1,5 @@
 // Where a two-bone limb's middle joint goes (engine/character.ts bends it, engine/limbNet.ts looks for the way out). Pure.
-import { Vector3 } from 'three';
+import type { Vector3 } from 'three';
 
 export interface LimbPose {
   root: Vector3;
