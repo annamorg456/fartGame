@@ -126,6 +126,15 @@ export async function startFreePlay(choice: FreePlayChoice): Promise<void> {
       game.patchSave((s) => withGirl(s, 'kiki', (g) => ({ ...g, gas: choice.gas })));
       void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie', 'kiki'], room: 'living' });
       break;
+    // All at once (engine/together.ts): two on the living room floor, three on the bed.
+    case 'both_at_once':
+      game.patchSave((s) => withGirl(s, 'kiki', (g) => ({ ...g, gas: choice.gas })));
+      void startSession({ situation: 'want_more', position: 'floor_facesit', girls: ['sophie', 'kiki'], room: 'living', together: true });
+      break;
+    case 'three_at_once':
+      game.patchSave((s) => ['kiki', 'elena', 'maya'].reduce((v, id) => withGirl(v, id as 'kiki', (g) => ({ ...g, gas: choice.gas })), s));
+      void startSession({ situation: 'bedtime', position: 'bed_facesit', girls: ['kiki', 'elena', 'maya'], together: true });
+      break;
     // E2A: the friends in the house, loaded, at their activities (the household's own days from here).
     case 'friends_over': {
       game.patchSave((s) => ['kiki', 'elena', 'maya'].reduce((v, id) => withGirl(v, id as 'kiki', (g) => ({ ...g, gas: choice.gas })), s));

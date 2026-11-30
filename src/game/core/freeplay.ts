@@ -14,6 +14,8 @@ export type ScenarioId =
   // All fours on the floor (the film's hide and seek pose), against the couch or the kitchen wall.
   | 'fours_couch' | 'fours_wall'
   // E2B: the real sit on the bed; E3A: the hip sniff; the games played on their screens.
+  // All the girls on him at once (engine/together.ts).
+  | 'both_at_once' | 'three_at_once'
   // Bedtime's two nights (engine/bedScene.ts).
   | 'bed_charger' | 'bed_pillow'
   | 'real_sit' | 'hip_sniff' | 'sniff_rounds' | 'clinic' | 'roulette' | 'truth_dare';
@@ -46,6 +48,8 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'hide_seek', group: 'Sessions', title: 'Hide and seek: the closet', detail: 'She finds you in the closet. On all fours.', ready: true },
   { id: 'hip_sniff', group: 'Sessions', title: 'Hip sniff', detail: 'On your knees behind her in the living room, your face at her hips.', ready: true },
   { id: 'two_girls', group: 'Sessions', title: 'Two girls, taking turns', detail: 'Sophie and Kiki on the rug: two farts each, then the other takes over. The one waiting watches from the couch.', ready: true },
+  { id: 'both_at_once', group: 'Sessions', title: 'Two girls, both at once', detail: 'Sophie and Kiki squat on your face together, butt to butt. Every press is both of them.', ready: true },
+  { id: 'three_at_once', group: 'Sessions', title: 'Three girls, all at once', detail: 'On the bed: Kiki and Elena on your face, Maya bent over it. Every press is all three.', ready: true },
   { id: 'talk_storm', group: 'Moments', title: 'Talk to her: a storm coming', detail: 'She sits on the couch, loaded. Talk to her (E) and she gets up to fart.', ready: true },
   { id: 'sniff_couch', group: 'Moments', title: 'Sniff: the couch', detail: 'She gets up from the couch and lets one go. Sniff it (F).', ready: true },
   { id: 'sniff_stove', group: 'Moments', title: 'Sniff: cooking at the stove', detail: 'She farts while she cooks. Sniff it (F).', ready: true },

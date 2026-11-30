@@ -89,7 +89,7 @@ export async function preloadBare(id: GirlId = rider?.id ?? 'sophie'): Promise<v
 }
 
 /** "Take them off": a dip to black, her Bare parts under it, `under()` (the session's camera switch), back. */
-export async function goBare(under: () => void): Promise<void> {
+export async function goBare(under: () => void, others?: () => Promise<void>): Promise<void> {
   const w = leanWorld();
   const c = rider?.c ?? w?.sophie;
   if (!c) return;
@@ -97,6 +97,8 @@ export async function goBare(under: () => void): Promise<void> {
   await fadeTo(1, DIP);
   try {
     await c.setParts(girlParts(pack, rider?.id ?? 'sophie', 'bare', 'session'));
+    // The others on him too (all at once: engine/together.ts).
+    await others?.();
     under();
   } finally {
     await fadeTo(0, DIP);

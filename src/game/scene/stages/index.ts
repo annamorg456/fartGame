@@ -13,6 +13,7 @@ import { gasMaskStage } from './gasMask.ts';
 import { bedRealSitStage, couchSitStage } from './realSit.ts';
 import { seatBoxStage } from './seatBox.ts';
 import { standingStage } from './standing.ts';
+import { togetherStage } from './together.ts';
 import type { StageBuilder } from './types.ts';
 
 const STAGES: Partial<Record<PositionId, StageBuilder>> = {
@@ -38,6 +39,8 @@ const STAGES: Partial<Record<PositionId, StageBuilder>> = {
  */
 export function stageFor(position: PositionId, guys: readonly GuyId[] = [], place?: string): StageBuilder {
   if (position === 'floor_facesit' && guys.length) return boardGameStage;
+  // All the girls on him at once (stages/together.ts).
+  if (place === 'together') return (o) => togetherStage(o, position === 'bed_facesit' ? 'bed' : 'rug');
   // W5: on all fours where the floor face-sit happens (the rug, the kitchen floor): over his face on the floor; at the
   // closet (hide and seek) or anywhere else, the closet.
   if (position === 'all_fours' && (place === 'rug' || place === 'kitchen')) return floorFoursStage;

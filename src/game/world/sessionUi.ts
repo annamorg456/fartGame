@@ -34,6 +34,8 @@ export interface SessionUi {
   girl: FartGirlId;
   /** Every girl of the session and her gas. */
   girls: Array<{ id: FartGirlId; gas: number }>;
+  /** All the girls on him at once: how many (0: one at a time). */
+  together: number;
   position: PositionId;
   /** Seconds left of a break. */
   breakLeft: number;
@@ -47,5 +49,5 @@ export interface SessionUi {
 
 export const useSessionUi = create<SessionUi>()(() => ({
   phase: 'setup', cursor: 0, zones: zonesFor(50), run: 1, runLeft: 0, ring: 0, lastHit: null, meter: 0, gas: 0, farts: 0, pov: false,
-  passedOut: false, result: null, girl: 'sophie', girls: [], position: 'floor_facesit', breakLeft: 0, mode: 'faint', rival: null, acts: null,
+  passedOut: false, result: null, girl: 'sophie', girls: [], together: 0, position: 'floor_facesit', breakLeft: 0, mode: 'faint', rival: null, acts: null,
 }));

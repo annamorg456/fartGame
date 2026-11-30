@@ -9,6 +9,7 @@
 // the set's Bare camera coverage; POV stays on V).
 // W5: the request's own position (its library, its stink strength and build-up); a faint the build-up brings between
 // beats ends it as a predicted one; the floor's "Want me on all fours?" (foursQuestion.ts) switches to all fours.
+import type { AnimationClip } from 'three';
 import { affordable, cursorAt, kindFor, MAX_RUN, outOfGas, periodFor, RUN_WINDOW, startsRun, zoneAt, zonesFor } from '../core/bar.ts';
 import type { FartGirlId, PositionId, SessionChange, SessionHooks, SessionRequest } from '../core/contracts.ts';
 import { withSignature } from '../core/director/people.ts';
@@ -31,6 +32,7 @@ import { BREAK_SECONDS, EscalationAsk } from './sessionAsk.ts';
 import { type ClipSet, clipOf } from './clips.ts';
 import type { FoursQuestion } from './foursQuestion.ts';
 import type { ScenePart, ScenePlayer } from './scenePlayer.ts';
+import { RIDER_KEYS, togetherShare } from './together.ts';
 import { hasIntro, SessionIntro } from './sessionIntro.ts';
 
 const SETUP = 2.6;
@@ -76,8 +78,14 @@ export class LeanSessionRun {
   /** E2A: the girls taking turns on him (one: no turns), their gas, and the current turn's farts. */
   private readonly turns: Array<{ id: FartGirlId; gas: number; used: number }>;
   private turnFarts = 0;
+  /** Presses that gave something. */
+  private presses = 0;
   /** E3A: farts a girl gives before the next one's turn ("Take turns? One each": one). */
   private turnEvery = TURN_FARTS;
+  /** All of them on him at once (engine/together.ts): who, in the order of the set's parts; null: one at a time. */
+  private riders: FartGirlId[] | null = null;
+  /** Going bare with several on him: the others' outfits (the world's). */
+  onBare: (() => Promise<void>) | null = null;
   /** E3A: the escalation questions (sessionAsk.ts), and the world's part of an answer (flow.ts: a position, a room, a join). */
   private readonly escalation: EscalationAsk;
   onChange: ((change: SessionChange) => Promise<void>) | null = null;
@@ -125,10 +133,34 @@ export class LeanSessionRun {
   private part(name: string): ScenePart {
     const s = this.set;
     const bareCam = this.bareQ.bare && s.clips.has(`bare.${name}/camera`);
+    const extras: Record<string, AnimationClip> = {};
+    this.riders?.forEach((_, i) => {
+      const clip = i > 0 ? s.clips.get(`${name}/${RIDER_KEYS[i]}`) : undefined;
+      if (clip) extras[RIDER_KEYS[i]!] = clip;
+    });
     return {
       name, him: clipOf(s, `${name}/him`), her: clipOf(s, `${name}/her`), camera: clipOf(s, bareCam ? `bare.${name}/camera` : `${name}/camera`),
-      pov: s.clips.get(`${name}/pov`) ?? null, meta: s.meta[`${name}/him`]!,
+      pov: s.clips.get(`${name}/pov`) ?? null, meta: s.meta[`${name}/him`]!, ...(this.riders ? { extras } : {}),
     };
+  }
+
+  /** All of them are on him at once. */
+  get together(): boolean {
+    return this.riders !== null;
+  }
+
+  /** Who farts on a press: the girl on him, or every girl on him with her key in the part. */
+  private actors(): Array<{ t: { id: FartGirlId; gas: number; used: number }; key: string }> {
+    if (!this.riders) return [{ t: this.girl, key: 'her' }];
+    return this.riders.flatMap((id, i) => {
+      const t = this.turns.find((x) => x.id === id);
+      return t ? [{ t, key: RIDER_KEYS[i]! }] : [];
+    });
+  }
+
+  /** The gas the bar plays on: hers, or the fullest of the girls on him. */
+  private get barGas(): number {
+    return Math.max(...this.actors().map((a) => a.t.gas));
   }
 
   /** She is Bare now (the dress level, or she took them off). */
@@ -199,7 +231,7 @@ export class LeanSessionRun {
     else if (this.phase !== 'faint' && this.phase !== 'done' && this.phase !== 'ask') this.meter = tickMeter(this.meter, dt);
     const bar = this.phase === 'aim' || this.phase === 'run' ? this.phase : null;
     const pressed = input.take('Space') || input.take('Enter') || input.take('KeyF') || (!!bar && playSettings().autoBar
-      && this.auto.press({ phase: bar, key: `${bar}:${this.run}:${this.rec.farts}`, aimT: this.aimT, period: this.period(), zones: zonesFor(this.girl.gas, bar === 'run') }));
+      && this.auto.press({ phase: bar, key: `${bar}:${this.run}:${this.rec.farts}`, aimT: this.aimT, period: this.period(), zones: zonesFor(this.barGas, bar === 'run') }));
     // Between beats the stage idles (its setup loop) under the bar.
     if (this.player.done && this.player.part === this.setupPart) this.player.play(this.setupPart, { from: 0.3 });
     else if (this.player.done && this.phase !== 'faint' && this.phase !== 'done') this.player.play(this.setupPart);
@@ -211,7 +243,7 @@ export class LeanSessionRun {
         this.aimT += dt;
         // W5: the build-up (the fart box, the dutch oven) can bring the faint between beats.
         if (fainted(this.meter)) this.buildUpFaint();
-        else if (outOfGas(this.girl.gas) && this.pending.length === 0 && !this.nextTurn(true)) this.finish('survived');
+        else if (outOfGas(this.barGas) && this.pending.length === 0 && !this.nextTurn(true)) this.finish('survived');
         else if (pressed) this.hit(this.zoneNow(false), 1);
         break;
       case 'run':
@@ -245,7 +277,7 @@ export class LeanSessionRun {
   }
 
   private zoneNow(run: boolean): HitZone {
-    return zoneAt(cursorAt(this.aimT, this.period()), zonesFor(this.girl.gas, run));
+    return zoneAt(cursorAt(this.aimT, this.period()), zonesFor(this.barGas, run));
   }
 
   private toAim(): void {
@@ -278,7 +310,7 @@ export class LeanSessionRun {
     this.phaseT = 0;
     this.publish(true);
     void this.bareQ.ask(due, this.rec.farts).then(async (choice) => {
-      if (choice === 'off') await goBare(() => this.wentBare());
+      if (choice === 'off') await goBare(() => this.wentBare(), this.onBare ?? undefined);
       if (this.phase === 'ask') this.toAim();
     });
   }
@@ -310,7 +342,8 @@ export class LeanSessionRun {
     const q = this.escalation.next({
       situation: this.req.situation, position: this.position, mode: this.modes.mode,
       girls: [this.girl, ...this.turns.filter((t) => t !== this.girl)].map((t) => ({ id: t.id, gas: t.gas, mood: moods?.[t.id].mood ?? 50 })),
-      meter: this.meter.meter, farts: this.rec.farts, seconds: this.clock,
+      // (Paced by presses: all of them at once give several farts each.)
+      meter: this.meter.meter, farts: this.presses, seconds: this.clock,
     });
     if (!q) return false;
     this.phase = 'ask';
@@ -333,12 +366,19 @@ export class LeanSessionRun {
   join(id: FartGirlId): void {
     const gas = game.get().save?.girls[id].gas ?? 0;
     if (!this.turns.some((t) => t.id === id)) this.turns.push({ id, gas, used: 0 });
+    this.riders = null;
     this.turnFarts = this.turnEvery;
   }
 
-  /** W5: another position's library from here (the floor's all fours): its setup on air, its stink strength. */
-  switchTo(set: ClipSet, position: PositionId): void {
+  /**
+   * W5: another position's library from here (the floor's all fours): its setup on air, its stink strength. `riders`:
+   * all of them on him at once there (engine/together.ts), in the order of the set's parts.
+   */
+  switchTo(set: ClipSet, position: PositionId, riders: FartGirlId[] | null = null): void {
     this.set = set;
+    this.riders = riders;
+    const lead = riders && this.turns.find((t) => t.id === riders[0]);
+    if (lead) this.girl = lead;
     this.position = position;
     this.positions.add(position);
     this.setupPart = this.part('setup');
@@ -367,7 +407,7 @@ export class LeanSessionRun {
    * her place: a short break while the world swaps the rider (onTurn). False when nobody else can.
    */
   private nextTurn(force = false): boolean {
-    if (this.turns.length < 2 || !this.onTurn || (!force && this.turnFarts < this.turnEvery)) return false;
+    if (this.riders || this.turns.length < 2 || !this.onTurn || (!force && this.turnFarts < this.turnEvery)) return false;
     const i = this.turns.indexOf(this.girl);
     for (let k = 1; k < this.turns.length; k++) {
       const next = this.turns[(i + k) % this.turns.length]!;
@@ -394,33 +434,46 @@ export class LeanSessionRun {
   /** A press: the fart she can afford, its beat (or a run's follow-up), the meter it will bring. */
   private hit(pressedZone: HitZone, runIndex: number): void {
     const save = game.get().save!;
-    const girl = this.girl;
-    const zone = affordable(pressedZone, girl.gas);
-    if (!zone) {
+    // Everyone on him gives what she can: one girl, or all of them on the same press (engine/together.ts).
+    const acts = this.actors().flatMap(({ t, key }) => {
+      const z = affordable(pressedZone, t.gas);
+      if (!z) return [];
+      const flavour = save.girls[t.id].flavour;
+      const kind = runIndex > 1 ? (z === 'deadly' || z === 'strong' ? 'sputter' : 'puff') : withSignature(t.id, z, kindFor(z, flavour, this.r), this.r);
+      const stink = stinkOf(z, POSITION_STINK[this.position], flavour ? FOODS[flavour].stink : 1, runIndex - 1);
+      return [{ t, key, zone: z, kind, stink, flavour }];
+    });
+    if (!acts.length) {
       this.finish('survived');
       return;
     }
-    const flavour = save.girls[girl.id].flavour;
-    const kind = runIndex > 1 ? (zone === 'deadly' || zone === 'strong' ? 'sputter' : 'puff') : withSignature(girl.id, zone, kindFor(zone, flavour, this.r), this.r);
-    const food = flavour ? FOODS[flavour].stink : 1;
-    const stink = stinkOf(zone, POSITION_STINK[this.position], food, runIndex - 1);
-    const felt = trained(stink);
+    this.presses++;
+    const { zone, kind } = acts[0]!;
+    const felt = acts.reduce((sum, a, i) => sum + trained(a.stink) * togetherShare(i), 0);
     const queued = this.pending.reduce((s, p) => s + sessionGain(p.stink, save.tolerance), 0);
     const after = this.meter.meter + queued + sessionGain(felt, save.tolerance);
     const answer = this.faintPredicted ? 'none' : answerFor(this.modes.mode === 'rate' ? Math.min(RATE_METER, after) : after, this.r, zone);
-    girl.gas = Math.max(0, girl.gas - HITS[zone].gas);
-    girl.used += HITS[zone].gas;
+    for (const a of acts) {
+      a.t.gas = Math.max(0, a.t.gas - HITS[a.zone].gas);
+      a.t.used += HITS[a.zone].gas;
+    }
     let reachAt: number;
     // A run's follow-up that finishes him plays the tap-out beat like a first hit (W2: without it the faint waited for
     // a faint cut that never came and the session froze at 100).
     if (runIndex === 1 || answer === 'tapout') {
       this.turnFarts++;
       const beat = this.part(`beat${BEAT_OF[answer]}`);
-      this.player.play(beat, { kind, run: 1, answer });
+      const giving = new Set(acts.map((a) => a.key));
+      this.player.play(beat, {
+        kind, run: 1, answer, kinds: Object.fromEntries(acts.map((a) => [a.key, a.kind])),
+        ...(this.riders ? { mute: new Set(RIDER_KEYS.filter((k) => !giving.has(k))) } : {}),
+      });
       const fartAt = (beat.meta.fartAt as number | undefined) ?? 1.5;
       reachAt = this.clock + ((beat.meta.reachAt as number | undefined) ?? fartAt + 1.4);
       const bestBefore = this.rec.bestStink;
-      this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, this.clock + fartAt);
+      acts.forEach((a, i) => {
+        this.rec = recordFart(this.rec, a.zone, a.kind, a.stink, i ? 1 : runIndex, HITS[a.zone].gas, this.clock + fartAt + i * 0.25);
+      });
       if (this.rec.bestStink > bestBefore) this.bestBeat = { part: beat, kind, answer };
       this.lastFartAt = this.clock + fartAt;
       this.beatAt = this.clock;
@@ -429,13 +482,15 @@ export class LeanSessionRun {
     } else {
       // A run's follow-up: a quick short one after the last (no new cuts; his answer to the first carries on).
       const at = Math.max(this.clock + 0.25, this.lastFartAt + RUN_GAP);
-      this.player.extraFart(at - this.clock);
-      this.rec = recordFart(this.rec, zone, kind, stink, runIndex, HITS[zone].gas, at);
+      acts.forEach((a, i) => {
+        this.player.extraFart(at - this.clock + i * 0.18, a.key === 'her' ? undefined : a.key);
+        this.rec = recordFart(this.rec, a.zone, a.kind, a.stink, i ? 1 : runIndex, HITS[a.zone].gas, at + i * 0.18);
+      });
       this.lastFartAt = at;
       reachAt = at + 1.2;
     }
     this.pending.push({ reachAt, stink: felt });
-    this.hooks.onFart?.({ girl: girl.id, zone, kind, stink, food: flavour });
+    for (const a of acts) this.hooks.onFart?.({ girl: a.t.id, zone: a.zone, kind: a.kind, stink: a.stink, food: a.flavour });
     if (answer === 'tapout' && !this.faintPredicted) this.faintPredicted = true;
     useSessionUi.setState({ lastHit: zone });
     if (startsRun(zone) && runIndex < MAX_RUN && !this.faintPredicted && this.modes.allowsRun) {
@@ -521,7 +576,7 @@ export class LeanSessionRun {
     useSessionUi.setState({
       phase: this.phase,
       cursor: this.phase === 'aim' || this.phase === 'run' ? cursorAt(this.aimT, this.period()) : useSessionUi.getState().cursor,
-      zones: zonesFor(g.gas, this.phase === 'run'),
+      zones: zonesFor(this.barGas, this.phase === 'run'),
       run: this.run,
       runLeft: this.phase === 'run' ? Math.max(0, 1 - this.phaseT / RUN_WINDOW) : 0,
       ring: Math.min(1, this.meter.sinceFart / RECOVER_AFTER),
@@ -530,6 +585,7 @@ export class LeanSessionRun {
       farts: this.rec.farts,
       girl: g.id,
       girls: this.turns.map((t) => ({ id: t.id, gas: t.gas })),
+      together: this.riders ? this.riders.length : 0,
       position: this.position,
       pov: this.player.pov,
       povOff: false,

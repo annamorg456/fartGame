@@ -21,8 +21,8 @@ export interface AfterSession {
 export interface PositionStage {
   /** Every frame while the session plays (after the scene player's update). */
   frame?(dt: number): void;
-  /** Before free roam comes back: put the house back. */
-  leave(): void;
+  /** Before free roam comes back: put the house back (`end`: the session is over, else it goes on elsewhere). */
+  leave(end?: boolean): void;
 }
 
 export interface LeanPosition {

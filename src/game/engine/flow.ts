@@ -475,6 +475,7 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
         const solo = board ? null : new LeanSessionRun(player, set, { ...req, position: pos.id }, hooks, seed, { canBare, fours: parts.fours, canChange });
         const live = solo ?? new LeanBoardRun(player, set, { ...req, girls: boardGirls(req) }, hooks, seed);
         if (solo) {
+          solo.onBare = () => bench?.goBare() ?? Promise.resolve();
           solo.onTurn = (id) => void bench?.turn(id).then(() => {
             rider = bench?.riderOther() ?? null;
           });
@@ -519,6 +520,8 @@ export function startSession(req: SessionRequest, given: SessionHooks = {}, from
           game.set({ phase: 'session', prompt: null, dialog: null });
           live.start();
           if (!spoken) sayStartLine(parts, lead);
+          // Free play's "at once": they all get on him as it starts.
+          if (req.together && solo) void solo.onChange?.({ kind: 'together' });
           setHook((dt) => {
             if (cancel.frame()) return;
             run?.frame(dt);
@@ -621,7 +624,7 @@ export function endSession(): void {
   useSessionUi.setState({ result: null, passedOut: false, povOff: false });
   const st = stage;
   stage = null;
-  st?.leave();
+  st?.leave(true);
   const after = sessionAfter ?? leanPosition('floor_facesit').after;
   sessionAfter = null;
   void (async () => {

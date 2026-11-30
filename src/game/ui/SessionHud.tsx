@@ -49,7 +49,7 @@ export function SessionHud() {
         </div>
         {ui.girls.filter((g) => g.id !== ui.girl).map((g) => (
           <div key={g.id} className="hud-girl" data-testid={`session-girl-${g.id}`}>
-            <div className="hud-girl-name">{GIRL_LOOKS[g.id].name} · next</div>
+            <div className="hud-girl-name">{GIRL_LOOKS[g.id].name}{ui.together ? ' · on you too' : ' · next'}</div>
             <div className="hud-mini hud-mini--gas"><div style={{ width: `${Math.min(100, g.gas)}%` }} /></div>
           </div>
         ))}
@@ -66,7 +66,7 @@ export function SessionHud() {
         <div className={`fartbar${aiming ? '' : ' is-idle'}${ui.phase === 'run' ? ' is-run' : ''}`} data-testid="fart-bar"
           onPointerDown={() => input.press('Space')}>
           <div className="fartbar-label">
-            {ui.phase === 'run' ? `RUN x${ui.run}! Again!` : aiming ? `${GIRL_LOOKS[ui.girl].name}'s turn: press SPACE`
+            {ui.phase === 'run' ? `RUN x${ui.run}! Again!` : aiming ? (ui.together ? `${ui.together > 2 ? 'All of them' : 'Both of them'} at once: press SPACE` : `${GIRL_LOOKS[ui.girl].name}'s turn: press SPACE`)
               : ui.phase === 'setup' ? 'She settles in…' : ui.phase === 'break' ? `A break… ${Math.ceil(ui.breakLeft)} s` : ui.phase === 'ask' ? 'She asks you something…' : '…'}
           </div>
           <div className="fartbar-track">
